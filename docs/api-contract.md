@@ -151,3 +151,226 @@ Alur layar yang direncanakan: Kirim OTP → Verifikasi OTP → Sandi Baru. Layar
 - Registrasi: urutan layar `Register → Lengkapi Profil`, lalu kirim semua data sekali, baru tampilkan layar berhasil.
 - Layar Saya mengambil data dari `/me`. Edit profil dan ubah password belum tersedia di backend.
 - Simpan token di penyimpanan aman perangkat. Saat menerima 401 di endpoint mana pun, hapus token dan arahkan ke login.
+
+
+## 5. GET `/api/penarikan`
+
+Mengambil daftar riwayat pengajuan penarikan saldo milik nasabah yang sedang login.
+
+Header: `Authorization: Bearer <token>`.
+
+Parameter query: `page` (opsional, bilangan bulat).
+
+Respons sukses, 200:
+
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "nominal": 150000,
+      "status": "menunggu",
+      "catatan": null,
+      "metode_pencairan": "Tunai di BSSE",
+      "tanggal_pengajuan": "2026-11-28T14:00:00+07:00",
+      "tanggal_keputusan": null
+    }
+  ],
+  "links": {
+    "first": "http://<host>/api/penarikan?page=1",
+    "last": "http://<host>/api/penarikan?page=1",
+    "prev": null,
+    "next": null
+  },
+  "meta": {
+    "current_page": 1,
+    "from": 1,
+    "last_page": 1,
+    "per_page": 20,
+    "to": 1,
+    "total": 1
+  }
+}
+```
+
+- Diurutkan dari yang terbaru (tanggal pengajuan terbaru dan ID terbesar).
+- 20 data per halaman.
+- `status` bernilai salah satu dari: `menunggu`, `disetujui`, `ditolak`.
+- `catatan` memuat catatan keputusan petugas (string atau null).
+- `metode_pencairan` bernilai tetap `"Tunai di BSSE"`.
+- `tanggal_pengajuan` dan `tanggal_keputusan` dalam format ISO 8601.
+
+Respons gagal: 401 (tanpa token atau token tidak valid).
+
+## 6. POST `/api/penarikan`
+
+Mengajukan permohonan penarikan saldo tabungan nasabah. Saldo tabungan tidak langsung berkurang saat pengajuan berhasil dikirim (baru berkurang setelah disetujui oleh petugas).
+
+Header: `Authorization: Bearer <token>`, `Accept: application/json`, `Content-Type: application/json`.
+
+Request body:
+
+```json
+{
+  "nominal": 150000
+}
+```
+
+Respons sukses, 201:
+
+```json
+{
+  "message": "Pengajuan penarikan berhasil dikirim.",
+  "data": {
+    "id": 1,
+    "nominal": 150000,
+    "status": "menunggu",
+    "catatan": null,
+    "metode_pencairan": "Tunai di BSSE",
+    "tanggal_pengajuan": "2026-11-28T14:00:00+07:00",
+    "tanggal_keputusan": null
+  }
+}
+```
+
+Respons gagal:
+- 401: Tidak terotentikasi.
+- 422: Validasi gagal dari aturan layanan penarikan:
+  - Nominal bukan bilangan bulat lebih dari 0.
+  - Saldo tabungan tidak mencukupi nominal pengajuan.
+  - Status akun nasabah tidak aktif.
+  - Masih terdapat pengajuan sebelumnya yang berstatus `menunggu`.
+
+Format respons gagal (422):
+
+```json
+{
+  "message": "Saldo tabungan Anda tidak mencukupi untuk melakukan penarikan nominal ini.",
+  "errors": {
+    "nominal": [
+      "Saldo tabungan Anda tidak mencukupi untuk melakukan penarikan nominal ini."
+    ]
+  }
+}
+```
+
+## 7. GET `/api/penarikan/{id}`
+
+Melihat detail satu pengajuan penarikan tertentu milik nasabah yang sedang login.
+
+Header: `Authorization: Bearer <token>`.
+
+Respons sukses, 200:
+
+```json
+{
+  "data": {
+    "id": 1,
+    "nominal": 150000,
+    "status": "menunggu",
+    "catatan": null,
+    "metode_pencairan": "Tunai di BSSE",
+    "tanggal_pengajuan": "2026-11-28T14:00:00+07:00",
+    "tanggal_keputusan": null
+  }
+}
+```
+
+Respons gagal:
+- 401: Tidak terotentikasi.
+- 404: Pengajuan penarikan tidak ditemukan atau bukan milik nasabah yang bersangkutan.
+
+## 8. GET `/api/riwayat-setoran`
+
+Mengambil riwayat setoran sampah nasabah yang sedang login.
+
+Header: `Authorization: Bearer <token>`.
+
+Parameter query: `page` (opsional, bilangan bulat).
+
+Respons sukses, 200:
+
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "tanggal": "2026-11-28T10:00:00+07:00",
+      "items": [
+        {
+          "kode": "KDG-01",
+          "nama": "Kardus Bersih",
+          "kondisi": "sudah_dipilah",
+          "berat": 15.5,
+          "harga_per_kg": 2000,
+          "nilai": 31000,
+          "pembulatan": 0
+        }
+      ],
+      "total_nilai": 31000,
+      "nota_id": 1
+    }
+  ],
+  "links": {
+    "first": "http://<host>/api/riwayat-setoran?page=1",
+    "last": "http://<host>/api/riwayat-setoran?page=1",
+    "prev": null,
+    "next": null
+  },
+  "meta": {
+    "current_page": 1,
+    "from": 1,
+    "last_page": 1,
+    "per_page": 20,
+    "to": 1,
+    "total": 1
+  }
+}
+```
+
+- Diurutkan dari yang terbaru (tanggal setoran terbaru dan ID terbesar).
+- 20 data per halaman.
+- Satu baris setoran merupakan satu transaksi penimbangan yang berisi satu elemen pada array `items`.
+- Nilai `pembulatan` (bilangan bulat) disertakan pada elemen item.
+- Respons tidak memuat identitas petugas pencatat demi keamanan dan privasi.
+
+Respons gagal: 401.
+
+## 9. GET `/api/nota/{id}`
+
+Melihat detail nota penimbangan/setoran milik nasabah yang sedang login.
+
+Header: `Authorization: Bearer <token>`.
+
+Respons sukses, 200:
+
+```json
+{
+  "data": {
+    "id": 1,
+    "nomor": "NOTA-202611-0001",
+    "tanggal": "2026-11-28T10:00:00+07:00",
+    "nama_nasabah": "Anisa",
+    "items": [
+      {
+        "kode": "KDG-01",
+        "nama": "Kardus Bersih",
+        "kondisi": "sudah_dipilah",
+        "berat": 15.5,
+        "harga_per_kg": 2000,
+        "nilai": 31000,
+        "pembulatan": 0
+      }
+    ],
+    "total_nilai": 31000
+  }
+}
+```
+
+- Hanya dapat diakses oleh nasabah pemilik setoran.
+- Data milik orang lain akan menghasilkan status 404.
+- Tidak memuat NIK, alamat, atau data petugas.
+
+Respons gagal:
+- 401: Tidak terotentikasi.
+- 404: Nota tidak ditemukan atau bukan milik nasabah yang bersangkutan.
