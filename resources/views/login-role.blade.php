@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -130,6 +129,16 @@
             margin-bottom: 28px;
         }
 
+        .error-alert {
+            background: #fee2e2;
+            border: 1px solid #fca5a5;
+            color: #b91c1c;
+            font-size: 13px;
+            padding: 10px 14px;
+            border-radius: 7px;
+            margin-bottom: 18px;
+        }
+
         .form-group {
             margin-bottom: 20px;
         }
@@ -258,8 +267,18 @@
                     Silahkan masuk ke akun anda!
                 </p>
 
+                @if (session('error'))
+                    <div class="error-alert">
+                        {{ session('error') }}
+                    </div>
+                @endif
+
                 <form
-                    action="{{ route('login.attempt', $portal ?? strtolower($role)) }}"
+                    action="{{ match ($role) {
+                        'Pengelola' => url('/login/pengelola'),
+                        'Nasabah'   => url('/login/nasabah'),
+                        default     => url('/login/bendahara'),
+                    } }}"
                     method="POST"
                 >
                     @csrf
@@ -267,10 +286,10 @@
                     <div class="form-group">
                         <label for="telepon">Login</label>
                         <input
-                            type="tel"
+                            type="text"
                             id="telepon"
                             name="telepon"
-                            placeholder="Masukkan no Telephone"
+                            placeholder="Masukkan Username atau No. Telepon"
                             autocomplete="username"
                             value="{{ old('telepon') }}"
                             required

@@ -1,193 +1,223 @@
 <?php
 
-use App\Http\Controllers\Auth\LoginController;
-use App\Http\Controllers\Auth\PasswordResetController;
-use App\Http\Controllers\Auth\RegisterNasabahController;
-use App\Http\Controllers\Bendahara\TransaksiKeuanganController;
-use App\Http\Controllers\Ketua\PengajuanPenarikanController as KetuaPengajuanPenarikanController;
-use App\Http\Controllers\Nasabah\PengajuanPenarikanController as NasabahPengajuanPenarikanController;
-use App\Http\Controllers\Nasabah\RiwayatNasabahController;
-use App\Http\Controllers\Nasabah\ScanQrController;
-use App\Http\Controllers\Pengelola\DashboardController;
-use App\Http\Controllers\Pengelola\JenisSampahController;
-use App\Http\Controllers\Pengelola\LaporanController;
-use App\Http\Controllers\Pengelola\NasabahController;
-use App\Http\Controllers\Pengelola\PengaturanController;
-use App\Http\Controllers\Pengelola\PenimbanganController;
-use App\Models\Penarikan;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-// Halaman utama
+
+// ==========================================
+// 1. HALAMAN AWAL (PILIH PERAN)
+// ==========================================
 Route::get('/', function () {
+    return view('login');
+})->name('login');
+
+Route::get('/login', function () {
     return view('login');
 });
 
-// Pendaftaran nasabah baru
-Route::get('/register/nasabah', [RegisterNasabahController::class, 'showRegistrationForm'])->name('nasabah.register');
-Route::post('/register/nasabah', [RegisterNasabahController::class, 'register'])->name('nasabah.register.submit');
+// ==========================================
+// 2. LOGIN MULTI-ROLE PETUGAS (Pengelola, Bendahara, Ketua)
+// ==========================================
+$prosesLoginPetugas = function (Request $request) {
+    $request->validate([
+        'username' => 'nullable|string',
+        'telepon'  => 'nullable|string',
+        'password' => 'required|string',
+    ]);
 
-// Halaman login portal (Petugas / Nasabah)
-Route::get('/login/{role}', [LoginController::class, 'showLoginForm'])
-    ->whereIn('role', array_keys(config('metanoia.portals', [])))
-    ->name('login.show');
+    $loginId = strtolower(trim((string) ($request->input('username') ?? $request->input('telepon'))));
+    $password = (string) $request->input('password');
 
-// Proses login portal
-Route::post('/login/{role}', [LoginController::class, 'login'])
-    ->whereIn('role', array_keys(config('metanoia.portals', [])))
-    ->name('login.attempt');
+    // Daftar akun dummy petugas (bisa login pakai username atau no. telepon)
+    $akunPetugas = [
+        'pengelola'    => ['password' => 'pengelola123', 'role' => 'pengelola', 'route' => 'pengelola.dashboard'],
+        '081111111111' => ['password' => 'pengelola123', 'role' => 'pengelola', 'route' => 'pengelola.dashboard'],
 
-// Proses logout (semua guard)
-Route::post('/logout', [LoginController::class, 'logout'])
-    ->name('logout');
+        'bendahara'    => ['password' => 'bendahara123', 'role' => 'bendahara', 'route' => 'bendahara.dashboard'],
+        '082222222222' => ['password' => 'bendahara123', 'role' => 'bendahara', 'route' => 'bendahara.dashboard'],
+
+        'ketua'        => ['password' => 'ketua123',     'role' => 'ketua',     'route' => 'ketua.dashboard'],
+        '083333333333' => ['password' => 'ketua123',     'role' => 'ketua',     'route' => 'ketua.dashboard'],
+    ];
+
+    if (in_array($loginId, ['nasabah', '084444444444'])) {
+        return back()
+            ->withInput()
+            ->with('error', 'Akun ini terdaftar sebagai Nasabah. Silahkan masuk melalui menu Masuk Sebagai Nasabah.');
+    }
+
+    if (isset($akunPetugas[$loginId]) && $akunPetugas[$loginId]['password'] === $password) {
+        $request->session()->put('user_role', $akunPetugas[$loginId]['role']);
+        $request->session()->put('user_login', $loginId);
+        $request->session()->regenerate();
+
+        return redirect()->route($akunPetugas[$loginId]['route']);
+    }
+
+    return back()
+        ->withInput()
+        ->with('error', 'Data yang dimasukkan tidak sesuai. Silahkan periksa kembali Username/No.telp atau Password Anda.');
+};
+
+Route::get('/login/petugas', function () {
+    return view('login-role', ['role' => 'Petugas']);
+})->name('login.petugas');
+Route::post('/login/petugas', $prosesLoginPetugas);
+
+Route::get('/login/pengelola', function () {
+    return view('login-role', ['role' => 'Pengelola']);
+})->name('login.pengelola');
+Route::post('/login/pengelola', $prosesLoginPetugas);
+
+Route::get('/login/bendahara', function () {
+    return view('login-role', ['role' => 'Bendahara']);
+})->name('login.bendahara');
+Route::post('/login/bendahara', $prosesLoginPetugas);
 
 // ==========================================
-// ROUTE DASHBOARD PENGELOLA (/pengelola/*)
-// Proteksi: auth:petugas + jabatan:...
+// 3. LOGIN KHUSUS NASABAH
 // ==========================================
-Route::middleware('auth:petugas')->prefix('pengelola')->group(function () {
-    // Semua jabatan: pengaturan/profil/password
-    Route::middleware('jabatan:pengelola,bendahara,ketua')->group(function () {
-        Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('pengelola.pengaturan');
-        Route::post('/pengaturan/profil', [PengaturanController::class, 'updateProfil'])->name('pengaturan.profil.update');
-        Route::post('/pengaturan/profil/request-otp', [PengaturanController::class, 'requestOtpGantiTelepon'])->name('pengaturan.profil.request-otp');
-        Route::post('/pengaturan/profil/verify-otp', [PengaturanController::class, 'verifyOtpGantiTelepon'])->name('pengaturan.profil.verify-otp');
-        Route::post('/pengaturan/ubah-password', [PengaturanController::class, 'updatePassword'])->name('pengaturan.password.update');
-    });
+Route::get('/login/nasabah', function () {
+    return view('login-role', ['role' => 'Nasabah']);
+})->name('login.nasabah');
 
-    // Laporan & Penjualan (Read-Only: Pengelola & Ketua) FASE 7 / DFD 6.0
-    Route::middleware('jabatan:pengelola,ketua')->group(function () {
-        Route::get('/laporan', [LaporanController::class, 'index'])->name('pengelola.laporan');
-        Route::get('/laporan/download', [LaporanController::class, 'downloadCsv'])->name('pengelola.laporan.download');
-        Route::get('/laporan/penjualan', [LaporanController::class, 'penjualanIndex'])->name('pengelola.laporan.penjualan');
-    });
+Route::post('/login/nasabah', function (Request $request) {
+    $request->validate([
+        'username' => 'nullable|string',
+        'telepon'  => 'nullable|string',
+        'password' => 'required|string',
+    ]);
 
-    // Pengelola: dashboard, nasabah, detail-sampah, aksi penjualan, penimbangan, tambah & kelola akun
-    Route::middleware('jabatan:pengelola')->group(function () {
-        Route::get('/dashboard', [DashboardController::class, 'index'])->name('pengelola.dashboard');
+    $loginId = strtolower(trim((string) ($request->input('username') ?? $request->input('telepon'))));
+    $password = (string) $request->input('password');
 
-        Route::get('/nasabah', [NasabahController::class, 'index'])->name('pengelola.nasabah');
-        Route::get('/nasabah/{nasabah}/edit', [NasabahController::class, 'edit'])->name('pengelola.nasabah.edit');
-        Route::put('/nasabah/{nasabah}', [NasabahController::class, 'update'])->name('pengelola.nasabah.update');
-        Route::delete('/nasabah/{nasabah}', [NasabahController::class, 'destroy'])->name('pengelola.nasabah.destroy');
+    if (in_array($loginId, ['pengelola', 'bendahara', 'ketua', '081111111111', '082222222222', '083333333333'])) {
+        return back()
+            ->withInput()
+            ->with('error', 'Akun Petugas silahkan masuk melalui menu Masuk Sebagai Petugas.');
+    }
 
-        Route::get('/detail-sampah', [JenisSampahController::class, 'index'])->name('pengelola.detail-sampah');
-        Route::get('/detail-sampah/tambah', [JenisSampahController::class, 'create'])->name('pengelola.detail-sampah.tambah');
-        Route::post('/detail-sampah', [JenisSampahController::class, 'store'])->name('pengelola.detail-sampah.store');
-        Route::get('/detail-sampah/{jenis_sampah}/ubah', [JenisSampahController::class, 'edit'])->name('pengelola.detail-sampah.ubah');
-        Route::put('/detail-sampah/{jenis_sampah}', [JenisSampahController::class, 'update'])->name('pengelola.detail-sampah.update');
-        Route::delete('/detail-sampah/{jenis_sampah}', [JenisSampahController::class, 'destroy'])->name('pengelola.detail-sampah.destroy');
+    if (in_array($loginId, ['nasabah', '084444444444']) && $password === 'nasabah123') {
+        $request->session()->put('user_role', 'nasabah');
+        $request->session()->put('user_login', $loginId);
+        $request->session()->regenerate();
 
-        // Aksi Penjualan (Khusus Pengelola)
-        Route::post('/penjualan', [LaporanController::class, 'storePenjualan'])->name('pengelola.penjualan.store');
-        Route::put('/penjualan/{penjualan}', [LaporanController::class, 'updatePenjualan'])->name('pengelola.penjualan.update');
-        Route::delete('/penjualan/{penjualan}', [LaporanController::class, 'destroyPenjualan'])->name('pengelola.penjualan.destroy');
+        return redirect()->route('nasabah.dashboard');
+    }
 
-        // Tambah Akun & Kelola Akun Petugas FASE 9
-        Route::get('/pengaturan/tambah-akun', [PengaturanController::class, 'tambahAkun'])->name('pengelola.petugas.tambah');
-        Route::post('/pengaturan/tambah-akun', [PengaturanController::class, 'storeAkun'])->name('pengelola.petugas.store');
-
-        Route::get('/pengaturan/kelola-akun', [PengaturanController::class, 'kelolaAkun'])->name('pengelola.petugas.index');
-        Route::get('/pengaturan/kelola-akun/{petugas}/edit', [PengaturanController::class, 'editAkun'])->name('pengelola.petugas.edit');
-        Route::put('/pengaturan/kelola-akun/{petugas}', [PengaturanController::class, 'updateAkun'])->name('pengelola.petugas.update');
-        Route::delete('/pengaturan/kelola-akun/{petugas}', [PengaturanController::class, 'destroyAkun'])->name('pengelola.petugas.destroy');
-
-        // Rute Penimbangan Sampah FASE 5
-        Route::get('/penimbangan', [PenimbanganController::class, 'index'])->name('pengelola.penimbangan');
-        Route::get('/penimbangan/nasabah/{nasabah}', [PenimbanganController::class, 'checkNasabah'])->name('pengelola.penimbangan.check-nasabah');
-        Route::get('/penimbangan/harga', [PenimbanganController::class, 'getHarga'])->name('pengelola.penimbangan.get-harga');
-        Route::post('/penimbangan/setoran', [PenimbanganController::class, 'store'])->name('pengelola.penimbangan.store');
-        Route::post('/penimbangan/qr/create', [PenimbanganController::class, 'createQr'])->name('pengelola.penimbangan.qr.create');
-        Route::post('/penimbangan/qr/refresh', [PenimbanganController::class, 'refreshQr'])->name('pengelola.penimbangan.qr.refresh');
-        Route::get('/penimbangan/qr/status', [PenimbanganController::class, 'checkQrStatus'])->name('pengelola.penimbangan.qr.status');
-        Route::post('/penimbangan/qr/cancel', [PenimbanganController::class, 'cancelQr'])->name('pengelola.penimbangan.qr.cancel');
-    });
-
-    // Bendahara: transaksi
-    Route::get('/transaksi', [TransaksiKeuanganController::class, 'indexTambah'])
-        ->middleware('jabatan:bendahara')
-        ->name('pengelola.transaksi');
+    return back()
+        ->withInput()
+        ->with('error', 'Data yang dimasukkan tidak sesuai. Silahkan periksa kembali Username/No.telp atau Password Anda.');
 });
 
 // ==========================================
-// ROUTE BERANDA BENDAHARA & KETUA
-// Proteksi: auth:petugas + jabatan:...
+// 4. REGISTER NASABAH
 // ==========================================
-Route::middleware('auth:petugas')->prefix('bendahara')->group(function () {
-    // Khusus Bendahara: transaksi, riwayat, CRUD
-    Route::middleware('jabatan:bendahara')->group(function () {
-        Route::get('/beranda', function () {
-            return redirect()->route('bendahara.transaksi');
-        })->name('bendahara.beranda');
+Route::get('/register/nasabah', function () {
+    return view('register-nasabah');
+})->name('register.nasabah');
 
-        // Transaksi Keuangan FASE 8
-        Route::get('/transaksi', [TransaksiKeuanganController::class, 'indexTambah'])->name('bendahara.transaksi');
-        Route::post('/transaksi', [TransaksiKeuanganController::class, 'store'])->name('bendahara.transaksi.store');
+// ==========================================
+// 5. LUPA PASSWORD (3 TAHAP)
+// ==========================================
+Route::get('/lupa-password', function () {
+    return view('lupa-password');
+})->name('password.forgot');
 
-        Route::get('/riwayat', [TransaksiKeuanganController::class, 'riwayat'])->name('bendahara.riwayat');
-        Route::get('/riwayat/download', [TransaksiKeuanganController::class, 'downloadCsv'])->name('bendahara.transaksi.download');
+Route::post('/lupa-password', function (Request $request) {
+    $request->session()->put('reset_telepon', $request->input('telepon', '08xx xxxx xx45'));
+    return redirect()->route('password.verify');
+})->name('password.send');
 
-        Route::get('/transaksi/{transaksi}/edit', [TransaksiKeuanganController::class, 'edit'])->name('bendahara.transaksi.edit');
-        Route::put('/transaksi/{transaksi}', [TransaksiKeuanganController::class, 'update'])->name('bendahara.transaksi.update');
-        Route::delete('/transaksi/{transaksi}', [TransaksiKeuanganController::class, 'destroy'])->name('bendahara.transaksi.destroy');
+Route::get('/kode-verifikasi', function () {
+    return view('kode-verifikasi');
+})->name('password.verify');
 
-        Route::get('/transaksi/{transaksi}/lampiran', [TransaksiKeuanganController::class, 'lampiran'])->name('bendahara.transaksi.lampiran');
-    });
+Route::get('/verifikasi-kode', function () {
+    return view('kode-verifikasi');
+})->name('verification.page');
 
-    // Laporan Keuangan (Read-Only: Bendahara & Ketua) DFD 6.0
-    Route::middleware('jabatan:bendahara,ketua')->group(function () {
-        Route::get('/laporan-keuangan', [TransaksiKeuanganController::class, 'laporan'])->name('bendahara.laporan-keuangan');
-        Route::get('/laporan-keuangan/cetak', [TransaksiKeuanganController::class, 'cetakLaporan'])->name('bendahara.laporan-keuangan.cetak');
-    });
+Route::post('/kode-verifikasi', function (Request $request) {
+    $otp = implode('', (array) $request->input('otp', []));
+
+    // Contoh kode verifikasi dummy: 123456
+    // Kalau diisi selain 123456 (atau kosong), tampilkan pesan error di halaman kode verifikasi
+    if ($otp !== '123456') {
+        return back()
+            ->withInput()
+            ->with('error', 'Kode yang anda masukan tidak sesuai');
+    }
+
+    return redirect()->route('password.reset');
+})->name('verification.check');
+
+Route::get('/kata-sandi-baru', function () {
+    return view('kata-sandi-baru');
+})->name('password.reset');
+
+Route::post('/kata-sandi-baru', function (Request $request) {
+    $password = (string) $request->input('password');
+    $konfirmasi = (string) $request->input('password_confirmation');
+
+    if ($password !== $konfirmasi) {
+        return back()
+            ->withInput()
+            ->with('error', 'Kata sandi baru dan konfirmasi kata sandi tidak sama!');
+    }
+
+    return redirect()->route('login')->with('success', 'Kata sandi berhasil diperbarui.');
+})->name('password.update');
+
+// ==========================================
+// 6. LOGOUT
+// ==========================================
+Route::post('/logout', function (Request $request) {
+    Auth::logout();
+    $request->session()->invalidate();
+    $request->session()->regenerateToken();
+    return redirect()->route('login');
+})->name('logout');
+
+Route::get('/logout', function (Request $request) {
+    Auth::logout();
+    $request->session()->invalidate();
+    $request->session()->regenerateToken();
+    return redirect()->route('login');
 });
 
-Route::middleware('auth:petugas')->prefix('ketua')->group(function () {
-    // Khusus Ketua
-    Route::middleware('jabatan:ketua')->group(function () {
-        Route::get('/beranda', function () {
-            return redirect()->route('ketua.pengajuan-penarikan');
-        })->name('ketua.beranda');
-
-        // Rute Pengajuan Penarikan FASE 6
-        Route::get('/pengajuan-penarikan', [KetuaPengajuanPenarikanController::class, 'index'])->name('ketua.pengajuan-penarikan');
-        Route::get('/pengajuan-penarikan/{penarikan}', [KetuaPengajuanPenarikanController::class, 'show'])->name('ketua.pengajuan-penarikan.show');
-    });
-
-    // Dual-Role Approval: Ketua dan Bendahara
-    Route::middleware('jabatan:ketua,bendahara')->group(function () {
-        Route::post('/pengajuan-penarikan/{penarikan}/setujui', [KetuaPengajuanPenarikanController::class, 'setujui'])->name('ketua.pengajuan-penarikan.setujui');
-        Route::post('/pengajuan-penarikan/{penarikan}/tolak', [KetuaPengajuanPenarikanController::class, 'tolak'])->name('ketua.pengajuan-penarikan.tolak');
-    });
+// ==========================================
+// 7. DASHBOARD PER ROLE
+// ==========================================
+Route::prefix('pengelola')->name('pengelola.')->group(function () {
+    Route::get('/dashboard', fn () => view('dashboard.dashboard-pengelola'))->name('dashboard');
+    Route::get('/nasabah', fn () => view('dashboard.nasabah'))->name('nasabah');
+    Route::get('/nasabah/{id?}/edit', fn ($id = null) => back())->name('nasabah.edit');
+    Route::get('/transaksi', fn () => view('dashboard.transaksi'))->name('transaksi');
+    Route::get('/penimbangan', fn () => view('dashboard.penimbangan'))->name('penimbangan');
+    Route::get('/detail-sampah', fn () => view('dashboard.detail-sampah'))->name('detail-sampah');
+    Route::get('/detail-sampah/tambah', fn () => back())->name('detail-sampah.tambah');
+    Route::get('/detail-sampah/{id?}/ubah', fn ($id = null) => back())->name('detail-sampah.ubah');
+    Route::get('/detail-sampah/{id?}/edit', fn ($id = null) => back())->name('detail-sampah.edit');
+    Route::get('/laporan', fn () => view('dashboard.laporan'))->name('laporan');
+    Route::get('/laporan/penjualan', fn () => back())->name('laporan.penjualan');
+    Route::get('/pengaturan', fn () => view('dashboard.pengaturan'))->name('pengaturan');
 });
 
-// ==========================================
-// ROUTE BERANDA NASABAH
-// Proteksi: auth:nasabah
-// ==========================================
-Route::middleware('auth:nasabah')->prefix('nasabah')->group(function () {
-    Route::get('/beranda', function () {
-        $nasabah = Auth::guard('nasabah')->user();
-        $pengajuanMenunggu = Penarikan::where('nasabah_id', $nasabah->id)
-            ->where('status', 'menunggu')
-            ->first();
-        $riwayatPenarikan = Penarikan::where('nasabah_id', $nasabah->id)
-            ->latest('tanggal_pengajuan')
-            ->take(5)
-            ->get();
-
-        return view('nasabah.beranda', compact('nasabah', 'pengajuanMenunggu', 'riwayatPenarikan'));
-    })->name('nasabah.beranda');
-
-    Route::post('/pengajuan-penarikan', [NasabahPengajuanPenarikanController::class, 'store'])->name('nasabah.pengajuan-penarikan');
-    Route::post('/scan-qr', [ScanQrController::class, 'scan'])->name('nasabah.scan-qr');
-    Route::get('/riwayat', [RiwayatNasabahController::class, 'index'])->name('nasabah.riwayat');
-    Route::get('/nota/{nota}', [RiwayatNasabahController::class, 'showNota'])->name('nasabah.nota');
+Route::prefix('bendahara')->name('bendahara.')->group(function () {
+    Route::get('/dashboard', fn () => view('bendahara.dashboard-bendahara'))->name('dashboard');
+    Route::get('/transaksi', fn () => view('bendahara.transaksi-bendahara'))->name('transaksi');
+    Route::get('/riwayat', fn () => view('bendahara.riwayat-bendahara'))->name('riwayat');
+    Route::get('/laporan', fn () => view('bendahara.laporan-bendahara'))->name('laporan');
+    Route::get('/pengaturan', fn () => view('bendahara.pengaturan-bendahara'))->name('pengaturan');
 });
-// ==========================================
 
-Route::get('/lupa-password', [PasswordResetController::class, 'showForgotForm'])->name('password.forgot');
-Route::post('/lupa-password', [PasswordResetController::class, 'sendOtp'])->name('password.send');
-Route::get('/kode-verifikasi', [PasswordResetController::class, 'showVerificationForm'])->name('verification.page');
-Route::post('/kode-verifikasi', [PasswordResetController::class, 'checkOtp'])->name('verification.check');
-Route::get('/kata-sandi-baru', [PasswordResetController::class, 'showResetForm'])->name('password.new');
-Route::post('/kata-sandi-baru', [PasswordResetController::class, 'updatePassword'])->name('password.update');
+Route::prefix('ketua')->name('ketua.')->group(function () {
+    Route::get('/dashboard', fn () => view('ketua.dashboard-ketua'))->name('dashboard');
+    Route::get('/pengajuan-penarikan', fn () => view('ketua.pengajuan-penarikan-ketua'))->name('pengajuan-penarikan');
+    Route::get('/data-petugas', fn () => view('ketua.data-petugas-ketua'))->name('data-petugas');
+    Route::get('/laporan', fn () => view('ketua.laporan-ketua'))->name('laporan');
+    Route::get('/pengaturan', fn () => view('ketua.pengaturan-ketua'))->name('pengaturan');
+});
+
+Route::get('/nasabah/dashboard', fn () => view('dashboard.dashboard-nasabah'))->name('nasabah.dashboard');

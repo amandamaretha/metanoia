@@ -292,7 +292,7 @@
                 <p class="description">
                     Masukkan kode verifikasi yang telah dikirim ke nomor
                     <br>
-                    {{ session('reset.shown') ?? session('telepon_masked', '08xx xxxx xx45') }}
+                    {{ session('telepon_masked', '08xx xxxx xx45') }}
                 </p>
 
                 <div class="otp-container">
@@ -311,8 +311,8 @@
                 </div>
 
                 @if ($errors->any())
-                    <p style="color: #c0392b; margin-top: 15px;">
-                        {{ $errors->first() }}
+                    <p style="color: #c0392b; margin-top: 15px; text-align: center; font-size: 14px;">
+                        &#9888; {{ $errors->first() }}
                     </p>
                 @endif
 
