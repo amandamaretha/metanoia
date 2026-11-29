@@ -262,7 +262,7 @@
         <section class="right-panel">
 
             <header class="header">
-                <a href="{{ isset($role) ? route('login.show', $role) : url('/') }}"
+                <a href="{{ route('password.forgot') }}"
                    class="back"
                    aria-label="Kembali ke halaman sebelumnya">
                     &#8592;

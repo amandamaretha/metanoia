@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -19,16 +18,16 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            background: #fff;
-            font-family: Arial, Helvetica, sans-serif;
-            color: #111;
+            background: #eef2f2;
+            font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+            color: #1a1a1a;
         }
 
         .login-container {
             position: relative;
             width: 100%;
             min-height: 100vh;
-            background: #fff;
+            background: linear-gradient(135deg, #f9fbfb 0%, #e3eaea 100%);
             overflow: hidden;
             display: flex;
             justify-content: center;
@@ -44,56 +43,60 @@
         }
 
         .circle-top {
-            width: 75vw;
-            height: 70vh;
-            background: #598b8b;
-            top: -25vh;
-            left: -5vw;
+            width: 82vw;
+            height: 82vw;
+            background: linear-gradient(180deg, #1a362f 0%, #416d64 100%);
+            top: calc(52vh - 82vw);
+            left: -13vw;
+            z-index: 2;
         }
 
         .circle-left {
-            width: 30vw;
-            height: 30vw;
-            background: #9bb5b4;
-            top: 25vh;
-            left: -12vw;
+            width: 34vw;
+            height: 34vw;
+            background: #b3c5c4;
+            top: 15vh;
+            left: -11vw;
+            z-index: 1;
         }
 
         .circle-right {
-            width: 25vw;
-            height: 25vw;
-            background: #9bb5b4;
-            bottom: -12vw;
-            right: -8vw;
+            width: 26vw;
+            height: 26vw;
+            background: #b3c5c4;
+            bottom: -10vw;
+            right: -7vw;
+            z-index: 1;
         }
 
         .login-content {
             position: relative;
-            z-index: 1;
+            z-index: 3;
             width: 90%;
-            max-width: 410px;
+            max-width: 450px;
             margin: 0 auto;
             text-align: center;
         }
 
         .logo {
-            width: 200px;
-            height: 230px;
+            width: 235px;
+            height: auto;
             object-fit: contain;
-            margin-bottom: 0;
+            margin-bottom: 10px;
         }
 
         .welcome-text {
-            font-size: 15px;
-            font-weight: 600;
-            margin-bottom: 12px;
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 14px;
             line-height: 1.5;
+            color: #1a1a1a;
         }
 
         .button-group {
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 12px;
         }
 
         .btn {
@@ -101,8 +104,8 @@
             align-items: center;
             justify-content: center;
             width: 100%;
-            min-height: 37px;
-            border-radius: 15px;
+            min-height: 42px;
+            border-radius: 50px;
             text-decoration: none;
             color: #fff;
             font-size: 15px;
@@ -111,11 +114,11 @@
         }
 
         .btn-yellow {
-            background: #f7c323;
+            background: #e9bc24;
         }
 
         .btn-green {
-            background: #598b8b;
+            background: #5c8d8d;
         }
 
         .btn:hover {
@@ -125,51 +128,44 @@
 
         .register-text {
             font-size: 15px;
-            font-weight: 600;
-            margin: 10px 0 7px;
+            font-weight: 700;
+            margin: 12px 0 10px;
+            color: #1a1a1a;
         }
 
         @media (max-width: 480px) {
-            .login-container {
-                width: 100%;
-                min-height: 100vh;
-                border: none;
-            }
-
             .circle-top {
-                width: 120%;
-                height: 330px;
-                left: -10%;
-                top: -100px;
+                width: 140vw;
+                height: 140vw;
+                left: -25vw;
+                top: calc(46vh - 140vw);
             }
 
             .circle-left {
-                width: 200px;
-                height: 200px;
-                left: -100px;
-                top: 80px;
+                width: 220px;
+                height: 220px;
+                left: -110px;
+                top: 120px;
             }
 
             .circle-right {
                 width: 180px;
                 height: 180px;
+                bottom: -70px;
+                right: -50px;
             }
 
             .login-content {
                 width: calc(100% - 40px);
                 max-width: 410px;
-                margin-top: 35px;
             }
 
             .logo {
-                width: 165px;
-                height: 220px;
+                width: 185px;
             }
 
-            .welcome-text {
-                font-size: 14px;
-            }
-
+            .welcome-text,
+            .register-text,
             .btn {
                 font-size: 14px;
             }
@@ -197,17 +193,12 @@
             </p>
 
             <div class="button-group">
-                <a href="{{ route('login.show', 'petugas') }}"
+                <a href="{{ url('/login/pengelola') }}"
                    class="btn btn-yellow">
-                    Masuk Sebagai Pengelola
+                    Masuk Sebagai Petugas
                 </a>
 
-                <a href="{{ route('login.show', 'petugas') }}"
-                   class="btn btn-yellow">
-                    Masuk sebagai Bendahara
-                </a>
-
-                <a href="{{ route('login.show', 'nasabah') }}"
+                <a href="{{ url('/login/nasabah') }}"
                    class="btn btn-green">
                     Masuk sebagai Nasabah
                 </a>
