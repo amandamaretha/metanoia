@@ -116,9 +116,21 @@ Route::middleware('auth:petugas')->prefix('pengelola')->group(function () {
 Route::middleware('auth:petugas')->prefix('bendahara')->group(function () {
     // Khusus Bendahara: transaksi, riwayat, CRUD
     Route::middleware('jabatan:bendahara')->group(function () {
+        Route::get('/dashboard', function () {
+            return view('bendahara.dashboard-bendahara');
+        })->name('bendahara.dashboard');
+
         Route::get('/beranda', function () {
             return redirect()->route('bendahara.transaksi');
         })->name('bendahara.beranda');
+
+        Route::get('/laporan', function () {
+            return redirect()->route('bendahara.laporan-keuangan');
+        })->name('bendahara.laporan');
+
+        Route::get('/pengaturan', function () {
+            return view('bendahara.pengaturan-bendahara');
+        })->name('bendahara.pengaturan');
 
         // Transaksi Keuangan FASE 8
         Route::get('/transaksi', [TransaksiKeuanganController::class, 'indexTambah'])->name('bendahara.transaksi');
@@ -144,9 +156,25 @@ Route::middleware('auth:petugas')->prefix('bendahara')->group(function () {
 Route::middleware('auth:petugas')->prefix('ketua')->group(function () {
     // Khusus Ketua
     Route::middleware('jabatan:ketua')->group(function () {
+        Route::get('/dashboard', function () {
+            return view('ketua.dashboard-ketua');
+        })->name('ketua.dashboard');
+
         Route::get('/beranda', function () {
             return redirect()->route('ketua.pengajuan-penarikan');
         })->name('ketua.beranda');
+
+        Route::get('/data-petugas', function () {
+            return view('ketua.data-petugas-ketua');
+        })->name('ketua.data-petugas');
+
+        Route::get('/laporan', function () {
+            return view('ketua.laporan-ketua');
+        })->name('ketua.laporan');
+
+        Route::get('/pengaturan', function () {
+            return view('ketua.pengaturan-ketua');
+        })->name('ketua.pengaturan');
 
         // Rute Pengajuan Penarikan FASE 6
         Route::get('/pengajuan-penarikan', [KetuaPengajuanPenarikanController::class, 'index'])->name('ketua.pengajuan-penarikan');

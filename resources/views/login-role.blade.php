@@ -274,11 +274,7 @@
                 @endif
 
                 <form
-                    action="{{ match ($role) {
-                        'Pengelola' => url('/login/pengelola'),
-                        'Nasabah'   => url('/login/nasabah'),
-                        default     => url('/login/bendahara'),
-                    } }}"
+                    action="{{ route('login.attempt', $portal) }}"
                     method="POST"
                 >
                     @csrf

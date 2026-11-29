@@ -193,12 +193,12 @@
             </p>
 
             <div class="button-group">
-                <a href="{{ url('/login/pengelola') }}"
+                <a href="{{ route('login.show', 'petugas') }}"
                    class="btn btn-yellow">
                     Masuk Sebagai Petugas
                 </a>
 
-                <a href="{{ url('/login/nasabah') }}"
+                <a href="{{ route('login.show', 'nasabah') }}"
                    class="btn btn-green">
                     Masuk sebagai Nasabah
                 </a>
@@ -208,7 +208,7 @@
                 Atau belum memiliki akun?
             </p>
 
-            <a href="{{ url('/register/nasabah') }}"
+            <a href="{{ route('nasabah.register') }}"
                class="btn btn-green">
                 Daftar Sebagai Nasabah
             </a>

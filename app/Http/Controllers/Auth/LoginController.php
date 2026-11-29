@@ -114,8 +114,8 @@ class LoginController extends Controller
 
             return match ($petugas->jabatan) {
                 'pengelola' => redirect()->intended(route('pengelola.dashboard')),
-                'bendahara' => redirect()->intended(route('bendahara.transaksi')),
-                'ketua' => redirect()->intended(route('ketua.pengajuan-penarikan')),
+                'bendahara' => redirect()->intended(route('bendahara.dashboard')),
+                'ketua' => redirect()->intended(route('ketua.dashboard')),
                 default => redirect()->intended(route('pengelola.dashboard')),
             };
         }
