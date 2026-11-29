@@ -389,4 +389,72 @@ class PengajuanPenarikanTest extends TestCase
         $response->assertSee($this->nasabahAktif->masked_nik);
         $response->assertDontSee('3201010101010001'); // NIK utuh tidak boleh bocor
     }
+
+    /**
+     * 12. Halaman daftar pengajuan ketua merender data nyata nasabah dan tidak mengandung data tiruan.
+     */
+    public function test_halaman_daftar_pengajuan_ketua_merender_data_nyata(): void
+    {
+        Penarikan::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'nominal' => 25000,
+            'status' => 'menunggu',
+            'tanggal_pengajuan' => now(),
+        ]);
+
+        $response = $this->actingAs($this->petugasKetua, 'petugas')
+            ->get(route('ketua.pengajuan-penarikan'));
+
+        $response->assertStatus(200);
+        $response->assertSee($this->nasabahAktif->nama);
+        $response->assertSee($this->nasabahAktif->masked_nik);
+        $response->assertDontSee('Budi Sudarsono');
+        $response->assertDontSee('32170178246580004');
+    }
+
+    /**
+     * 13. Sidebar badge pengajuan penarikan pada view ketua terhubung via View Composer ($jumlahPengajuanMenunggu).
+     */
+    public function test_sidebar_badge_pengajuan_penarikan_pada_view_ketua(): void
+    {
+        Penarikan::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'nominal' => 10000,
+            'status' => 'menunggu',
+            'tanggal_pengajuan' => now(),
+        ]);
+        Penarikan::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'nominal' => 15000,
+            'status' => 'menunggu',
+            'tanggal_pengajuan' => now(),
+        ]);
+        Penarikan::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'nominal' => 20000,
+            'status' => 'menunggu',
+            'tanggal_pengajuan' => now(),
+        ]);
+        Penarikan::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'nominal' => 50000,
+            'status' => 'disetujui',
+            'tanggal_pengajuan' => now(),
+        ]);
+
+        $routes = [
+            'ketua.dashboard',
+            'ketua.laporan',
+            'ketua.pengaturan',
+            'ketua.data-petugas',
+        ];
+
+        foreach ($routes as $route) {
+            $response = $this->actingAs($this->petugasKetua, 'petugas')
+                ->get(route($route));
+
+            $response->assertStatus(200);
+            $response->assertViewHas('jumlahPengajuanMenunggu', 3);
+        }
+    }
 }

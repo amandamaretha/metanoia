@@ -22,11 +22,33 @@ class PengajuanPenarikanController extends Controller
      */
     public function index(Request $request): View
     {
+        $statusMap = [
+            'menunggu' => 'Menunggu Persetujuan',
+            'disetujui' => 'Disetujui',
+            'ditolak' => 'Ditolak',
+        ];
+
+        $penarikanAll = Penarikan::with('nasabah')->latest('tanggal_pengajuan')->get();
+
+        $pengajuanJson = $penarikanAll->map(function ($p) use ($statusMap) {
+            return [
+                'id' => $p->id,
+                'nama' => $p->nasabah?->nama ?? '-',
+                'nik' => $p->nasabah?->masked_nik ?? '-',
+                'diajukan' => $p->tanggal_pengajuan ? $p->tanggal_pengajuan->translatedFormat('d F Y') : '-',
+                'tanggalLengkap' => $p->tanggal_pengajuan ? $p->tanggal_pengajuan->translatedFormat('l, d F Y') : '-',
+                'nominal' => number_format((int) $p->nominal, 0, ',', '.'),
+                'saldo' => number_format((int) ($p->nasabah?->saldo ?? 0), 0, ',', '.'),
+                'status' => $statusMap[$p->status] ?? ucfirst((string) $p->status),
+                'catatan' => (string) ($p->catatan ?? ''),
+            ];
+        })->values();
+
         $ringkasan = [
-            'total' => Penarikan::count(),
-            'menunggu' => Penarikan::where('status', 'menunggu')->count(),
-            'disetujui' => Penarikan::where('status', 'disetujui')->count(),
-            'ditolak' => Penarikan::where('status', 'ditolak')->count(),
+            'total' => $penarikanAll->count(),
+            'menunggu' => $penarikanAll->where('status', 'menunggu')->count(),
+            'disetujui' => $penarikanAll->whereIn('status', ['disetujui'])->count(),
+            'ditolak' => $penarikanAll->where('status', 'ditolak')->count(),
         ];
 
         $query = Penarikan::with('nasabah')->latest('tanggal_pengajuan');
@@ -48,7 +70,7 @@ class PengajuanPenarikanController extends Controller
 
         $pengajuanList = $query->paginate(15)->withQueryString();
 
-        return view('ketua.pengajuan-penarikan-ketua', compact('pengajuanList', 'ringkasan', 'status', 'search'));
+        return view('ketua.pengajuan-penarikan-ketua', compact('pengajuanJson', 'pengajuanList', 'ringkasan', 'status', 'search'));
     }
 
     /**

@@ -45,7 +45,7 @@
                             <span class="text-sm leading-tight">Pengajuan<br>Penarikan</span>
                         </div>
                         <span class="bg-[#D96B52] text-white text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center shadow-sm">
-                            6
+                            {{ $jumlahPengajuanMenunggu ?? 0 }}
                         </span>
                     </a>
 

@@ -2,11 +2,13 @@
 
 namespace App\Providers;
 
+use App\Models\Penarikan;
 use App\Services\AccountDirectory;
 use App\Services\EloquentAccountDirectory;
 use App\Services\LogOtpSender;
 use App\Services\NullOtpSender;
 use App\Services\OtpSender;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 
@@ -38,5 +40,9 @@ class AppServiceProvider extends ServiceProvider
         if (config('app.locale') === 'en' || ! $this->app->isLocale('id')) {
             $this->app->setLocale('id');
         }
+
+        View::composer('ketua.*', function ($view) {
+            $view->with('jumlahPengajuanMenunggu', Penarikan::where('status', 'menunggu')->count());
+        });
     }
 }

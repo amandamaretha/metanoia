@@ -303,4 +303,42 @@ class NasabahManagementTest extends TestCase
         // Saldo tetap 50.000, tidak berubah
         $this->assertSame(50000, $fresh->saldo);
     }
+
+    /**
+     * 7. Halaman indeks dan edit nasabah merender data nyata tanpa data tiruan.
+     */
+    public function test_halaman_nasabah_dan_edit_merender_data_nyata_tanpa_data_dummy(): void
+    {
+        $nasabah = Nasabah::create([
+            'nama' => 'Nasabah Asli Nyata',
+            'nik' => '3201012345670099',
+            'alamat' => 'Jl. Asli No. 99',
+            'no_telp' => '6281900000099',
+            'password' => 'secret123',
+        ]);
+        $nasabah->forceFill(['saldo' => 150000])->save();
+
+        // 1. Indeks nasabah
+        $responseIndex = $this->actingAs($this->pengelola, 'petugas')
+            ->get(route('pengelola.nasabah'));
+
+        $responseIndex->assertStatus(200);
+        $responseIndex->assertSee('Nasabah Asli Nyata');
+        $responseIndex->assertSee('Jl. Asli No. 99');
+        $responseIndex->assertSee('Rp 150.000');
+        $responseIndex->assertDontSee('Hafidh Tedi Setiawan');
+        $responseIndex->assertDontSee('Ujang sueb');
+        $responseIndex->assertDontSee('Asep Surahmat');
+
+        // 2. Edit nasabah
+        $responseEdit = $this->actingAs($this->pengelola, 'petugas')
+            ->get(route('pengelola.nasabah.edit', $nasabah->id));
+
+        $responseEdit->assertStatus(200);
+        $responseEdit->assertSee('Nasabah Asli Nyata');
+        $responseEdit->assertSee('Jl. Asli No. 99');
+        $responseEdit->assertSee('3201012345670099');
+        $responseEdit->assertDontSee('Hafidh Tedi Setiawan');
+        $responseEdit->assertDontSee('Hafidh2345!');
+    }
 }

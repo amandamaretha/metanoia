@@ -45,7 +45,7 @@
                             <span class="text-sm leading-tight">Pengajuan<br>Penarikan</span>
                         </div>
                         <span id="sidebarBadgeCount" class="bg-[#D96B52] text-white text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center shadow-sm">
-                            6
+                            {{ $ringkasan['menunggu'] ?? 0 }}
                         </span>
                     </a>
 
@@ -89,7 +89,7 @@
                     </div>
                     <div>
                         <p class="text-[11px] font-bold text-gray-700">Menunggu Persetujuan</p>
-                        <p id="countMenunggu" class="text-2xl font-extrabold text-gray-900 leading-tight mt-0.5">6</p>
+                        <p id="countMenunggu" class="text-2xl font-extrabold text-gray-900 leading-tight mt-0.5">{{ $ringkasan['menunggu'] ?? 0 }}</p>
                     </div>
                 </div>
 
@@ -102,7 +102,7 @@
                     </div>
                     <div>
                         <p class="text-[11px] font-bold text-gray-700">Disetujui</p>
-                        <p id="countDisetujui" class="text-2xl font-extrabold text-gray-900 leading-tight mt-0.5">12</p>
+                        <p id="countDisetujui" class="text-2xl font-extrabold text-gray-900 leading-tight mt-0.5">{{ $ringkasan['disetujui'] ?? 0 }}</p>
                     </div>
                 </div>
 
@@ -115,7 +115,7 @@
                     </div>
                     <div>
                         <p class="text-[11px] font-bold text-gray-700">Ditolak</p>
-                        <p id="countDitolak" class="text-2xl font-extrabold text-gray-900 leading-tight mt-0.5">0</p>
+                        <p id="countDitolak" class="text-2xl font-extrabold text-gray-900 leading-tight mt-0.5">{{ $ringkasan['ditolak'] ?? 0 }}</p>
                     </div>
                 </div>
 
@@ -128,7 +128,7 @@
                     </div>
                     <div>
                         <p class="text-[11px] font-bold text-gray-700">Semua</p>
-                        <p id="countSemua" class="text-2xl font-extrabold text-gray-900 leading-tight mt-0.5">18</p>
+                        <p id="countSemua" class="text-2xl font-extrabold text-gray-900 leading-tight mt-0.5">{{ $ringkasan['total'] ?? 0 }}</p>
                     </div>
                 </div>
 
@@ -176,16 +176,16 @@
                 <div class="lg:col-span-5 bg-white rounded-xl p-6 shadow-sm border border-gray-200">
                     <h2 class="text-base font-extrabold text-gray-900 mb-4">Detail Pengajuan</h2>
 
-                    <div id="detailContent">
+                    <div id="detailContent" class="{{ count($pengajuanJson) === 0 ? 'hidden' : '' }}">
                         <!-- Profil Nasabah -->
                         <div class="flex items-center gap-3.5 pb-4 border-b border-gray-200">
                             <div class="w-12 h-12 rounded-full bg-[#4B6572] text-white flex items-center justify-center text-xl flex-shrink-0">
                                 <i class="fa-solid fa-user"></i>
                             </div>
                             <div>
-                                <h3 id="detailNama" class="text-sm font-extrabold text-gray-900">Budi Sudarsono</h3>
-                                <p id="detailNik" class="text-[11px] text-gray-600 mt-0.5">NIK. 32170178246580004</p>
-                                <p id="detailDiajukan" class="text-[11px] text-gray-500">Diajukan 24 Oktober 2026</p>
+                                <h3 id="detailNama" class="text-sm font-extrabold text-gray-900">{{ $pengajuanJson[0]['nama'] ?? '-' }}</h3>
+                                <p id="detailNik" class="text-[11px] text-gray-600 mt-0.5">NIK. {{ $pengajuanJson[0]['nik'] ?? '-' }}</p>
+                                <p id="detailDiajukan" class="text-[11px] text-gray-500">Diajukan {{ $pengajuanJson[0]['diajukan'] ?? '-' }}</p>
                             </div>
                         </div>
 
@@ -197,7 +197,7 @@
                                 </div>
                                 <div>
                                     <p class="text-[10px] text-gray-500">Nominal Pengajuan</p>
-                                    <p id="detailNominal" class="text-xs font-extrabold text-gray-900">Rp 150.000</p>
+                                    <p id="detailNominal" class="text-xs font-extrabold text-gray-900">Rp {{ $pengajuanJson[0]['nominal'] ?? '0' }}</p>
                                 </div>
                             </div>
 
@@ -207,7 +207,7 @@
                                 </div>
                                 <div>
                                     <p class="text-[10px] text-gray-500">Saldo saat ini</p>
-                                    <p id="detailSaldo" class="text-xs font-extrabold text-gray-900">Rp 540.000</p>
+                                    <p id="detailSaldo" class="text-xs font-extrabold text-gray-900">Rp {{ $pengajuanJson[0]['saldo'] ?? '0' }}</p>
                                 </div>
                             </div>
                         </div>
@@ -219,7 +219,7 @@
                             </div>
                             <div>
                                 <p class="text-[10px] text-gray-500">Tanggal Pengajuan</p>
-                                <p id="detailTanggalLengkap" class="text-xs font-bold text-gray-800">Sabtu, 24 Oktober 2026</p>
+                                <p id="detailTanggalLengkap" class="text-xs font-bold text-gray-800">{{ $pengajuanJson[0]['tanggalLengkap'] ?? '-' }}</p>
                             </div>
                         </div>
 
@@ -229,7 +229,7 @@
                             <textarea id="detailCatatan"
                                       rows="3"
                                       placeholder="Tambahkan catatan (opsional)..."
-                                      class="w-full border border-gray-300 rounded-lg p-2.5 text-xs text-gray-700 focus:outline-none focus:border-[#5C8A8A] resize-none"></textarea>
+                                      class="w-full border border-gray-300 rounded-lg p-2.5 text-xs text-gray-700 focus:outline-none focus:border-[#5C8A8A] resize-none">{{ $pengajuanJson[0]['catatan'] ?? '' }}</textarea>
                         </div>
 
                         <!-- Tombol Tolak & Setujui -->
@@ -251,7 +251,7 @@
                     </div>
 
                     <!-- State kosong jika tidak ada pengajuan di filter -->
-                    <div id="detailEmpty" class="hidden py-16 text-center text-xs text-gray-400">
+                    <div id="detailEmpty" class="{{ count($pengajuanJson) === 0 ? '' : 'hidden' }} py-16 text-center text-xs text-gray-400">
                         Pilih salah satu pengajuan di sebelah kiri untuk melihat detail.
                     </div>
                 </div>
@@ -324,22 +324,15 @@
     </div>
 
     <script>
-        // Data awal pengajuan penarikan sesuai desain Figma
-        let daftarPengajuan = [
-            { id: 1, nama: 'Budi Sudarsono', nik: '32170178246580004', diajukan: '24 Oktober 2026', tanggalLengkap: 'Sabtu, 24 Oktober 2026', nominal: '150.000', saldo: '540.000', status: 'Menunggu Persetujuan', catatan: '' },
-            { id: 2, nama: 'Budi Sudarsono', nik: '32170178246580004', diajukan: '24 Oktober 2026', tanggalLengkap: 'Sabtu, 24 Oktober 2026', nominal: '150.000', saldo: '540.000', status: 'Menunggu Persetujuan', catatan: '' },
-            { id: 3, nama: 'Budi Sudarsono', nik: '32170178246580004', diajukan: '24 Oktober 2026', tanggalLengkap: 'Sabtu, 24 Oktober 2026', nominal: '150.000', saldo: '540.000', status: 'Menunggu Persetujuan', catatan: '' },
-            { id: 4, nama: 'Budi Sudarsono', nik: '32170178246580004', diajukan: '24 Oktober 2026', tanggalLengkap: 'Sabtu, 24 Oktober 2026', nominal: '150.000', saldo: '540.000', status: 'Menunggu Persetujuan', catatan: '' },
-            { id: 5, nama: 'Budi Sudarsono', nik: '32170178246580004', diajukan: '24 Oktober 2026', tanggalLengkap: 'Sabtu, 24 Oktober 2026', nominal: '150.000', saldo: '540.000', status: 'Menunggu Persetujuan', catatan: '' },
-            { id: 6, nama: 'Budi Sudarsono', nik: '32170178246580004', diajukan: '24 Oktober 2026', tanggalLengkap: 'Sabtu, 24 Oktober 2026', nominal: '150.000', saldo: '540.000', status: 'Menunggu Persetujuan', catatan: '' },
-        ];
+        // Data awal pengajuan penarikan
+        let daftarPengajuan = @json($pengajuanJson);
 
-        // Offset riwayat sebelumnya agar angka total sesuai Figma (12 Disetujui sebelumnya)
-        const baseDisetujui = 12;
+        // Offset riwayat sebelumnya
+        const baseDisetujui = 0;
         const baseDitolak = 0;
 
         let filterStatusAktif = 'Menunggu Persetujuan';
-        let idTerpilih = 1;
+        let idTerpilih = daftarPengajuan.length > 0 ? daftarPengajuan[0].id : null;
 
         function perbaruiRingkasanAngka() {
             const menunggu = daftarPengajuan.filter(item => item.status === 'Menunggu Persetujuan').length;
