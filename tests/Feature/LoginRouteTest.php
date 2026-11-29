@@ -175,5 +175,116 @@ class LoginRouteTest extends TestCase
         $response = $this->actingAs($ketua, 'petugas')->post(route('logout'));
         $response->assertRedirect('/');
         $this->assertGuest('petugas');
+
+        $bendahara = new Petugas(['nama' => 'Bendahara Test', 'no_telp' => '6281200000002', 'password' => 'secret123']);
+        $bendahara->jabatan = 'bendahara';
+        $bendahara->save();
+
+        $responseBendahara = $this->actingAs($bendahara, 'petugas')->post(route('logout'));
+        $responseBendahara->assertRedirect('/');
+        $this->assertGuest('petugas');
+
+        $pengelola = new Petugas(['nama' => 'Pengelola Test', 'no_telp' => '6281200000001', 'password' => 'secret123']);
+        $pengelola->jabatan = 'pengelola';
+        $pengelola->save();
+
+        $responsePengelola = $this->actingAs($pengelola, 'petugas')->post(route('logout'));
+        $responsePengelola->assertRedirect('/');
+        $this->assertGuest('petugas');
+    }
+
+    public function test_seluruh_link_sidebar_ketua_bisa_dibuka_dan_terlindungi(): void
+    {
+        $ketua = new Petugas(['nama' => 'Ketua Test', 'no_telp' => '6281200000003', 'password' => 'secret123']);
+        $ketua->jabatan = 'ketua';
+        $ketua->save();
+
+        $bendahara = new Petugas(['nama' => 'Bendahara Test', 'no_telp' => '6281200000002', 'password' => 'secret123']);
+        $bendahara->jabatan = 'bendahara';
+        $bendahara->save();
+
+        $pengelola = new Petugas(['nama' => 'Pengelola Test', 'no_telp' => '6281200000001', 'password' => 'secret123']);
+        $pengelola->jabatan = 'pengelola';
+        $pengelola->save();
+
+        $routesKetua = [
+            'ketua.dashboard',
+            'ketua.pengajuan-penarikan',
+            'ketua.data-petugas',
+            'ketua.laporan',
+            'ketua.pengaturan',
+        ];
+
+        foreach ($routesKetua as $routeName) {
+            $this->actingAs($ketua, 'petugas')->get(route($routeName))->assertStatus(200);
+            $this->actingAs($bendahara, 'petugas')->get(route($routeName))->assertStatus(403);
+            $this->actingAs($pengelola, 'petugas')->get(route($routeName))->assertStatus(403);
+        }
+    }
+
+    public function test_seluruh_link_sidebar_bendahara_bisa_dibuka_dan_terlindungi(): void
+    {
+        $bendahara = new Petugas(['nama' => 'Bendahara Test', 'no_telp' => '6281200000002', 'password' => 'secret123']);
+        $bendahara->jabatan = 'bendahara';
+        $bendahara->save();
+
+        $ketua = new Petugas(['nama' => 'Ketua Test', 'no_telp' => '6281200000003', 'password' => 'secret123']);
+        $ketua->jabatan = 'ketua';
+        $ketua->save();
+
+        $pengelola = new Petugas(['nama' => 'Pengelola Test', 'no_telp' => '6281200000001', 'password' => 'secret123']);
+        $pengelola->jabatan = 'pengelola';
+        $pengelola->save();
+
+        $routesBendahara = [
+            'bendahara.dashboard',
+            'bendahara.transaksi',
+            'bendahara.riwayat',
+            'bendahara.laporan',
+            'bendahara.pengaturan',
+        ];
+
+        foreach ($routesBendahara as $routeName) {
+            $this->actingAs($bendahara, 'petugas')->get(route($routeName))->assertStatus(200);
+            $this->actingAs($ketua, 'petugas')->get(route($routeName))->assertStatus(403);
+            $this->actingAs($pengelola, 'petugas')->get(route($routeName))->assertStatus(403);
+        }
+    }
+
+    public function test_seluruh_link_sidebar_pengelola_bisa_dibuka_dan_terlindungi(): void
+    {
+        $pengelola = new Petugas(['nama' => 'Pengelola Test', 'no_telp' => '6281200000001', 'password' => 'secret123']);
+        $pengelola->jabatan = 'pengelola';
+        $pengelola->save();
+
+        $bendahara = new Petugas(['nama' => 'Bendahara Test', 'no_telp' => '6281200000002', 'password' => 'secret123']);
+        $bendahara->jabatan = 'bendahara';
+        $bendahara->save();
+
+        $ketua = new Petugas(['nama' => 'Ketua Test', 'no_telp' => '6281200000003', 'password' => 'secret123']);
+        $ketua->jabatan = 'ketua';
+        $ketua->save();
+
+        // 1. Rute eksklusif pengelola
+        $routesEksklusif = [
+            'pengelola.dashboard',
+            'pengelola.nasabah',
+            'pengelola.detail-sampah',
+            'pengelola.penimbangan',
+        ];
+
+        foreach ($routesEksklusif as $routeName) {
+            $this->actingAs($pengelola, 'petugas')->get(route($routeName))->assertStatus(200);
+            $this->actingAs($bendahara, 'petugas')->get(route($routeName))->assertStatus(403);
+            $this->actingAs($ketua, 'petugas')->get(route($routeName))->assertStatus(403);
+        }
+
+        // 2. Rute laporan (pengelola & ketua sesuai DFD 6.0)
+        $this->actingAs($pengelola, 'petugas')->get(route('pengelola.laporan'))->assertStatus(200);
+        $this->actingAs($ketua, 'petugas')->get(route('pengelola.laporan'))->assertStatus(200);
+        $this->actingAs($bendahara, 'petugas')->get(route('pengelola.laporan'))->assertStatus(403);
+
+        // 3. Rute pengaturan profil
+        $this->actingAs($pengelola, 'petugas')->get(route('pengelola.pengaturan'))->assertStatus(200);
     }
 }

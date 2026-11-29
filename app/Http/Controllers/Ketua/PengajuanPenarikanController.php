@@ -48,7 +48,7 @@ class PengajuanPenarikanController extends Controller
 
         $pengajuanList = $query->paginate(15)->withQueryString();
 
-        return view('ketua.pengajuan-penarikan', compact('pengajuanList', 'ringkasan', 'status', 'search'));
+        return view('ketua.pengajuan-penarikan-ketua', compact('pengajuanList', 'ringkasan', 'status', 'search'));
     }
 
     /**

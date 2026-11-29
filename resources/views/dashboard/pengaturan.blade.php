@@ -413,7 +413,10 @@
             <h3 class="text-xl font-bold text-gray-800 mb-2">Keluar Akun</h3>
             <p class="text-sm text-gray-500 mb-7">Apakah Anda yakin ingin keluar dari akun Pengelola?</p>
             <div class="flex items-center justify-center gap-4 w-full">
-                <a href="{{ url('/login') }}" class="bg-[#C83E3B] hover:bg-red-700 text-white font-bold py-2.5 rounded-md text-sm w-32">Keluar</a>
+                <form action="{{ route('logout') }}" method="POST" class="inline">
+                    @csrf
+                    <button type="submit" class="bg-[#C83E3B] hover:bg-red-700 text-white font-bold py-2.5 rounded-md text-sm w-32">Keluar</button>
+                </form>
                 <button type="button" onclick="tutupModal('modalKeluarAkun')" class="bg-[#6E6E6E] hover:bg-[#555555] text-white font-bold py-2.5 rounded-md text-sm w-32">Batal</button>
             </div>
         </div>

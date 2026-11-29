@@ -124,9 +124,7 @@ Route::middleware('auth:petugas')->prefix('bendahara')->group(function () {
             return redirect()->route('bendahara.transaksi');
         })->name('bendahara.beranda');
 
-        Route::get('/laporan', function () {
-            return redirect()->route('bendahara.laporan-keuangan');
-        })->name('bendahara.laporan');
+        Route::get('/laporan', [TransaksiKeuanganController::class, 'laporan'])->name('bendahara.laporan');
 
         Route::get('/pengaturan', function () {
             return view('bendahara.pengaturan-bendahara');

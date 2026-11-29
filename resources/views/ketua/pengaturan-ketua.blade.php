@@ -319,10 +319,13 @@
                             class="bg-[#4B5563] hover:bg-gray-700 text-white font-bold py-2 rounded-md text-xs w-28 transition">
                         Batal
                     </button>
-                    <a href="{{ Route::has('login-role') ? route('login-role') : (Route::has('login') ? route('login') : url('/')) }}"
-                       class="bg-[#C83E3B] hover:bg-red-700 text-white font-bold py-2 rounded-md text-xs w-28 transition inline-block">
-                        Ya, Keluar
-                    </a>
+                    <form action="{{ route('logout') }}" method="POST" class="inline">
+                        @csrf
+                        <button type="submit"
+                                class="bg-[#C83E3B] hover:bg-red-700 text-white font-bold py-2 rounded-md text-xs w-28 transition inline-block">
+                            Ya, Keluar
+                        </button>
+                    </form>
                 </div>
             </div>
         </div>
