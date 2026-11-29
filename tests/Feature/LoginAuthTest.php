@@ -86,7 +86,7 @@ class LoginAuthTest extends TestCase
             'password' => 'password123',
         ]);
 
-        $response->assertRedirect(route('bendahara.transaksi'));
+        $response->assertRedirect(route('bendahara.dashboard'));
         $this->assertTrue(Auth::guard('petugas')->check());
         $this->assertSame('bendahara', Auth::guard('petugas')->user()->jabatan);
 
@@ -103,7 +103,7 @@ class LoginAuthTest extends TestCase
             'password' => 'password123',
         ]);
 
-        $response->assertRedirect(route('ketua.pengajuan-penarikan'));
+        $response->assertRedirect(route('ketua.dashboard'));
         $this->assertTrue(Auth::guard('petugas')->check());
         $this->assertSame('ketua', Auth::guard('petugas')->user()->jabatan);
 

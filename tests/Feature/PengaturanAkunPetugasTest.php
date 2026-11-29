@@ -391,7 +391,7 @@ class PengaturanAkunPetugasTest extends TestCase
             'telepon' => $this->bendahara->no_telp,
             'password' => 'newpassword123',
         ]);
-        $loginRes->assertRedirect(route('bendahara.transaksi'));
+        $loginRes->assertRedirect(route('bendahara.dashboard'));
         $this->assertAuthenticatedAs($this->bendahara, 'petugas');
     }
 }

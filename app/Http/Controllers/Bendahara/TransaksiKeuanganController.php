@@ -33,7 +33,7 @@ class TransaksiKeuanganController extends Controller
     {
         $saldoKas = $this->hitungSaldoKas();
 
-        return view('bendahara.transaksi', compact('saldoKas'));
+        return view('bendahara.transaksi-bendahara', compact('saldoKas'));
     }
 
     /**
@@ -115,7 +115,7 @@ class TransaksiKeuanganController extends Controller
 
         $riwayatTransaksi = $query->paginate(15)->withQueryString();
 
-        return view('bendahara.riwayat', compact('saldoKas', 'riwayatTransaksi', 'search'));
+        return view('bendahara.riwayat-bendahara', compact('saldoKas', 'riwayatTransaksi', 'search'));
     }
 
     /**
@@ -347,7 +347,7 @@ class TransaksiKeuanganController extends Controller
         // 4. Saldo Akhir
         $saldoAkhir = $saldoAwal + $totalPemasukan - $totalPengeluaran;
 
-        return view('bendahara.laporan-keuangan', compact(
+        return view('bendahara.laporan-bendahara', compact(
             'startDate',
             'endDate',
             'saldoAwal',

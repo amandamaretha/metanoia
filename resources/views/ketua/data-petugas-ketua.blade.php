@@ -292,15 +292,7 @@
 
     <script>
         // Data awal petugas sesuai desain Figma
-        let daftarPetugas = [
-            { id: 1, nama: 'Ujang sueb', telp: '089648354570', jabatan: 'Ketua Bank Sampah', password: 'Ujang2345' },
-            { id: 2, nama: 'Ujang sueb', telp: '089648354570', jabatan: 'Pengelola', password: 'Ujang2345' },
-            { id: 3, nama: 'Ujang sueb', telp: '089648354570', jabatan: 'Pengelola', password: 'Ujang2345' },
-            { id: 4, nama: 'Ujang sueb', telp: '089648354570', jabatan: 'Pengelola', password: 'Ujang2345' },
-            { id: 5, nama: 'Ujang sueb', telp: '089648354570', jabatan: 'Bendahara', password: 'Ujang2345' },
-            { id: 6, nama: 'Ujang sueb', telp: '089648354570', jabatan: 'Bendahara', password: 'Ujang2345' },
-            { id: 7, nama: 'Ujang sueb', telp: '089648354570', jabatan: 'Pengelola', password: 'Ujang2345' },
-        ];
+        let daftarPetugas = @json($petugasList);
 
         let idPetugasHapus = null;
         let idPetugasEdit = null;

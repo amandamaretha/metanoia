@@ -164,7 +164,7 @@ class DataUjiSeederTest extends TestCase
             'telepon' => '6281200000002',
             'password' => 'Uji#12345',
         ]);
-        $resBendahara->assertRedirect(route('bendahara.transaksi'));
+        $resBendahara->assertRedirect(route('bendahara.dashboard'));
         $this->assertAuthenticatedAs(Petugas::where('no_telp', '6281200000002')->first(), 'petugas');
         $this->post('/logout');
 
@@ -173,7 +173,7 @@ class DataUjiSeederTest extends TestCase
             'telepon' => '6281200000003',
             'password' => 'Uji#12345',
         ]);
-        $resKetua->assertRedirect(route('ketua.pengajuan-penarikan'));
+        $resKetua->assertRedirect(route('ketua.dashboard'));
         $this->assertAuthenticatedAs(Petugas::where('no_telp', '6281200000003')->first(), 'petugas');
         $this->post('/logout');
 

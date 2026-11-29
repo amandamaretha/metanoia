@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterNasabahController;
 use App\Http\Controllers\Bendahara\TransaksiKeuanganController;
+use App\Http\Controllers\Ketua\DataPetugasController;
 use App\Http\Controllers\Ketua\PengajuanPenarikanController as KetuaPengajuanPenarikanController;
 use App\Http\Controllers\Nasabah\PengajuanPenarikanController as NasabahPengajuanPenarikanController;
 use App\Http\Controllers\Nasabah\RiwayatNasabahController;
@@ -162,9 +163,7 @@ Route::middleware('auth:petugas')->prefix('ketua')->group(function () {
             return redirect()->route('ketua.pengajuan-penarikan');
         })->name('ketua.beranda');
 
-        Route::get('/data-petugas', function () {
-            return view('ketua.data-petugas-ketua');
-        })->name('ketua.data-petugas');
+        Route::get('/data-petugas', [DataPetugasController::class, 'index'])->name('ketua.data-petugas');
 
         Route::get('/laporan', function () {
             return view('ketua.laporan-ketua');
