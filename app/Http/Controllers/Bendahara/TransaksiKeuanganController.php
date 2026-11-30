@@ -123,6 +123,10 @@ class TransaksiKeuanganController extends Controller
      */
     public function edit(TransaksiKeuangan $transaksi): View
     {
+        if (str_starts_with((string) $transaksi->keterangan, 'Penarikan saldo nasabah')) {
+            abort(403, 'Transaksi hasil penyerahan penarikan saldo bersifat read-only.');
+        }
+
         return view('bendahara.edit-transaksi', compact('transaksi'));
     }
 
@@ -131,6 +135,10 @@ class TransaksiKeuanganController extends Controller
      */
     public function update(Request $request, TransaksiKeuangan $transaksi): RedirectResponse
     {
+        if (str_starts_with((string) $transaksi->keterangan, 'Penarikan saldo nasabah')) {
+            abort(403, 'Transaksi hasil penyerahan penarikan saldo bersifat read-only.');
+        }
+
         if ($request->has('nominal') && is_string($request->nominal)) {
             $request->merge([
                 'nominal' => str_replace(['.', ','], '', $request->nominal),
@@ -168,6 +176,10 @@ class TransaksiKeuanganController extends Controller
             /** @var TransaksiKeuangan $locked */
             $locked = TransaksiKeuangan::where('id', $transaksi->id)->lockForUpdate()->firstOrFail();
 
+            if (str_starts_with((string) $locked->keterangan, 'Penarikan saldo nasabah')) {
+                abort(403, 'Transaksi hasil penyerahan penarikan saldo bersifat read-only.');
+            }
+
             if ($request->hasFile('lampiran')) {
                 // Hapus berkas lampiran lama dari disk privat jika ada
                 if ($locked->lampiran && Storage::disk('local')->exists($locked->lampiran)) {
@@ -192,9 +204,18 @@ class TransaksiKeuanganController extends Controller
      */
     public function destroy(TransaksiKeuangan $transaksi): RedirectResponse
     {
+        if (str_starts_with((string) $transaksi->keterangan, 'Penarikan saldo nasabah')) {
+            abort(403, 'Transaksi hasil penyerahan penarikan saldo bersifat read-only.');
+        }
+
         DB::transaction(function () use ($transaksi) {
             /** @var TransaksiKeuangan $locked */
             $locked = TransaksiKeuangan::where('id', $transaksi->id)->lockForUpdate()->firstOrFail();
+
+            if (str_starts_with((string) $locked->keterangan, 'Penarikan saldo nasabah')) {
+                abort(403, 'Transaksi hasil penyerahan penarikan saldo bersifat read-only.');
+            }
+
             $locked->dihapus_oleh = Auth::guard('petugas')->id();
             $locked->save();
             $locked->delete();

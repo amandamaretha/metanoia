@@ -20,6 +20,8 @@ class Penarikan extends Model
         'diputuskan_oleh',
         'tanggal_pengajuan',
         'tanggal_keputusan',
+        'tanggal_diserahkan',
+        'diserahkan_oleh',
     ];
 
     protected function casts(): array
@@ -28,6 +30,7 @@ class Penarikan extends Model
             'nominal' => 'integer',
             'tanggal_pengajuan' => 'datetime',
             'tanggal_keputusan' => 'datetime',
+            'tanggal_diserahkan' => 'datetime',
         ];
     }
 
@@ -39,5 +42,10 @@ class Penarikan extends Model
     public function petugas(): BelongsTo
     {
         return $this->belongsTo(Petugas::class, 'diputuskan_oleh');
+    }
+
+    public function diserahkanOleh(): BelongsTo
+    {
+        return $this->belongsTo(Petugas::class, 'diserahkan_oleh');
     }
 }

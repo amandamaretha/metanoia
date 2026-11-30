@@ -173,7 +173,8 @@ Respons sukses, 200:
       "catatan": null,
       "metode_pencairan": "Tunai di BSSE",
       "tanggal_pengajuan": "2026-11-28T14:00:00+07:00",
-      "tanggal_keputusan": null
+      "tanggal_keputusan": null,
+      "tanggal_diserahkan": null
     }
   ],
   "links": {
@@ -198,13 +199,13 @@ Respons sukses, 200:
 - `status` bernilai salah satu dari: `menunggu`, `disetujui`, `ditolak`.
 - `catatan` memuat catatan keputusan petugas (string atau null).
 - `metode_pencairan` bernilai tetap `"Tunai di BSSE"`.
-- `tanggal_pengajuan` dan `tanggal_keputusan` dalam format ISO 8601.
+- `tanggal_pengajuan`, `tanggal_keputusan`, dan `tanggal_diserahkan` dalam format ISO 8601 (atau null).
 
 Respons gagal: 401 (tanpa token atau token tidak valid).
 
 ## 6. POST `/api/penarikan`
 
-Mengajukan permohonan penarikan saldo tabungan nasabah. Saldo tabungan tidak langsung berkurang saat pengajuan berhasil dikirim (baru berkurang setelah disetujui oleh petugas).
+Mengajukan permohonan penarikan saldo tabungan nasabah. Saldo tabungan tidak langsung berkurang saat pengajuan berhasil dikirim (baru berkurang saat uang diserahkan oleh bendahara di loket).
 
 Header: `Authorization: Bearer <token>`, `Accept: application/json`, `Content-Type: application/json`.
 
@@ -228,7 +229,8 @@ Respons sukses, 201:
     "catatan": null,
     "metode_pencairan": "Tunai di BSSE",
     "tanggal_pengajuan": "2026-11-28T14:00:00+07:00",
-    "tanggal_keputusan": null
+    "tanggal_keputusan": null,
+    "tanggal_diserahkan": null
   }
 }
 ```
@@ -239,7 +241,7 @@ Respons gagal:
   - Nominal bukan bilangan bulat lebih dari 0.
   - Saldo tabungan tidak mencukupi nominal pengajuan.
   - Status akun nasabah tidak aktif.
-  - Masih terdapat pengajuan sebelumnya yang berstatus `menunggu`.
+  - Masih terdapat pengajuan sebelumnya yang berstatus `menunggu` atau telah disetujui namun belum diserahkan.
 
 Format respons gagal (422):
 
@@ -271,7 +273,8 @@ Respons sukses, 200:
     "catatan": null,
     "metode_pencairan": "Tunai di BSSE",
     "tanggal_pengajuan": "2026-11-28T14:00:00+07:00",
-    "tanggal_keputusan": null
+    "tanggal_keputusan": null,
+    "tanggal_diserahkan": null
   }
 }
 ```

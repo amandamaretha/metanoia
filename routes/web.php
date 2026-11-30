@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterNasabahController;
+use App\Http\Controllers\Bendahara\PenyerahanPenarikanController;
 use App\Http\Controllers\Bendahara\TransaksiKeuanganController;
 use App\Http\Controllers\Ketua\DataPetugasController;
 use App\Http\Controllers\Ketua\PengajuanPenarikanController as KetuaPengajuanPenarikanController;
@@ -143,6 +144,9 @@ Route::middleware('auth:petugas')->prefix('bendahara')->group(function () {
         Route::delete('/transaksi/{transaksi}', [TransaksiKeuanganController::class, 'destroy'])->name('bendahara.transaksi.destroy');
 
         Route::get('/transaksi/{transaksi}/lampiran', [TransaksiKeuanganController::class, 'lampiran'])->name('bendahara.transaksi.lampiran');
+
+        // Penyerahan Uang Penarikan Saldo Nasabah
+        Route::post('/penarikan/{penarikan}/serahkan', [PenyerahanPenarikanController::class, 'serahkan'])->name('bendahara.penarikan.serahkan');
     });
 
     // Laporan Keuangan (Read-Only: Bendahara & Ketua) DFD 6.0
@@ -176,10 +180,6 @@ Route::middleware('auth:petugas')->prefix('ketua')->group(function () {
         // Rute Pengajuan Penarikan FASE 6
         Route::get('/pengajuan-penarikan', [KetuaPengajuanPenarikanController::class, 'index'])->name('ketua.pengajuan-penarikan');
         Route::get('/pengajuan-penarikan/{penarikan}', [KetuaPengajuanPenarikanController::class, 'show'])->name('ketua.pengajuan-penarikan.show');
-    });
-
-    // Dual-Role Approval: Ketua dan Bendahara
-    Route::middleware('jabatan:ketua,bendahara')->group(function () {
         Route::post('/pengajuan-penarikan/{penarikan}/setujui', [KetuaPengajuanPenarikanController::class, 'setujui'])->name('ketua.pengajuan-penarikan.setujui');
         Route::post('/pengajuan-penarikan/{penarikan}/tolak', [KetuaPengajuanPenarikanController::class, 'tolak'])->name('ketua.pengajuan-penarikan.tolak');
     });

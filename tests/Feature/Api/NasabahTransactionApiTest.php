@@ -99,6 +99,7 @@ class NasabahTransactionApiTest extends TestCase
                     'catatan' => null,
                     'metode_pencairan' => 'Tunai di BSSE',
                     'tanggal_keputusan' => null,
+                    'tanggal_diserahkan' => null,
                 ],
             ]);
 
@@ -235,6 +236,7 @@ class NasabahTransactionApiTest extends TestCase
                         'metode_pencairan',
                         'tanggal_pengajuan',
                         'tanggal_keputusan',
+                        'tanggal_diserahkan',
                     ],
                 ],
                 'meta' => [

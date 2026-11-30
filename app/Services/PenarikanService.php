@@ -45,6 +45,16 @@ class PenarikanService
             throw new InvalidArgumentException('Anda masih memiliki pengajuan penarikan yang menunggu persetujuan.');
         }
 
+        // 5. Periksa apakah sudah ada pengajuan berstatus 'disetujui' namun belum diserahkan
+        $adaDisetujuiBelumDiserahkan = Penarikan::where('nasabah_id', $nasabah->id)
+            ->where('status', 'disetujui')
+            ->whereNull('tanggal_diserahkan')
+            ->exists();
+
+        if ($adaDisetujuiBelumDiserahkan) {
+            throw new InvalidArgumentException('Anda masih memiliki pengajuan penarikan yang telah disetujui namun belum diserahkan.');
+        }
+
         return Penarikan::create([
             'nasabah_id' => $nasabah->id,
             'nominal' => $nominal,
@@ -54,9 +64,11 @@ class PenarikanService
     }
 
     /**
-     * Ketua atau Bendahara menyetujui pengajuan penarikan.
-     * Menerapkan DB::transaction + lockForUpdate, cek ulang saldo, kurangi saldo, dan catat mutasi saldo.
-     * Jika saldo tidak mencukupi saat disetujui, tolak persetujuan dengan status tetap 'menunggu'.
+     * Ketua menyetujui pengajuan penarikan.
+     * Menerapkan DB::transaction + lockForUpdate penarikan dan nasabah.
+     * Wajib status 'menunggu'. Tetap cek saldo >= nominal (jika kurang: success=false, status tetap menunggu).
+     * TIDAK mengurangi saldo, TIDAK membuat mutasi saldo, dan TIDAK membuat transaksi keuangan.
+     * Pengurangan saldo dan pencatatan kas baru terjadi saat uang diserahkan oleh Bendahara.
      * Keputusan hanya dapat diambil sekali.
      *
      * @return array{success: bool, message: string, penarikan: Penarikan, saldo_berubah: bool}
@@ -88,6 +100,59 @@ class PenarikanService
                 ];
             }
 
+            // Update status penarikan
+            $lockedPenarikan->update([
+                'status' => 'disetujui',
+                'catatan' => $catatan,
+                'diputuskan_oleh' => $petugasId,
+                'tanggal_keputusan' => now(),
+            ]);
+
+            return [
+                'success' => true,
+                'message' => 'Pengajuan Berhasil Disetujui!',
+                'penarikan' => $lockedPenarikan->fresh(),
+                'saldo_berubah' => false,
+            ];
+        });
+    }
+
+    /**
+     * Bendahara menyerahkan uang penarikan kepada nasabah di loket.
+     * Menerapkan DB::transaction + lockForUpdate penarikan dan nasabah.
+     * Wajib status 'disetujui' dan tanggal_diserahkan NULL (jika tidak: InvalidArgumentException).
+     * Cek ulang saldo >= nominal (kurang: success=false tanpa perubahan).
+     * Kurangi saldo nasabah, catat mutasi saldo jenis penarikan,
+     * catat transaksi keuangan pengeluaran kas, serta isi tanggal_diserahkan dan diserahkan_oleh.
+     * Hanya bisa dilakukan satu kali.
+     *
+     * @return array{success: bool, message: string, penarikan: Penarikan, saldo_berubah: bool}
+     *
+     * @throws InvalidArgumentException
+     */
+    public function serahkan(Penarikan $penarikan, int $petugasId): array
+    {
+        return DB::transaction(function () use ($penarikan, $petugasId) {
+            /** @var Penarikan $lockedPenarikan */
+            $lockedPenarikan = Penarikan::where('id', $penarikan->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedPenarikan->status !== 'disetujui' || $lockedPenarikan->tanggal_diserahkan !== null) {
+                throw new InvalidArgumentException('Penarikan belum disetujui atau sudah pernah diserahkan.');
+            }
+
+            /** @var Nasabah $lockedNasabah */
+            $lockedNasabah = Nasabah::where('id', $lockedPenarikan->nasabah_id)->lockForUpdate()->firstOrFail();
+
+            // Cek ulang saldo >= nominal
+            if ($lockedNasabah->saldo < $lockedPenarikan->nominal) {
+                return [
+                    'success' => false,
+                    'message' => 'Saldo nasabah saat ini tidak mencukupi untuk penyerahan penarikan.',
+                    'penarikan' => $lockedPenarikan,
+                    'saldo_berubah' => false,
+                ];
+            }
+
             // Kurangi saldo nasabah
             $lockedNasabah->saldo -= $lockedPenarikan->nominal;
             $lockedNasabah->save();
@@ -111,17 +176,15 @@ class PenarikanService
                 'petugas_id' => $petugasId,
             ]);
 
-            // Update status penarikan
+            // Isi tanggal_diserahkan dan diserahkan_oleh
             $lockedPenarikan->update([
-                'status' => 'disetujui',
-                'catatan' => $catatan,
-                'diputuskan_oleh' => $petugasId,
-                'tanggal_keputusan' => now(),
+                'tanggal_diserahkan' => now(),
+                'diserahkan_oleh' => $petugasId,
             ]);
 
             return [
                 'success' => true,
-                'message' => 'Pengajuan Berhasil Disetujui!',
+                'message' => 'Uang penarikan saldo berhasil diserahkan kepada nasabah.',
                 'penarikan' => $lockedPenarikan->fresh(),
                 'saldo_berubah' => true,
             ];

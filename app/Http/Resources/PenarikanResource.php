@@ -26,6 +26,9 @@ class PenarikanResource extends JsonResource
             'tanggal_keputusan' => $this->tanggal_keputusan instanceof \DateTimeInterface
                 ? $this->tanggal_keputusan->toIso8601String()
                 : ($this->tanggal_keputusan ? \Carbon\Carbon::parse($this->tanggal_keputusan)->toIso8601String() : null),
+            'tanggal_diserahkan' => $this->tanggal_diserahkan instanceof \DateTimeInterface
+                ? $this->tanggal_diserahkan->toIso8601String()
+                : ($this->tanggal_diserahkan ? \Carbon\Carbon::parse($this->tanggal_diserahkan)->toIso8601String() : null),
         ];
     }
 }

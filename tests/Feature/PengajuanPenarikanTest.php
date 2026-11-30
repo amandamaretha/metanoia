@@ -6,6 +6,7 @@ use App\Models\MutasiSaldo;
 use App\Models\Nasabah;
 use App\Models\Penarikan;
 use App\Models\Petugas;
+use App\Models\TransaksiKeuangan;
 use App\Services\PenarikanService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use InvalidArgumentException;
@@ -156,7 +157,7 @@ class PengajuanPenarikanTest extends TestCase
     }
 
     /**
-     * 6. Ketua menyetujui pengajuan: status disetujui, saldo berkurang, mutasi_saldo dicatat.
+     * 6. Ketua menyetujui pengajuan: status disetujui, tanggal_diserahkan NULL, saldo/mutasi/kas TIDAK berubah.
      */
     public function test_ketua_berhasil_menyetujui_pengajuan(): void
     {
@@ -178,28 +179,22 @@ class PengajuanPenarikanTest extends TestCase
         $this->assertSame('disetujui', $penarikanFresh->status);
         $this->assertSame($this->petugasKetua->id, $penarikanFresh->diputuskan_oleh);
         $this->assertNotNull($penarikanFresh->tanggal_keputusan);
+        $this->assertNull($penarikanFresh->tanggal_diserahkan);
         $this->assertSame('Persetujuan disetujui untuk penarikan tabungan.', $penarikanFresh->catatan);
 
-        // Saldo nasabah berkurang: 100.000 - 40.000 = 60.000
+        // Saldo nasabah TIDAK berkurang saat disetujui (tetap 100.000)
         $nasabahFresh = $this->nasabahAktif->fresh();
-        $this->assertSame(60000, $nasabahFresh->saldo);
+        $this->assertSame(100000, $nasabahFresh->saldo);
 
-        // Mutasi saldo tercatat
-        $mutasi = MutasiSaldo::where('referensi_tipe', Penarikan::class)
-            ->where('referensi_id', $penarikan->id)
-            ->first();
+        // Mutasi saldo belum dibuat
+        $this->assertDatabaseMissing('mutasi_saldo', [
+            'referensi_tipe' => Penarikan::class,
+            'referensi_id' => $penarikan->id,
+        ]);
 
-        $this->assertNotNull($mutasi);
-        $this->assertSame('penarikan', $mutasi->jenis);
-        $this->assertSame(40000, $mutasi->jumlah);
-        $this->assertSame(60000, $mutasi->saldo_sesudah);
-
-        // Transaksi keuangan (kas bendahara) tercatat sebagai pengeluaran (DFD 5.0)
-        $this->assertDatabaseHas('transaksi_keuangan', [
+        // Transaksi keuangan belum dibuat
+        $this->assertDatabaseMissing('transaksi_keuangan', [
             'petugas_id' => $this->petugasKetua->id,
-            'jenis' => 'pengeluaran',
-            'nominal' => 40000,
-            'keterangan' => 'Penarikan saldo nasabah ' . $this->nasabahAktif->nama . ' (ID Penarikan: ' . $penarikan->id . ')',
         ]);
     }
 
@@ -325,49 +320,219 @@ class PengajuanPenarikanTest extends TestCase
     }
 
     /**
-     * 10b. Bendahara (Dual-Role) berhasil menyetujui dan menolak pengajuan penarikan.
+     * 10b. Bendahara TIDAK BISA menyetujui atau menolak pengajuan penarikan (403 Forbidden).
      */
-    public function test_bendahara_berhasil_menyetujui_dan_menolak_pengajuan(): void
+    public function test_bendahara_tidak_bisa_setujui_dan_tolak_pengajuan_403(): void
     {
-        $penarikan1 = Penarikan::create([
+        $penarikan = Penarikan::create([
             'nasabah_id' => $this->nasabahAktif->id,
             'nominal' => 30000,
             'status' => 'menunggu',
             'tanggal_pengajuan' => now(),
         ]);
 
-        // Bendahara menyetujui pengajuan
-        $response1 = $this->actingAs($this->petugasBendahara, 'petugas')
-            ->post(route('ketua.pengajuan-penarikan.setujui', $penarikan1), [
-                'catatan' => 'Disetujui oleh Bendahara loket.',
-            ]);
+        // Bendahara mencoba menyetujui -> 403
+        $this->actingAs($this->petugasBendahara, 'petugas')
+            ->post(route('ketua.pengajuan-penarikan.setujui', $penarikan), [
+                'catatan' => 'Disetujui oleh Bendahara.',
+            ])
+            ->assertStatus(403);
 
-        $response1->assertSessionHas('success', 'Pengajuan Berhasil Disetujui!');
+        // Bendahara mencoba menolak -> 403
+        $this->actingAs($this->petugasBendahara, 'petugas')
+            ->post(route('ketua.pengajuan-penarikan.tolak', $penarikan), [
+                'catatan' => 'Ditolak oleh Bendahara.',
+            ])
+            ->assertStatus(403);
 
-        $fresh1 = $penarikan1->fresh();
-        $this->assertSame('disetujui', $fresh1->status);
-        $this->assertSame($this->petugasBendahara->id, $fresh1->diputuskan_oleh);
-        $this->assertSame(70000, $this->nasabahAktif->fresh()->saldo);
+        $penarikanFresh = $penarikan->fresh();
+        $this->assertSame('menunggu', $penarikanFresh->status);
+        $this->assertNull($penarikanFresh->diputuskan_oleh);
+    }
 
-        // Bendahara menolak pengajuan lain
-        $penarikan2 = Penarikan::create([
+    /**
+     * 10c. Ketua TIDAK BISA menyerahkan uang penarikan (403 Forbidden).
+     */
+    public function test_ketua_tidak_bisa_serahkan_penarikan_403(): void
+    {
+        $penarikan = Penarikan::create([
             'nasabah_id' => $this->nasabahAktif->id,
-            'nominal' => 20000,
-            'status' => 'menunggu',
+            'nominal' => 30000,
+            'status' => 'disetujui',
+            'diputuskan_oleh' => $this->petugasKetua->id,
             'tanggal_pengajuan' => now(),
+            'tanggal_keputusan' => now(),
         ]);
 
-        $response2 = $this->actingAs($this->petugasBendahara, 'petugas')
-            ->post(route('ketua.pengajuan-penarikan.tolak', $penarikan2), [
-                'catatan' => 'Ditolak oleh Bendahara.',
+        $this->actingAs($this->petugasKetua, 'petugas')
+            ->post(route('bendahara.penarikan.serahkan', $penarikan))
+            ->assertStatus(403);
+
+        $this->assertNull($penarikan->fresh()->tanggal_diserahkan);
+    }
+
+    /**
+     * 10d. Bendahara menyerahkan penarikan: tanggal_diserahkan & diserahkan_oleh terisi, saldo berkurang, mutasi & kas benar.
+     */
+    public function test_bendahara_serahkan_penarikan_saldo_mutasi_dan_kas_benar(): void
+    {
+        $penarikan = Penarikan::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'nominal' => 40000,
+            'status' => 'disetujui',
+            'diputuskan_oleh' => $this->petugasKetua->id,
+            'tanggal_pengajuan' => now(),
+            'tanggal_keputusan' => now(),
+        ]);
+
+        $response = $this->actingAs($this->petugasBendahara, 'petugas')
+            ->post(route('bendahara.penarikan.serahkan', $penarikan));
+
+        $response->assertSessionHas('success');
+
+        $penarikanFresh = $penarikan->fresh();
+        $this->assertNotNull($penarikanFresh->tanggal_diserahkan);
+        $this->assertSame($this->petugasBendahara->id, $penarikanFresh->diserahkan_oleh);
+
+        // Saldo nasabah berkurang saat uang diserahkan: 100.000 - 40.000 = 60.000
+        $this->assertSame(60000, $this->nasabahAktif->fresh()->saldo);
+
+        // Mutasi saldo penarikan tercatat
+        $mutasi = MutasiSaldo::where('referensi_tipe', Penarikan::class)
+            ->where('referensi_id', $penarikan->id)
+            ->first();
+
+        $this->assertNotNull($mutasi);
+        $this->assertSame('penarikan', $mutasi->jenis);
+        $this->assertSame(40000, $mutasi->jumlah);
+        $this->assertSame(60000, $mutasi->saldo_sesudah);
+
+        // Transaksi keuangan tercatat sebagai pengeluaran oleh Bendahara
+        $this->assertDatabaseHas('transaksi_keuangan', [
+            'petugas_id' => $this->petugasBendahara->id,
+            'jenis' => 'pengeluaran',
+            'nominal' => 40000,
+            'keterangan' => 'Penarikan saldo nasabah ' . $this->nasabahAktif->nama . ' (ID Penarikan: ' . $penarikan->id . ')',
+        ]);
+    }
+
+    /**
+     * 10e. Penyerahan uang penarikan kedua kali ditolak.
+     */
+    public function test_serahkan_kedua_kali_ditolak(): void
+    {
+        $penarikan = Penarikan::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'nominal' => 40000,
+            'status' => 'disetujui',
+            'diputuskan_oleh' => $this->petugasKetua->id,
+            'tanggal_pengajuan' => now(),
+            'tanggal_keputusan' => now(),
+            'tanggal_diserahkan' => now(),
+            'diserahkan_oleh' => $this->petugasBendahara->id,
+        ]);
+
+        $response = $this->actingAs($this->petugasBendahara, 'petugas')
+            ->post(route('bendahara.penarikan.serahkan', $penarikan));
+
+        $response->assertSessionHas('error');
+        $this->assertSame(100000, $this->nasabahAktif->fresh()->saldo);
+    }
+
+    /**
+     * 10f. Penyerahan penarikan saat saldo nasabah tidak mencukupi ditolak.
+     */
+    public function test_serahkan_saat_saldo_kurang_ditolak(): void
+    {
+        $penarikan = Penarikan::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'nominal' => 80000,
+            'status' => 'disetujui',
+            'diputuskan_oleh' => $this->petugasKetua->id,
+            'tanggal_pengajuan' => now(),
+            'tanggal_keputusan' => now(),
+        ]);
+
+        // Saldo nasabah turun menjadi 30.000 sebelum diserahkan
+        $this->nasabahAktif->forceFill(['saldo' => 30000])->save();
+
+        $response = $this->actingAs($this->petugasBendahara, 'petugas')
+            ->post(route('bendahara.penarikan.serahkan', $penarikan));
+
+        $response->assertSessionHas('error');
+
+        $this->assertNull($penarikan->fresh()->tanggal_diserahkan);
+        $this->assertSame(30000, $this->nasabahAktif->fresh()->saldo);
+        $this->assertDatabaseMissing('mutasi_saldo', [
+            'referensi_tipe' => Penarikan::class,
+            'referensi_id' => $penarikan->id,
+        ]);
+    }
+
+    /**
+     * 10g. Nasabah diblokir mengajukan penarikan jika masih ada penarikan disetujui yang belum diserahkan.
+     */
+    public function test_ajukan_diblokir_saat_ada_disetujui_belum_diserahkan(): void
+    {
+        Penarikan::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'nominal' => 30000,
+            'status' => 'disetujui',
+            'diputuskan_oleh' => $this->petugasKetua->id,
+            'tanggal_pengajuan' => now(),
+            'tanggal_keputusan' => now(),
+            'tanggal_diserahkan' => null,
+        ]);
+
+        $response = $this->actingAs($this->nasabahAktif, 'nasabah')
+            ->post(route('nasabah.pengajuan-penarikan'), [
+                'nominal' => 20000,
             ]);
 
-        $response2->assertSessionHas('warning', 'Mohon Maaf Pengajuan ditolak!');
+        $response->assertSessionHasErrors(['nominal']);
+        $this->assertDatabaseCount('penarikan', 1);
+    }
 
-        $fresh2 = $penarikan2->fresh();
-        $this->assertSame('ditolak', $fresh2->status);
-        $this->assertSame($this->petugasBendahara->id, $fresh2->diputuskan_oleh);
-        $this->assertSame(70000, $this->nasabahAktif->fresh()->saldo);
+    /**
+     * 10h. Transaksi keuangan hasil penyerahan penarikan tidak bisa diedit atau dihapus (read-only).
+     */
+    public function test_transaksi_keuangan_hasil_penarikan_tidak_bisa_diedit_atau_dihapus(): void
+    {
+        $penarikan = Penarikan::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'nominal' => 40000,
+            'status' => 'disetujui',
+            'diputuskan_oleh' => $this->petugasKetua->id,
+            'tanggal_pengajuan' => now(),
+            'tanggal_keputusan' => now(),
+        ]);
+
+        $this->actingAs($this->petugasBendahara, 'petugas')
+            ->post(route('bendahara.penarikan.serahkan', $penarikan));
+
+        $transaksi = TransaksiKeuangan::where('keterangan', 'like', "Penarikan saldo nasabah {$this->nasabahAktif->nama}%")->first();
+        $this->assertNotNull($transaksi);
+
+        // Coba edit / update -> 403 Forbidden
+        $this->actingAs($this->petugasBendahara, 'petugas')
+            ->put(route('bendahara.transaksi.update', $transaksi), [
+                'nominal' => 50000,
+                'tanggal' => now()->toDateString(),
+                'jenis' => 'pengeluaran',
+                'keterangan' => 'Ubah manual',
+            ])
+            ->assertStatus(403);
+
+        // Coba hapus / destroy -> 403 Forbidden
+        $this->actingAs($this->petugasBendahara, 'petugas')
+            ->delete(route('bendahara.transaksi.destroy', $transaksi))
+            ->assertStatus(403);
+
+        // Pastikan transaksi tidak terhapus
+        $this->assertDatabaseHas('transaksi_keuangan', [
+            'id' => $transaksi->id,
+            'deleted_at' => null,
+        ]);
     }
 
     /**

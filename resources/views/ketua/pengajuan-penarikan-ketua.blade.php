@@ -479,20 +479,53 @@
             }
         }
 
-        function prosesPengajuan(statusBaru) {
+        async function prosesPengajuan(statusBaru) {
             const idx = daftarPengajuan.findIndex(item => item.id === idTerpilih);
             if (idx === -1) return;
 
-            daftarPengajuan[idx].status = statusBaru;
-            daftarPengajuan[idx].catatan = document.getElementById('detailCatatan').value.trim();
+            const catatan = document.getElementById('detailCatatan').value.trim();
 
-            perbaruiRingkasanAngka();
-            renderDaftarPengajuan();
+            if (statusBaru === 'Ditolak' && !catatan) {
+                alert('Catatan penolakan wajib diisi.');
+                document.getElementById('detailCatatan').focus();
+                return;
+            }
 
-            if (statusBaru === 'Disetujui') {
-                document.getElementById('modalDisetujui').classList.remove('hidden');
-            } else {
-                document.getElementById('modalDitolak').classList.remove('hidden');
+            const endpoint = statusBaru === 'Disetujui'
+                ? `{{ url('/ketua/pengajuan-penarikan') }}/${idTerpilih}/setujui`
+                : `{{ url('/ketua/pengajuan-penarikan') }}/${idTerpilih}/tolak`;
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({ catatan: catatan })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+                    alert(data.message || 'Terjadi kesalahan saat memproses pengajuan.');
+                    return;
+                }
+
+                daftarPengajuan[idx].status = statusBaru;
+                daftarPengajuan[idx].catatan = catatan;
+
+                perbaruiRingkasanAngka();
+                renderDaftarPengajuan();
+
+                if (statusBaru === 'Disetujui') {
+                    document.getElementById('modalDisetujui').classList.remove('hidden');
+                } else {
+                    document.getElementById('modalDitolak').classList.remove('hidden');
+                }
+            } catch (err) {
+                alert('Terjadi kesalahan jaringan atau server.');
             }
         }
 
