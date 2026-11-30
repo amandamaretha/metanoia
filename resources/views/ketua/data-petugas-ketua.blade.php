@@ -25,9 +25,9 @@
                 <!-- Profile Section -->
                 <div class="flex flex-col items-center mt-8 mb-8">
                     <div class="w-24 h-24 bg-[#1F2937] rounded-full flex items-center justify-center overflow-hidden border-4 border-white/20 shadow-md">
-                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=AmmirudinSuep&backgroundColor=1f2937" alt="Profile Ketua" class="w-full h-full object-cover">
+                        <img src="{{ $fotoPetugas }}" alt="Profile Ketua" class="w-full h-full object-cover">
                     </div>
-                    <h2 class="mt-3 text-lg font-bold tracking-wide">Ammirudin suep</h2>
+                    <h2 class="mt-3 text-lg font-bold tracking-wide">{{ $namaPetugas }}</h2>
                 </div>
 
                 <!-- Navigation -->
@@ -175,7 +175,7 @@
                     <!-- Password -->
                     <div class="py-4 flex items-center justify-between border-b border-gray-200">
                         <span class="font-bold text-gray-800 w-1/3">Password</span>
-                        <span id="displayPasswordPetugas" class="font-medium text-gray-800 flex-1">Hafidh2345</span>
+                        <span id="displayPasswordPetugas" class="font-medium text-gray-800 flex-1">••••••••</span>
                         <button type="button"
                                 onclick="bukaModalEditField('password')"
                                 title="Ubah Password Petugas"
@@ -356,13 +356,34 @@
             document.getElementById('modalHapusPetugas').classList.remove('hidden');
         }
 
-        function konfirmasiHapusPetugas() {
-            if (idPetugasHapus !== null) {
+        async function konfirmasiHapusPetugas() {
+            if (idPetugasHapus === null) return;
+
+            try {
+                const response = await fetch(`{{ url('/ketua/petugas') }}/${idPetugasHapus}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    }
+                });
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    alert(result.message || 'Gagal menghapus akun petugas.');
+                    tutupModal('modalHapusPetugas');
+                    return;
+                }
+
                 daftarPetugas = daftarPetugas.filter(p => p.id !== idPetugasHapus);
                 idPetugasHapus = null;
                 renderTabelPetugas();
+                tutupModal('modalHapusPetugas');
+            } catch (err) {
+                alert('Terjadi kesalahan jaringan saat menghapus akun.');
+                tutupModal('modalHapusPetugas');
             }
-            tutupModal('modalHapusPetugas');
         }
 
         // --- FUNGSI EDIT ---
@@ -371,7 +392,7 @@
             if (!petugas) return;
 
             idPetugasEdit = id;
-            draftPetugas = { ...petugas };
+            draftPetugas = { ...petugas, password: '' };
 
             perbaruiTampilanDetailEdit();
 
@@ -383,7 +404,7 @@
             document.getElementById('displayNamaPetugas').innerText = draftPetugas.nama;
             document.getElementById('displayTelpPetugas').innerText = draftPetugas.telp;
             document.getElementById('displayJabatanPetugas').innerText = draftPetugas.jabatan;
-            document.getElementById('displayPasswordPetugas').innerText = draftPetugas.password;
+            document.getElementById('displayPasswordPetugas').innerText = '••••••••';
             document.getElementById('editAvatarPetugas').src =
                 `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(draftPetugas.nama)}&backgroundColor=1f2937`;
         }
@@ -410,15 +431,21 @@
                 if (field === 'nama') {
                     titleEl.innerText = 'Perhatikan Dengan Baik, Anda Sedang Mengubah Nama Petugas';
                     labelEl.innerText = 'Nama Petugas :';
+                    inputEl.type = 'text';
+                    inputEl.placeholder = '';
                     inputEl.value = draftPetugas.nama;
                 } else if (field === 'telp') {
                     titleEl.innerText = 'Perhatikan Dengan Baik, Anda Sedang Mengubah No. Telp Petugas';
                     labelEl.innerText = 'No. Telp :';
+                    inputEl.type = 'text';
+                    inputEl.placeholder = '';
                     inputEl.value = draftPetugas.telp;
                 } else if (field === 'password') {
                     titleEl.innerText = 'Perhatikan Dengan Baik, Anda Sedang Mengubah Password Petugas';
                     labelEl.innerText = 'Password :';
-                    inputEl.value = draftPetugas.password;
+                    inputEl.type = 'password';
+                    inputEl.placeholder = 'Masukkan password baru (min 8 karakter)';
+                    inputEl.value = '';
                 }
             }
 
@@ -433,7 +460,7 @@
                 draftPetugas.jabatan = document.getElementById('modalJabatanSelect').value;
             } else {
                 const val = document.getElementById('modalFieldInput').value.trim();
-                if (val) {
+                if (val || fieldSedangDiedit !== 'password') {
                     draftPetugas[fieldSedangDiedit] = val;
                 }
             }
@@ -442,13 +469,48 @@
             tutupModal('modalEditField');
         }
 
-        function simpanSemuaPerubahanPetugas() {
-            const idx = daftarPetugas.findIndex(p => p.id === idPetugasEdit);
-            if (idx !== -1 && draftPetugas) {
-                daftarPetugas[idx] = { ...draftPetugas };
+        async function simpanSemuaPerubahanPetugas() {
+            if (!idPetugasEdit || !draftPetugas) return;
+
+            const payload = {
+                nama: draftPetugas.nama,
+                no_telp: draftPetugas.telp,
+                jabatan: draftPetugas.jabatan,
+            };
+            if (draftPetugas.password && draftPetugas.password.trim() !== '') {
+                payload.password = draftPetugas.password;
             }
-            renderTabelPetugas();
-            kembaliKeTabelPetugas();
+
+            try {
+                const response = await fetch(`{{ url('/ketua/petugas') }}/${idPetugasEdit}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    alert(result.message || 'Gagal memperbarui data petugas.');
+                    return;
+                }
+
+                const idx = daftarPetugas.findIndex(p => p.id === idPetugasEdit);
+                if (idx !== -1 && result.petugas) {
+                    daftarPetugas[idx] = result.petugas;
+                } else if (idx !== -1) {
+                    daftarPetugas[idx] = { ...draftPetugas, password: '' };
+                }
+
+                renderTabelPetugas();
+                kembaliKeTabelPetugas();
+            } catch (err) {
+                alert('Terjadi kesalahan jaringan saat memperbarui data.');
+            }
         }
 
         function kembaliKeTabelPetugas() {

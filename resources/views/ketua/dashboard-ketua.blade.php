@@ -26,9 +26,9 @@
                 <!-- Profile Section -->
                 <div class="flex flex-col items-center mt-8 mb-8">
                     <div class="w-24 h-24 bg-[#1F2937] rounded-full flex items-center justify-center overflow-hidden border-4 border-white/20 shadow-md">
-                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=BabansKetua&backgroundColor=1f2937" alt="Profile Babans" class="w-full h-full object-cover">
+                        <img src="{{ $fotoPetugas }}" alt="Profile Babans" class="w-full h-full object-cover">
                     </div>
-                    <h2 class="mt-3 text-lg font-bold tracking-wide">Babans</h2>
+                    <h2 class="mt-3 text-lg font-bold tracking-wide">{{ $namaPetugas }}</h2>
                 </div>
 
                 <!-- Navigation -->
@@ -106,7 +106,7 @@
                      class="bg-[#1976D2] hover:opacity-95 cursor-pointer text-white rounded-xl p-4 flex flex-col justify-between min-h-[125px] shadow-sm transition">
                     <div>
                         <div class="flex items-center justify-between">
-                            <span class="text-3xl font-extrabold tracking-tight">30</span>
+                            <span class="text-3xl font-extrabold tracking-tight">{{ $totalNasabah ?? 0 }}</span>
                             <i class="fa-solid fa-users text-3xl text-blue-950/35"></i>
                         </div>
                         <p class="text-xs font-semibold leading-snug mt-1">Total<br>Nasabah</p>
@@ -123,7 +123,7 @@
                      class="bg-[#234E2A] hover:opacity-95 cursor-pointer text-white rounded-xl p-4 flex flex-col justify-between min-h-[125px] shadow-sm transition">
                     <div>
                         <div class="flex items-center justify-between">
-                            <span class="text-3xl font-extrabold tracking-tight">25</span>
+                            <span class="text-3xl font-extrabold tracking-tight">{{ $totalSetoranPekanIni ?? 0 }}</span>
                             <i class="fa-solid fa-file-invoice text-3xl text-black/25"></i>
                         </div>
                         <p class="text-xs font-semibold leading-snug mt-1">Setoran Pekan<br>ini</p>
@@ -140,7 +140,7 @@
                      class="bg-[#A65A1E] hover:opacity-95 cursor-pointer text-white rounded-xl p-4 flex flex-col justify-between min-h-[125px] shadow-sm transition">
                     <div>
                         <div class="flex items-center justify-between">
-                            <span class="text-3xl font-extrabold tracking-tight">45Kg</span>
+                            <span class="text-3xl font-extrabold tracking-tight">{{ (float) ($totalBeratSampah ?? 0) }}Kg</span>
                             <i class="fa-solid fa-recycle text-3xl text-black/25"></i>
                         </div>
                         <p class="text-xs font-semibold leading-snug mt-1">Sampah<br>Masuk</p>
@@ -157,7 +157,7 @@
                      class="bg-[#782424] hover:opacity-95 cursor-pointer text-white rounded-xl p-4 flex flex-col justify-between min-h-[125px] shadow-sm transition">
                     <div>
                         <div class="flex items-center justify-between">
-                            <span class="text-lg font-extrabold tracking-tight">Rp 10.000.000</span>
+                            <span class="text-lg font-extrabold tracking-tight">Rp {{ number_format($totalNilaiSetoran ?? 0, 0, ',', '.') }}</span>
                         </div>
                         <p class="text-xs font-semibold leading-snug mt-3">Nilai Setoran<br>Pekan ini</p>
                     </div>
@@ -190,53 +190,37 @@
 
                         <!-- Bars Horizontal -->
                         <div class="space-y-3.5 text-[11px] text-gray-700 relative">
+                            @php
+                                $kategoriColors = [
+                                    'Plastik' => '#2F7ED8',
+                                    'Kertas' => '#E58E8A',
+                                    'Logam' => '#55B2A8',
+                                    'Kaca' => '#DFC197',
+                                    'Lainnya' => '#3EA8E5',
+                                ];
+                            @endphp
+                            @foreach(['Plastik', 'Kertas', 'Logam', 'Kaca', 'Lainnya'] as $kat)
+                            @php
+                                $val = (float) ($kategoriData[$kat] ?? 0);
+                                $width = ($maxKategori ?? 0) > 0 ? min(100, round(($val / $maxKategori) * 100, 1)) : 0;
+                                $col = $kategoriColors[$kat] ?? '#5C8A8A';
+                            @endphp
                             <div class="flex items-center">
-                                <span class="w-16 text-right pr-3 font-medium">Plastik</span>
+                                <span class="w-16 text-right pr-3 font-medium">{{ $kat }}</span>
                                 <div class="flex-1 bg-gray-100 h-3.5 rounded-sm flex items-center">
-                                    <div class="bg-[#2F7ED8] h-3.5 rounded-sm" style="width: 97.5%"></div>
-                                    <span class="ml-1.5 text-[10px] font-semibold text-gray-600">97.5</span>
+                                    <div class="h-3.5 rounded-sm" style="width: {{ $width }}%; background-color: {{ $col }};"></div>
+                                    <span class="ml-1.5 text-[10px] font-semibold text-gray-600">{{ $val }}</span>
                                 </div>
                             </div>
-
-                            <div class="flex items-center">
-                                <span class="w-16 text-right pr-3 font-medium">Kertas</span>
-                                <div class="flex-1 bg-gray-100 h-3.5 rounded-sm flex items-center">
-                                    <div class="bg-[#E58E8A] h-3.5 rounded-sm" style="width: 97%"></div>
-                                    <span class="ml-1.5 text-[10px] font-semibold text-gray-600">97</span>
-                                </div>
-                            </div>
-
-                            <div class="flex items-center">
-                                <span class="w-16 text-right pr-3 font-medium">Logam</span>
-                                <div class="flex-1 bg-gray-100 h-3.5 rounded-sm flex items-center">
-                                    <div class="bg-[#55B2A8] h-3.5 rounded-sm" style="width: 36.2%"></div>
-                                    <span class="ml-1.5 text-[10px] font-semibold text-gray-600">36.2</span>
-                                </div>
-                            </div>
-
-                            <div class="flex items-center">
-                                <span class="w-16 text-right pr-3 font-medium">Kaca</span>
-                                <div class="flex-1 bg-gray-100 h-3.5 rounded-sm flex items-center">
-                                    <div class="bg-[#DFC197] h-3.5 rounded-sm" style="width: 29.4%"></div>
-                                    <span class="ml-1.5 text-[10px] font-semibold text-gray-600">29.4</span>
-                                </div>
-                            </div>
-
-                            <div class="flex items-center">
-                                <span class="w-16 text-right pr-3 font-medium">Lainnya</span>
-                                <div class="flex-1 bg-gray-100 h-3.5 rounded-sm flex items-center">
-                                    <div class="bg-[#3EA8E5] h-3.5 rounded-sm" style="width: 11.8%"></div>
-                                    <span class="ml-1.5 text-[10px] font-semibold text-gray-600">11.8</span>
-                                </div>
-                            </div>
+                            @endforeach
                         </div>
 
                         <p class="text-center text-[10px] text-gray-500 mt-3">Satuan (Kg)</p>
                     </div>
 
-                    <!-- Grafik Kanan: Ringkasan Sampah Masuk Bulan September -->
+                    <!-- Grafik Kanan: Ringkasan Sampah Masuk Bulan Berjalan -->
                     <div class="lg:col-span-5 bg-white rounded-xl p-5 shadow-sm border border-gray-200 flex flex-col justify-between">
-                        <h3 class="text-xs font-bold text-gray-800 mb-3">Ringkasan Sampah Masuk Bulan September</h3>
+                        <h3 class="text-xs font-bold text-gray-800 mb-3">Ringkasan Sampah Masuk Bulan {{ $namaBulan ?? now()->translatedFormat('F') }}</h3>
 
                         <!-- Area Chart Batang Vertikal -->
                         <div class="flex items-end gap-2 h-36 border-b border-gray-200 pb-1 px-2">
@@ -247,46 +231,24 @@
 
                             <!-- Pekan 1 - 5 -->
                             <div class="flex-1 grid grid-cols-5 gap-3 h-full items-end">
-                                <!-- Pekan 1 -->
+                                @foreach([1, 2, 3, 4, 5] as $pekan)
+                                @php
+                                    $pData = $ringkasanBulanan[$pekan] ?? [];
+                                    $mBul = ($maxBulanan ?? 0) > 0 ? $maxBulanan : 1;
+                                    $hPlastik = min(100, round((($pData['Plastik'] ?? 0) / $mBul) * 100));
+                                    $hKertas = min(100, round((($pData['Kertas'] ?? 0) / $mBul) * 100));
+                                    $hLogam = min(100, round((($pData['Logam'] ?? 0) / $mBul) * 100));
+                                    $hKaca = min(100, round((($pData['Kaca'] ?? 0) / $mBul) * 100));
+                                    $hLainnya = min(100, round((($pData['Lainnya'] ?? 0) / $mBul) * 100));
+                                @endphp
                                 <div class="flex items-end justify-center gap-0.5 h-full">
-                                    <div class="w-1.5 bg-[#2F7ED8]" style="height: 22%"></div>
-                                    <div class="w-1.5 bg-[#E58E8A]" style="height: 55%"></div>
-                                    <div class="w-1.5 bg-[#55B2A8]" style="height: 30%"></div>
-                                    <div class="w-1.5 bg-[#DFC197]" style="height: 15%"></div>
-                                    <div class="w-1.5 bg-[#3EA8E5]" style="height: 18%"></div>
+                                    <div class="w-1.5 bg-[#2F7ED8]" style="height: {{ $hPlastik }}%"></div>
+                                    <div class="w-1.5 bg-[#E58E8A]" style="height: {{ $hKertas }}%"></div>
+                                    <div class="w-1.5 bg-[#55B2A8]" style="height: {{ $hLogam }}%"></div>
+                                    <div class="w-1.5 bg-[#DFC197]" style="height: {{ $hKaca }}%"></div>
+                                    <div class="w-1.5 bg-[#3EA8E5]" style="height: {{ $hLainnya }}%"></div>
                                 </div>
-                                <!-- Pekan 2 -->
-                                <div class="flex items-end justify-center gap-0.5 h-full">
-                                    <div class="w-1.5 bg-[#2F7ED8]" style="height: 55%"></div>
-                                    <div class="w-1.5 bg-[#E58E8A]" style="height: 85%"></div>
-                                    <div class="w-1.5 bg-[#55B2A8]" style="height: 75%"></div>
-                                    <div class="w-1.5 bg-[#DFC197]" style="height: 45%"></div>
-                                    <div class="w-1.5 bg-[#3EA8E5]" style="height: 82%"></div>
-                                </div>
-                                <!-- Pekan 3 -->
-                                <div class="flex items-end justify-center gap-0.5 h-full">
-                                    <div class="w-1.5 bg-[#2F7ED8]" style="height: 60%"></div>
-                                    <div class="w-1.5 bg-[#E58E8A]" style="height: 35%"></div>
-                                    <div class="w-1.5 bg-[#55B2A8]" style="height: 92%"></div>
-                                    <div class="w-1.5 bg-[#DFC197]" style="height: 68%"></div>
-                                    <div class="w-1.5 bg-[#3EA8E5]" style="height: 30%"></div>
-                                </div>
-                                <!-- Pekan 4 -->
-                                <div class="flex items-end justify-center gap-0.5 h-full">
-                                    <div class="w-1.5 bg-[#2F7ED8]" style="height: 48%"></div>
-                                    <div class="w-1.5 bg-[#E58E8A]" style="height: 88%"></div>
-                                    <div class="w-1.5 bg-[#55B2A8]" style="height: 82%"></div>
-                                    <div class="w-1.5 bg-[#DFC197]" style="height: 30%"></div>
-                                    <div class="w-1.5 bg-[#3EA8E5]" style="height: 22%"></div>
-                                </div>
-                                <!-- Pekan 5 -->
-                                <div class="flex items-end justify-center gap-0.5 h-full">
-                                    <div class="w-1.5 bg-[#2F7ED8]" style="height: 25%"></div>
-                                    <div class="w-1.5 bg-[#E58E8A]" style="height: 45%"></div>
-                                    <div class="w-1.5 bg-[#55B2A8]" style="height: 62%"></div>
-                                    <div class="w-1.5 bg-[#DFC197]" style="height: 40%"></div>
-                                    <div class="w-1.5 bg-[#3EA8E5]" style="height: 15%"></div>
-                                </div>
+                                @endforeach
                             </div>
                         </div>
 
@@ -325,45 +287,17 @@
                     </div>
 
                     <div class="divide-y divide-gray-100 text-xs">
+                        @forelse ($aktivitasRingkas ?? [] as $akt)
                         <div class="py-2.5 flex items-center justify-between gap-4">
                             <div class="flex items-center gap-3">
-                                <span class="w-6 h-6 rounded-md bg-amber-100 text-amber-600 flex items-center justify-center text-xs"><i class="fa-solid fa-wallet"></i></span>
-                                <span class="text-gray-700">Pengajuan penarikan saldo dari <strong class="font-bold text-gray-900">Budi Sudarsono</strong> sebesar <strong class="font-bold text-gray-900">Rp. 150.000</strong></span>
+                                <span class="w-6 h-6 rounded-md {{ $akt['color'] }} flex items-center justify-center text-xs"><i class="fa-solid {{ $akt['icon'] }}"></i></span>
+                                <span class="text-gray-700">{!! $akt['text'] !!}</span>
                             </div>
-                            <span class="text-[11px] text-gray-400 whitespace-nowrap">Sabtu, 24 Oktober 2026</span>
+                            <span class="text-[11px] text-gray-400 whitespace-nowrap">{{ $akt['tanggal'] }}</span>
                         </div>
-
-                        <div class="py-2.5 flex items-center justify-between gap-4">
-                            <div class="flex items-center gap-3">
-                                <span class="w-6 h-6 rounded-md bg-green-100 text-green-600 flex items-center justify-center text-xs"><i class="fa-solid fa-circle-plus"></i></span>
-                                <span class="text-gray-700">Setoran baru dari Angga Badru sebesar <strong class="font-bold text-gray-900">Rp25.000 (5 kg · K06- Kardus)</strong></span>
-                            </div>
-                            <span class="text-[11px] text-gray-400 whitespace-nowrap">Sabtu, 24 Oktober 2026</span>
-                        </div>
-
-                        <div class="py-2.5 flex items-center justify-between gap-4">
-                            <div class="flex items-center gap-3">
-                                <span class="w-6 h-6 rounded-md bg-amber-100 text-amber-600 flex items-center justify-center text-xs"><i class="fa-solid fa-wallet"></i></span>
-                                <span class="text-gray-700">Pengajuan penarikan saldo dari <strong class="font-bold text-gray-900">Budi Sudarsono</strong> sebesar <strong class="font-bold text-gray-900">Rp. 150.000</strong></span>
-                            </div>
-                            <span class="text-[11px] text-gray-400 whitespace-nowrap">Sabtu, 24 Oktober 2026</span>
-                        </div>
-
-                        <div class="py-2.5 flex items-center justify-between gap-4">
-                            <div class="flex items-center gap-3">
-                                <span class="w-6 h-6 rounded-md bg-green-100 text-green-600 flex items-center justify-center text-xs"><i class="fa-solid fa-circle-plus"></i></span>
-                                <span class="text-gray-700">Setoran baru dari Angga Badru sebesar <strong class="font-bold text-gray-900">Rp25.000 (5 kg · K06- Kardus)</strong></span>
-                            </div>
-                            <span class="text-[11px] text-gray-400 whitespace-nowrap">Sabtu, 24 Oktober 2026</span>
-                        </div>
-
-                        <div class="py-2.5 flex items-center justify-between gap-4">
-                            <div class="flex items-center gap-3">
-                                <span class="w-6 h-6 rounded-md bg-blue-100 text-blue-600 flex items-center justify-center text-xs"><i class="fa-solid fa-users"></i></span>
-                                <span class="text-gray-700">Pembaharuan data petugas</span>
-                            </div>
-                            <span class="text-[11px] text-gray-400 whitespace-nowrap">Sabtu, 24 Oktober 2026</span>
-                        </div>
+                        @empty
+                        <div class="py-4 text-center text-gray-400">Belum ada aktivitas terbaru</div>
+                        @endforelse
                     </div>
                 </div>
             </div>
@@ -744,29 +678,10 @@
     </div>
 
     <script>
-        // Data dummy sesuai Figma
-        const dataNasabah = [
-            { nik: '3204000000000001', nama: 'Budi Sudarsono', alamat: 'Jl. Cikondang RW.020', saldo: 'Rp. 540.000', status: 'Aktif' },
-            { nik: '3204000000000001', nama: 'Budi Sudarsono', alamat: 'Jl. Cikondang RW.020', saldo: 'Rp. 540.000', status: 'Aktif' },
-            { nik: '3204000000000001', nama: 'Budi Sudarsono', alamat: 'Jl. Cikondang RW.020', saldo: 'Rp. 540.000', status: 'Aktif' },
-            { nik: '3204000000000001', nama: 'Budi Sudarsono', alamat: 'Jl. Cikondang RW.020', saldo: 'Rp. 540.000', status: 'Aktif' },
-            { nik: '3204000000000001', nama: 'Budi Sudarsono', alamat: 'Jl. Cikondang RW.020', saldo: 'Rp. 540.000', status: 'Aktif' },
-            { nik: '3204000000000001', nama: 'Budi Sudarsono', alamat: 'Jl. Cikondang RW.020', saldo: 'Rp. 540.000', status: 'Aktif' },
-            { nik: '3204000000000001', nama: 'Budi Sudarsono', alamat: 'Jl. Cikondang RW.020', saldo: 'Rp. 540.000', status: 'Aktif' },
-            { nik: '3204000000000001', nama: 'Budi Sudarsono', alamat: 'Jl. Cikondang RW.020', saldo: 'Rp. 540.000', status: 'Aktif' },
-            { nik: '3204000000000001', nama: 'Budi Sudarsono', alamat: 'Jl. Cikondang RW.020', saldo: 'Rp. 540.000', status: 'Aktif' },
-            { nik: '3204000000000001', nama: 'Budi Sudarsono', alamat: 'Jl. Cikondang RW.020', saldo: 'Rp. 540.000', status: 'Non Aktif' },
-        ];
-
-        const dataSetoran = [
-            { tanggal: 'Sabtu, 24 Oktober 2026', nama: 'Budi Sudarsono', kode: 'K06', berat: 3, kategori: 'Sudah Dipilah', harga: 'Rp. 3.100', nilai: 'Rp. 3.100' },
-            { tanggal: 'Sabtu, 24 Oktober 2026', nama: 'Budi Sudarsono', kode: 'K06', berat: 4, kategori: 'Sudah Dipilah', harga: 'Rp. 3.100', nilai: 'Rp. 3.100' },
-            { tanggal: 'Sabtu, 24 Oktober 2026', nama: 'Budi Sudarsono', kode: 'K06', berat: 1, kategori: 'Belum Dipilah', harga: 'Rp. 3.100', nilai: 'Rp. 3.100' },
-            { tanggal: 'Sabtu, 24 Oktober 2026', nama: 'Budi Sudarsono', kode: 'K06', berat: 3, kategori: 'Campuran', harga: 'Rp. 3.100', nilai: 'Rp. 3.100' },
-            { tanggal: 'Sabtu, 24 Oktober 2026', nama: 'Budi Sudarsono', kode: 'K06', berat: 2, kategori: 'Sudah Dipilah', harga: 'Rp. 3.100', nilai: 'Rp. 3.100' },
-            { tanggal: 'Sabtu, 24 Oktober 2026', nama: 'Budi Sudarsono', kode: 'K06', berat: 1, kategori: 'Sudah Dipilah', harga: 'Rp. 3.100', nilai: 'Rp. 3.100' },
-            { tanggal: 'Sabtu, 24 Oktober 2026', nama: 'Budi Sudarsono', kode: 'K06', berat: 1, kategori: 'Sudah Dipilah', harga: 'Rp. 3.100', nilai: 'Rp. 3.100' },
-        ];
+        // Data nyata dari backend
+        const dataNasabah = @json($nasabahJson ?? []);
+        const dataSetoran = @json($setoranJson ?? []);
+        const semuaAktivitasList = @json($semuaAktivitas ?? []);
 
         // Render Tabel Nasabah
         function renderTabelNasabah() {
@@ -830,28 +745,23 @@
             `).join('');
         }
 
-        // Render 15 Baris Semua Aktivitas
+        // Render Semua Aktivitas
         function renderSemuaAktivitas() {
-            const templates = [
-                { icon: 'fa-wallet', color: 'bg-amber-100 text-amber-600', text: 'Pengajuan penarikan saldo dari <strong class="font-bold text-gray-900">Budi Sudarsono</strong> sebesar <strong class="font-bold text-gray-900">Rp. 150.000</strong>' },
-                { icon: 'fa-circle-plus', color: 'bg-green-100 text-green-600', text: 'Setoran baru dari Angga Badru sebesar <strong class="font-bold text-gray-900">Rp25.000 (5 kg · K06- Kardus)</strong>' },
-                { icon: 'fa-wallet', color: 'bg-amber-100 text-amber-600', text: 'Pengajuan penarikan saldo dari <strong class="font-bold text-gray-900">Budi Sudarsono</strong> sebesar <strong class="font-bold text-gray-900">Rp. 150.000</strong>' },
-                { icon: 'fa-circle-plus', color: 'bg-green-100 text-green-600', text: 'Setoran baru dari Angga Badru sebesar <strong class="font-bold text-gray-900">Rp25.000 (5 kg · K06- Kardus)</strong>' },
-                { icon: 'fa-users', color: 'bg-blue-100 text-blue-600', text: 'Pembaharuan data petugas' },
-            ];
-
             let html = '';
-            for (let i = 0; i < 15; i++) {
-                const item = templates[i % templates.length];
-                html += `
-                    <div class="py-2.5 flex items-center justify-between gap-4">
-                        <div class="flex items-center gap-3">
-                            <span class="w-6 h-6 rounded-md ${item.color} flex items-center justify-center text-xs"><i class="fa-solid ${item.icon}"></i></span>
-                            <span class="text-gray-700">${item.text}</span>
+            if (!semuaAktivitasList || semuaAktivitasList.length === 0) {
+                html = '<div class="py-8 text-center text-gray-400">Belum ada riwayat aktivitas</div>';
+            } else {
+                semuaAktivitasList.forEach(item => {
+                    html += `
+                        <div class="py-2.5 flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <span class="w-6 h-6 rounded-md ${item.color} flex items-center justify-center text-xs"><i class="fa-solid ${item.icon}"></i></span>
+                                <span class="text-gray-700">${item.text}</span>
+                            </div>
+                            <span class="text-[11px] text-gray-400 whitespace-nowrap">${item.tanggal}</span>
                         </div>
-                        <span class="text-[11px] text-gray-400 whitespace-nowrap">Sabtu, 24 Oktober 2026</span>
-                    </div>
-                `;
+                    `;
+                });
             }
             document.getElementById('listSemuaAktivitas').innerHTML = html;
         }
@@ -907,10 +817,10 @@
                 badgeStatus.className = 'bg-[#9EE29E] text-[#1F631F] text-[10px] font-bold px-3 py-0.5 rounded-full';
                 badgeStatus.innerText = 'Aktif';
 
-                document.getElementById('modalTglSetoran').innerText = 'Sabtu, 24 Oktober 2026';
-                document.getElementById('modalNominalSetoran').innerText = '+Rp. 150.000';
-                document.getElementById('modalTglPenarikan').innerText = 'Sabtu, 24 Oktober 2026';
-                document.getElementById('modalNominalPenarikan').innerText = '-Rp. 150.000';
+                document.getElementById('modalTglSetoran').innerText = nasabah.tgl_setoran || 'Tidak Ada Transaksi';
+                document.getElementById('modalNominalSetoran').innerText = nasabah.nominal_setoran || '+Rp. 0';
+                document.getElementById('modalTglPenarikan').innerText = nasabah.tgl_penarikan || 'Tidak Ada Transaksi';
+                document.getElementById('modalNominalPenarikan').innerText = nasabah.nominal_penarikan || '-Rp. 0';
             } else {
                 dot.className = 'w-2 h-2 rounded-full bg-red-600 inline-block';
                 textStatus.className = 'text-[11px] font-bold text-red-700';
@@ -918,10 +828,10 @@
                 badgeStatus.className = 'bg-[#F5B7B7] text-[#8E2828] text-[10px] font-bold px-3 py-0.5 rounded-full';
                 badgeStatus.innerText = 'Non Aktif';
 
-                document.getElementById('modalTglSetoran').innerText = 'Tidak Ada Transaksi';
-                document.getElementById('modalNominalSetoran').innerText = '+Rp. 0';
-                document.getElementById('modalTglPenarikan').innerText = 'Tidak Ada Transaksi';
-                document.getElementById('modalNominalPenarikan').innerText = '-Rp. 0';
+                document.getElementById('modalTglSetoran').innerText = nasabah.tgl_setoran || 'Tidak Ada Transaksi';
+                document.getElementById('modalNominalSetoran').innerText = nasabah.nominal_setoran || '+Rp. 0';
+                document.getElementById('modalTglPenarikan').innerText = nasabah.tgl_penarikan || 'Tidak Ada Transaksi';
+                document.getElementById('modalNominalPenarikan').innerText = nasabah.nominal_penarikan || '-Rp. 0';
             }
 
             document.getElementById('modalDetailNasabah').classList.remove('hidden');

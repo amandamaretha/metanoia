@@ -50,9 +50,9 @@
                 <!-- Profile Section -->
                 <div class="flex flex-col items-center mt-8 mb-8">
                     <div class="w-24 h-24 bg-[#1F2937] rounded-full flex items-center justify-center overflow-hidden border-4 border-white/20 shadow-md">
-                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=SilviaPutri&backgroundColor=1f2937" alt="Profile" class="w-full h-full object-cover">
+                        <img src="{{ $fotoPetugas }}" alt="Profile" class="w-full h-full object-cover">
                     </div>
-                    <h2 class="mt-3 text-lg font-bold tracking-wide">Silvia Putri</h2>
+                    <h2 class="mt-3 text-lg font-bold tracking-wide">{{ $namaPetugas }}</h2>
                 </div>
 
                 <!-- Navigation -->
@@ -107,14 +107,14 @@
                     <div class="flex flex-wrap items-center gap-4">
                         <input type="date"
                                id="tanggalMulai"
-                               value="2026-01-01"
+                               value="{{ $startDate ?? now()->startOfMonth()->toDateString() }}"
                                class="border border-gray-300 rounded-md px-3 py-2 text-xs text-gray-700 focus:outline-none focus:border-[#5C8A8A] focus:ring-1 focus:ring-[#5C8A8A] w-44">
 
                         <span class="text-xs font-semibold text-gray-700">s/d</span>
 
                         <input type="date"
                                id="tanggalSelesai"
-                               value="2026-01-31"
+                               value="{{ $endDate ?? now()->endOfMonth()->toDateString() }}"
                                class="border border-gray-300 rounded-md px-3 py-2 text-xs text-gray-700 focus:outline-none focus:border-[#5C8A8A] focus:ring-1 focus:ring-[#5C8A8A] w-44">
                     </div>
 
@@ -130,13 +130,13 @@
                 </div>
 
                 <!-- HASIL DOKUMEN LAPORAN KEUANGAN (Muncul setelah klik Tampilkan - Frame 30) -->
-                <div id="hasilLaporan" class="hidden mt-6 border border-gray-300 rounded-lg p-8 flex-1 flex flex-col justify-between bg-white">
+                <div id="hasilLaporan" class="mt-6 border border-gray-300 rounded-lg p-8 flex-1 flex flex-col justify-between bg-white">
                     <div>
                         <!-- Kop Laporan -->
                         <div class="text-center mb-8">
                             <h2 class="text-base font-extrabold text-gray-900">Laporan Keuangan</h2>
                             <p class="text-xs font-semibold text-gray-800 mt-0.5">Bank Sampah Saung Egang</p>
-                            <p id="teksPeriode" class="text-[11px] text-gray-500 mt-0.5">Periode 01/01/2026 s/d 31/01/2026</p>
+                            <p id="teksPeriode" class="text-[11px] text-gray-500 mt-0.5">Periode {{ \Carbon\Carbon::parse($startDate ?? now())->format('d/m/Y') }} s/d {{ \Carbon\Carbon::parse($endDate ?? now())->format('d/m/Y') }}</p>
                         </div>
 
                         <!-- Rincian Keuangan -->
@@ -145,25 +145,28 @@
                             <!-- Saldo Awal -->
                             <div class="flex justify-between items-center font-bold">
                                 <span>Saldo Awal</span>
-                                <span>Rp 3.500.000</span>
+                                <span>Rp {{ number_format($saldoAwal ?? 0, 0, ',', '.') }}</span>
                             </div>
 
                             <!-- Pemasukan -->
                             <div class="space-y-1.5">
                                 <p class="font-bold">Pemasukan</p>
                                 <div class="pl-4 space-y-1 text-gray-600">
-                                    <div class="flex justify-between items-center">
-                                        <span>Penjualan Sampah ke BSI</span>
-                                        <span>Rp 1.000.000</span>
-                                    </div>
-                                    <div class="flex justify-between items-center">
-                                        <span>Alokasi Dana Operasional</span>
-                                        <span>Rp 500.000</span>
-                                    </div>
+                                    @forelse ($rincianPemasukan ?? [] as $p)
+                                        <div class="flex justify-between items-center">
+                                            <span>{{ $p->keterangan }}</span>
+                                            <span>Rp {{ number_format($p->nominal, 0, ',', '.') }}</span>
+                                        </div>
+                                    @empty
+                                        <div class="flex justify-between items-center italic text-gray-400">
+                                            <span>Tidak ada pemasukan pada periode ini</span>
+                                            <span>Rp 0</span>
+                                        </div>
+                                    @endforelse
                                 </div>
                                 <div class="flex justify-between items-center font-bold pt-1">
                                     <span>Total Pemasukan</span>
-                                    <span>Rp 1.500.000</span>
+                                    <span>Rp {{ number_format($totalPemasukan ?? 0, 0, ',', '.') }}</span>
                                 </div>
                             </div>
 
@@ -171,29 +174,28 @@
                             <div class="space-y-1.5">
                                 <p class="font-bold">Pengeluaran</p>
                                 <div class="pl-4 space-y-1 text-gray-600">
-                                    <div class="flex justify-between items-center">
-                                        <span>Alokasi Operasional Setoran</span>
-                                        <span>Rp 150.000</span>
-                                    </div>
-                                    <div class="flex justify-between items-center">
-                                        <span>Perlengkapan Operasional</span>
-                                        <span>Rp 50.000</span>
-                                    </div>
-                                    <div class="flex justify-between items-center">
-                                        <span>Perawatan Alat</span>
-                                        <span>Rp 50.000</span>
-                                    </div>
+                                    @forelse ($rincianPengeluaran ?? [] as $p)
+                                        <div class="flex justify-between items-center">
+                                            <span>{{ $p->keterangan }}</span>
+                                            <span>Rp {{ number_format($p->nominal, 0, ',', '.') }}</span>
+                                        </div>
+                                    @empty
+                                        <div class="flex justify-between items-center italic text-gray-400">
+                                            <span>Tidak ada pengeluaran pada periode ini</span>
+                                            <span>Rp 0</span>
+                                        </div>
+                                    @endforelse
                                 </div>
                                 <div class="flex justify-between items-center font-bold pt-1">
                                     <span>Total Pengeluaran</span>
-                                    <span>Rp 250.000</span>
+                                    <span>Rp {{ number_format($totalPengeluaran ?? 0, 0, ',', '.') }}</span>
                                 </div>
                             </div>
 
                             <!-- Saldo Akhir -->
                             <div class="flex justify-between items-center font-bold pt-2 border-t border-gray-200 text-gray-900">
                                 <span>Saldo Akhir</span>
-                                <span>Rp 4.750.000</span>
+                                <span>Rp {{ number_format($saldoAkhir ?? 0, 0, ',', '.') }}</span>
                             </div>
 
                         </div>
@@ -203,12 +205,12 @@
                     <div class="mt-12 pt-4 relative flex items-center justify-center">
                         <span class="text-[11px] text-gray-400 font-medium">Bank Sampah Saung Egang</span>
 
-                        <button type="button"
-                                id="btnDownloadPdf"
-                                onclick="window.print()"
-                                class="sm:absolute sm:right-0 bg-[#5B8C5A] hover:bg-[#4A7549] text-white font-bold text-xs px-5 py-2.5 rounded-md shadow-sm transition">
+                        <a href="{{ route('bendahara.laporan-keuangan.cetak', ['tanggal_mulai' => $startDate ?? now()->toDateString(), 'tanggal_selesai' => $endDate ?? now()->toDateString()]) }}"
+                           target="_blank"
+                           id="btnDownloadPdf"
+                           class="sm:absolute sm:right-0 bg-[#5B8C5A] hover:bg-[#4A7549] text-white font-bold text-xs px-5 py-2.5 rounded-md shadow-sm transition inline-block">
                             Download PDF
-                        </button>
+                        </a>
                     </div>
                 </div>
 
@@ -217,21 +219,10 @@
     </div>
 
     <script>
-        function formatTanggalIndo(dateString) {
-            if (!dateString) return '-';
-            const parts = dateString.split('-');
-            if (parts.length !== 3) return dateString;
-            return `${parts[2]}/${parts[1]}/${parts[0]}`;
-        }
-
         function tampilkanLaporan() {
             const mulai = document.getElementById('tanggalMulai').value;
             const selesai = document.getElementById('tanggalSelesai').value;
-
-            document.getElementById('teksPeriode').innerText =
-                `Periode ${formatTanggalIndo(mulai)} s/d ${formatTanggalIndo(selesai)}`;
-
-            document.getElementById('hasilLaporan').classList.remove('hidden');
+            window.location.href = `{{ route('bendahara.laporan') }}?tanggal_mulai=${mulai}&tanggal_selesai=${selesai}`;
         }
     </script>
 </body>

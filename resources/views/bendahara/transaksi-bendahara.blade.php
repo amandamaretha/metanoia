@@ -25,9 +25,9 @@
                 <!-- Profile Section -->
                 <div class="flex flex-col items-center mt-8 mb-8">
                     <div class="w-24 h-24 bg-[#1F2937] rounded-full flex items-center justify-center overflow-hidden border-4 border-white/20 shadow-md">
-                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=SilviaPutri&backgroundColor=1f2937" alt="Profile" class="w-full h-full object-cover">
+                        <img src="{{ $fotoPetugas }}" alt="Profile" class="w-full h-full object-cover">
                     </div>
-                    <h2 class="mt-3 text-lg font-bold tracking-wide">Silvia Putri</h2>
+                    <h2 class="mt-3 text-lg font-bold tracking-wide">{{ $namaPetugas }}</h2>
                 </div>
 
                 <!-- Navigation -->

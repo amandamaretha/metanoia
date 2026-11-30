@@ -25,9 +25,9 @@
                 <!-- Profile Section -->
                 <div class="flex flex-col items-center mt-8 mb-8">
                     <div class="w-24 h-24 bg-[#1F2937] rounded-full flex items-center justify-center overflow-hidden border-4 border-white/20 shadow-md">
-                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=BendaharaMetanoia&backgroundColor=1f2937" alt="Profile Bendahara" class="w-full h-full object-cover">
+                        <img src="{{ $fotoPetugas }}" alt="Profile Bendahara" class="w-full h-full object-cover">
                     </div>
-                    <h2 id="sidebarNamaBendahara" class="mt-3 text-lg font-bold tracking-wide">Ammirudin suep</h2>
+                    <h2 id="sidebarNamaBendahara" class="mt-3 text-lg font-bold tracking-wide">{{ $namaPetugas }}</h2>
                 </div>
 
                 <!-- Navigation -->
@@ -81,12 +81,12 @@
                     <!-- Banner Profil Biru Gelap -->
                     <div class="bg-[#15294B] rounded-xl p-6 flex items-center gap-6 text-white shadow-sm mb-6">
                         <div class="w-24 h-24 rounded-full bg-[#2E658A] flex items-center justify-center overflow-hidden border-2 border-white/25 flex-shrink-0">
-                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=BendaharaMetanoia&backgroundColor=2e658a" alt="Avatar" class="w-full h-full object-cover">
+                            <img src="{{ $fotoPetugas }}" alt="Avatar" class="w-full h-full object-cover">
                         </div>
 
                         <div>
-                            <h2 id="bannerNamaBendahara" class="text-2xl font-extrabold tracking-tight">Ammirudin suep</h2>
-                            <p class="text-sm text-gray-300 mt-0.5">Bendahara</p>
+                            <h2 id="bannerNamaBendahara" class="text-2xl font-extrabold tracking-tight">{{ $namaPetugas }}</h2>
+                            <p class="text-sm text-gray-300 mt-0.5">{{ $jabatanPetugas }}</p>
 
                             <button type="button"
                                     onclick="gantiViewPengaturan('profile')"
@@ -126,10 +126,10 @@
                     <!-- Kartu Biru Kiri -->
                     <div class="md:col-span-5 bg-gradient-to-b from-[#235784] to-[#5694C2] rounded-xl p-8 flex flex-col items-center justify-center text-center text-white min-h-[340px] shadow-sm">
                         <div class="w-36 h-36 rounded-full bg-[#3A7CA5] flex items-center justify-center overflow-hidden border-4 border-white/25 shadow-md mb-5">
-                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=BendaharaMetanoia&backgroundColor=3a7ca5" alt="Foto Profil" class="w-full h-full object-cover">
+                            <img src="{{ $fotoPetugas }}" alt="Foto Profil" class="w-full h-full object-cover">
                         </div>
-                        <h2 id="cardProfileNama" class="text-xl font-extrabold tracking-tight">Ammirudin suep</h2>
-                        <p class="text-xs text-blue-100 mt-1">Bendahara</p>
+                        <h2 id="cardProfileNama" class="text-xl font-extrabold tracking-tight">{{ $namaPetugas }}</h2>
+                        <p class="text-xs text-blue-100 mt-1">{{ $jabatanPetugas }}</p>
                         <p id="cardProfileTelp" class="text-xs text-blue-100 mt-0.5">082314754841</p>
                     </div>
 
@@ -142,7 +142,7 @@
                                 <div class="flex items-center gap-3">
                                     <input type="text"
                                            id="inputNamaLengkap"
-                                           value="Ammirudin suep"
+                                           value="{{ $namaPetugas }}"
                                            readonly
                                            class="flex-1 bg-gray-100 border border-gray-300 rounded-md px-3.5 py-2.5 text-xs font-medium text-gray-700 focus:outline-none focus:border-[#5C8A8A]">
                                     <button type="button"

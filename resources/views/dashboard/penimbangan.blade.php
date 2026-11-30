@@ -33,9 +33,9 @@
             <div>
                 <div class="flex flex-col items-center mt-10 mb-8">
                     <div class="w-24 h-24 bg-blue-200 rounded-full flex items-center justify-center overflow-hidden border-4 border-white/20 shadow-md">
-                        <img src="https://i.pravatar.cc/150?img=12" alt="Profile" class="w-full h-full object-cover">
+                        <img src="{{ $fotoPetugas }}" alt="Profile" class="w-full h-full object-cover">
                     </div>
-                    <h2 class="mt-4 text-lg font-bold">Ammirudin suep</h2>
+                    <h2 class="mt-4 text-lg font-bold">{{ $namaPetugas }}</h2>
                 </div>
 
                 <nav class="px-4 space-y-2">
@@ -99,15 +99,29 @@
                             </div>
                         </div>
 
-                        <div class="flex flex-col border border-gray-300 rounded-md w-full max-w-full" id="daftarNasabah">
-                            <div class="nasabah-item flex items-center justify-between p-4 border-b border-gray-200 hover:bg-gray-50 cursor-pointer transition-all" onclick="pilihNasabah(this)">
-                                <div class="flex items-center gap-4 w-1/3">
-                                    <div class="w-10 h-10 rounded-full border-2 border-yellow-400 overflow-hidden"><img src="https://i.pravatar.cc/150?img=12" class="w-full h-full object-cover"></div>
-                                    <span class="font-bold text-black nasabah-nama text-[15px]">Ammirudin saepul jamil</span>
+                        <div class="flex flex-col border border-gray-300 rounded-md w-full max-w-full divide-y divide-gray-200" id="daftarNasabah">
+                            @forelse ($nasabahList as $nasabah)
+                                <div class="nasabah-item flex items-center justify-between p-4 hover:bg-gray-50 cursor-pointer transition-all"
+                                     data-id="{{ $nasabah->id }}"
+                                     data-nama="{{ $nasabah->nama }}"
+                                     data-nik="{{ $nasabah->masked_nik }}"
+                                     data-telp="{{ $nasabah->no_telp }}"
+                                     data-alamat="{{ $nasabah->alamat ?? '-' }}"
+                                     data-saldo="{{ $nasabah->saldo }}"
+                                     data-status="{{ $nasabah->status }}"
+                                     onclick="pilihNasabah(this)">
+                                    <div class="flex items-center gap-4 w-1/3">
+                                        <div class="w-10 h-10 rounded-full border-2 border-yellow-400 overflow-hidden flex-shrink-0">
+                                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed={{ urlencode($nasabah->nama) }}" class="w-full h-full object-cover">
+                                        </div>
+                                        <span class="font-bold text-black nasabah-nama text-[15px]">{{ $nasabah->nama }}</span>
+                                    </div>
+                                    <div class="w-1/3 text-center text-gray-500 font-medium text-sm">{{ $nasabah->masked_nik }}</div>
+                                    <div class="w-1/3 text-right text-gray-400 font-medium text-sm truncate">{{ $nasabah->alamat ?? '-' }}</div>
                                 </div>
-                                <div class="w-1/3 text-center text-gray-500 font-medium text-sm">32183647280171</div>
-                                <div class="w-1/3 text-right text-gray-400 font-medium text-sm truncate">Perum Graha Prata...</div>
-                            </div>
+                            @empty
+                                <div class="p-6 text-center text-gray-400 font-medium text-sm">Belum ada nasabah terdaftar.</div>
+                            @endforelse
                         </div>
                     </div>
                 </div>
@@ -127,18 +141,18 @@
                     <div class="bg-[#CBE6DF] border-[1.5px] border-[#103D34] rounded-xl p-5 flex flex-col md:flex-row items-center justify-between shadow-sm mb-6">
                         <div class="flex-1 w-full flex flex-col items-center justify-center md:border-r-[1.5px] border-[#103D34] py-2">
                             <span class="text-[#103D34] font-extrabold text-lg mb-0.5">Status Akun</span>
-                            <span class="text-[#59AC41] font-bold flex items-center gap-2 text-sm"><div class="w-2.5 h-2.5 bg-[#59AC41] rounded-full shadow-sm"></div> Aktif</span>
+                            <span id="detailStatusNasabah" class="text-[#59AC41] font-bold flex items-center gap-2 text-sm"><div class="w-2.5 h-2.5 bg-[#59AC41] rounded-full shadow-sm"></div> Aktif</span>
                         </div>
                         <div class="flex-[1.5] w-full px-6 flex flex-col justify-center py-2 text-center md:text-left md:border-r-[1.5px] border-[#103D34] mt-4 md:mt-0">
                             <span id="detailNamaNasabah" class="text-[#103D34] font-extrabold text-lg leading-tight mb-0.5">Nama Nasabah</span>
-                            <span class="text-[#103D34] font-medium text-[15px] leading-tight">+62 878 2546 9878</span>
-                            <span class="text-[#103D34] font-medium text-[15px] leading-tight">Alamat Nasabah</span>
+                            <span id="detailTelpNasabah" class="text-[#103D34] font-medium text-[15px] leading-tight">+62 878 2546 9878</span>
+                            <span id="detailAlamatNasabah" class="text-[#103D34] font-medium text-[15px] leading-tight">Alamat Nasabah</span>
                         </div>
                         <div class="flex-1 w-full flex items-center justify-center gap-4 py-2 mt-4 md:mt-0">
                             <i class="fa-solid fa-wallet text-[32px] text-[#103D34]"></i>
                             <div class="flex flex-col">
                                 <span class="text-[#103D34] font-extrabold text-lg leading-tight mb-0.5">Total Saldo</span>
-                                <span class="text-[#103D34] font-medium text-[15px] leading-tight">Rp. 540.000</span>
+                                <span id="detailSaldoNasabah" class="text-[#103D34] font-medium text-[15px] leading-tight">Rp. 540.000</span>
                             </div>
                         </div>
                     </div>
@@ -179,18 +193,18 @@
                     <div class="bg-[#CBE6DF] border-[1.5px] border-[#103D34] rounded-xl p-5 flex flex-col md:flex-row items-center justify-between shadow-sm mb-5">
                         <div class="flex-1 w-full flex flex-col items-center justify-center md:border-r-[1.5px] border-[#103D34] py-1">
                             <span class="text-[#103D34] font-extrabold text-lg mb-0.5">Status Akun</span>
-                            <span class="text-[#59AC41] font-bold flex items-center gap-2 text-sm"><div class="w-2.5 h-2.5 bg-[#59AC41] rounded-full shadow-sm animate-blink"></div> Aktif</span>
+                            <span id="timbangStatusNasabah" class="text-[#59AC41] font-bold flex items-center gap-2 text-sm"><div class="w-2.5 h-2.5 bg-[#59AC41] rounded-full shadow-sm animate-blink"></div> Aktif</span>
                         </div>
                         <div class="flex-[1.5] w-full px-6 flex flex-col justify-center py-1 text-center md:text-left md:border-r-[1.5px] border-[#103D34] mt-4 md:mt-0">
                             <span id="timbangNamaNasabah" class="text-[#103D34] font-extrabold text-lg leading-tight mb-0.5">Nama Nasabah</span>
-                            <span class="text-[#103D34] font-medium text-[15px] leading-tight">+62 878 2546 9878</span>
-                            <span class="text-[#103D34] font-medium text-[15px] leading-tight">Alamat Nasabah</span>
+                            <span id="timbangTelpNasabah" class="text-[#103D34] font-medium text-[15px] leading-tight">+62 878 2546 9878</span>
+                            <span id="timbangAlamatNasabah" class="text-[#103D34] font-medium text-[15px] leading-tight">Alamat Nasabah</span>
                         </div>
                         <div class="flex-1 w-full flex items-center justify-center gap-4 py-1 mt-4 md:mt-0">
                             <i class="fa-solid fa-wallet text-[32px] text-[#103D34]"></i>
                             <div class="flex flex-col">
                                 <span class="text-[#103D34] font-extrabold text-lg leading-tight mb-0.5">Total Saldo</span>
-                                <span class="text-[#103D34] font-medium text-[15px] leading-tight">Rp. 540.000</span>
+                                <span id="timbangSaldoNasabah" class="text-[#103D34] font-medium text-[15px] leading-tight">Rp. 540.000</span>
                             </div>
                         </div>
                     </div>
@@ -351,18 +365,18 @@
                     <div class="bg-[#CBE6DF] border-[1.5px] border-[#103D34] rounded-xl p-5 flex flex-col md:flex-row items-center justify-between shadow-sm">
                         <div class="flex-1 w-full flex flex-col items-center justify-center md:border-r-[1.5px] border-[#103D34] py-1">
                             <span class="text-[#103D34] font-extrabold text-lg mb-0.5">Status Akun</span>
-                            <span class="text-[#59AC41] font-bold flex items-center gap-2 text-sm"><div class="w-2.5 h-2.5 bg-[#59AC41] rounded-full shadow-sm"></div> Aktif</span>
+                            <span id="keranjangStatusNasabah" class="text-[#59AC41] font-bold flex items-center gap-2 text-sm"><div class="w-2.5 h-2.5 bg-[#59AC41] rounded-full shadow-sm"></div> Aktif</span>
                         </div>
                         <div class="flex-[1.5] w-full px-6 flex flex-col justify-center py-1 text-center md:text-left md:border-r-[1.5px] border-[#103D34] mt-4 md:mt-0">
                             <span id="keranjangNamaNasabah" class="text-[#103D34] font-extrabold text-lg leading-tight mb-0.5">Nama Nasabah</span>
-                            <span class="text-[#103D34] font-medium text-[15px] leading-tight">+62 878 2546 9878</span>
-                            <span class="text-[#103D34] font-medium text-[15px] leading-tight">Alamat Nasabah</span>
+                            <span id="keranjangTelpNasabah" class="text-[#103D34] font-medium text-[15px] leading-tight">+62 878 2546 9878</span>
+                            <span id="keranjangAlamatNasabah" class="text-[#103D34] font-medium text-[15px] leading-tight">Alamat Nasabah</span>
                         </div>
                         <div class="flex-1 w-full flex items-center justify-center gap-4 py-1 mt-4 md:mt-0">
                             <i class="fa-solid fa-wallet text-[32px] text-[#103D34]"></i>
                             <div class="flex flex-col">
                                 <span class="text-[#103D34] font-extrabold text-lg leading-tight mb-0.5">Total Saldo</span>
-                                <span class="text-[#103D34] font-medium text-[15px] leading-tight">Rp. 540.000</span>
+                                <span id="keranjangSaldoNasabah" class="text-[#103D34] font-medium text-[15px] leading-tight">Rp. 540.000</span>
                             </div>
                         </div>
                     </div>
@@ -488,7 +502,7 @@
                     Ringkasan Transaksi Singkat untuk memastikan petugas tidak salah input sebelum finalisasi:
                 </p>
                 <div class="space-y-1 text-xs font-bold text-gray-800 px-3">
-                    <p>Nama Nasabah: <span id="ringkasanNamaNasabah" class="font-semibold">-</span> (+62 87825469878)</p>
+                    <p>Nama Nasabah: <span id="ringkasanNamaNasabah" class="font-semibold">-</span> (<span id="ringkasanTelpNasabah">-</span>)</p>
                     <p>Total Berat: <span id="ringkasanTotalBerat" class="font-semibold">0,00 Kg</span></p>
                     <p>Total Saldo yang didapat: <span id="ringkasanTotalSaldo" class="font-extrabold text-[#103D34]">Rp. 0</span></p>
                 </div>
@@ -503,8 +517,16 @@
 
     <!-- JAVASCRIPT LOGIKA -->
     <script>
+        const csrfToken = '{{ csrf_token() }}';
+        let currentIdempotencyToken = @json($idempotencyToken);
+        let currentNasabah = null;
+
+        let daftarJenisSampahDB = @json($jenisSampahData ?? [], JSON_UNESCAPED_SLASHES);
+
+        let selectedSampahId = null;
         let selectedSampahKode = null;
         let selectedSampahNama = null;
+        let selectedSampahHargaObj = null;
         let selectedSampahHarga = 0;
         let selectedKondisiSampah = 'Sudah Dipilah';
         let beratTerakhir = 0;
@@ -524,32 +546,88 @@
             return rupiah + (split[1] !== undefined ? ',' + split[1] : '');
         }
 
+        function mapKondisi(kondisi) {
+            const k = (kondisi || '').toLowerCase().trim();
+            if (k === 'sudah dipilah' || k === 'sudah_dipilah') return 'sudah_dipilah';
+            if (k === 'belum dipilah' || k === 'belum_dipilah') return 'belum_dipilah';
+            if (k === 'campuran') return 'campuran';
+            return 'sudah_dipilah';
+        }
+
         function sembunyikanSemuaView() {
             ['viewCariNasabah', 'viewPilihJenis', 'viewProsesTimbang', 'viewKeranjang'].forEach(id => {
                 const el = document.getElementById(id);
-                el.classList.add('hidden');
-                el.classList.remove('flex');
+                if (el) {
+                    el.classList.add('hidden');
+                    el.classList.remove('flex');
+                }
             });
         }
 
         function tampilkanView(id) {
             sembunyikanSemuaView();
             const el = document.getElementById(id);
-            el.classList.remove('hidden');
-            el.classList.add('flex');
+            if (el) {
+                el.classList.remove('hidden');
+                el.classList.add('flex');
+            }
         }
 
         function updateBadgeKeranjang() {
             const jumlah = keranjangSetoran.length;
             ['badgeKeranjangView2', 'badgeKeranjangView3'].forEach(id => {
                 const badge = document.getElementById(id);
-                badge.innerText = jumlah;
-                if (jumlah > 0) {
-                    badge.classList.remove('hidden');
-                } else {
-                    badge.classList.add('hidden');
+                if (badge) {
+                    badge.innerText = jumlah;
+                    if (jumlah > 0) {
+                        badge.classList.remove('hidden');
+                    } else {
+                        badge.classList.add('hidden');
+                    }
                 }
             });
+        }
+
+        function updateKartuNasabah(nasabah) {
+            currentNasabah = nasabah;
+            const statusEl = `<div class="w-2.5 h-2.5 ${nasabah.status === 'aktif' ? 'bg-[#59AC41]' : 'bg-red-500'} rounded-full shadow-sm"></div> ${nasabah.status === 'aktif' ? 'Aktif' : 'Nonaktif'}`;
+            const saldoFormatted = 'Rp. ' + formatRupiah(nasabah.saldo || 0);
+
+            // View 2
+            const dStatus = document.getElementById('detailStatusNasabah');
+            if (dStatus) dStatus.innerHTML = statusEl;
+            const dNama = document.getElementById('detailNamaNasabah');
+            if (dNama) dNama.innerText = nasabah.nama;
+            const dTelp = document.getElementById('detailTelpNasabah');
+            if (dTelp) dTelp.innerText = nasabah.telp || '-';
+            const dAlamat = document.getElementById('detailAlamatNasabah');
+            if (dAlamat) dAlamat.innerText = nasabah.alamat || '-';
+            const dSaldo = document.getElementById('detailSaldoNasabah');
+            if (dSaldo) dSaldo.innerText = saldoFormatted;
+
+            // View 3
+            const tStatus = document.getElementById('timbangStatusNasabah');
+            if (tStatus) tStatus.innerHTML = statusEl;
+            const tNama = document.getElementById('timbangNamaNasabah');
+            if (tNama) tNama.innerText = nasabah.nama;
+            const tTelp = document.getElementById('timbangTelpNasabah');
+            if (tTelp) tTelp.innerText = nasabah.telp || '-';
+            const tAlamat = document.getElementById('timbangAlamatNasabah');
+            if (tAlamat) tAlamat.innerText = nasabah.alamat || '-';
+            const tSaldo = document.getElementById('timbangSaldoNasabah');
+            if (tSaldo) tSaldo.innerText = saldoFormatted;
+
+            // View 4
+            const kStatus = document.getElementById('keranjangStatusNasabah');
+            if (kStatus) kStatus.innerHTML = statusEl;
+            const kNama = document.getElementById('keranjangNamaNasabah');
+            if (kNama) kNama.innerText = nasabah.nama;
+            const kTelp = document.getElementById('keranjangTelpNasabah');
+            if (kTelp) kTelp.innerText = nasabah.telp || '-';
+            const kAlamat = document.getElementById('keranjangAlamatNasabah');
+            if (kAlamat) kAlamat.innerText = nasabah.alamat || '-';
+            const kSaldo = document.getElementById('keranjangSaldoNasabah');
+            if (kSaldo) kSaldo.innerText = saldoFormatted;
         }
 
         // ==========================================
@@ -557,36 +635,37 @@
         // ==========================================
         function muatDataGridSampah() {
             let container = document.getElementById("gridJenisSampahPenimbangan");
-            let dataProduk = JSON.parse(localStorage.getItem('db_jenis_sampah')) || [];
+            if (!container) return;
+
+            let dataProduk = daftarJenisSampahDB;
 
             if (dataProduk.length === 0) {
-                dataProduk = [
-                    { kode: 'POS', nama: 'Gelas / Cup Bening Bersih', deskripsi: 'Gelas Plastik kemasan warna bening yang sudah dipotong bibir gelasnya', harga: '3800' },
-                    { kode: 'P06', nama: 'Botol Putih', deskripsi: 'Botol plastik bahan PET berwarna putih pekat, bebas dari tutup botol & label', harga: '3200' },
-                    { kode: 'P07', nama: 'Ember warna campur', deskripsi: 'Wadah kemasan plastik berbahan PP contoh jerigen, HDPE, LDPE, ember, botol oli', harga: '2500' },
-                    { kode: 'P08', nama: 'Ember Hitam', deskripsi: 'Jenis botol/wadah plastik berbahan PP, HDPE yang berwarna hitam / abu-abu', harga: '2400' }
-                ];
-                localStorage.setItem('db_jenis_sampah', JSON.stringify(dataProduk));
+                container.innerHTML = `<div class="col-span-3 text-center py-8 text-gray-400 font-medium">Belum ada data jenis sampah aktif.</div>`;
+                return;
             }
 
             let htmlContent = "";
             dataProduk.forEach(item => {
-                let hargaFormatted = formatRupiah(item.harga || '3000');
+                const hargaKondisi = item.harga ? (item.harga[mapKondisi(selectedKondisiSampah)] || item.harga.sudah_dipilah || 0) : 0;
+                let hargaFormatted = formatRupiah(hargaKondisi);
+
                 if (selectedSampahKode === item.kode) {
                     htmlContent += `
-                        <div onclick="pilihJenisSampah('${item.kode}', '${item.nama}', ${item.harga || 3000})" class="bg-[#AEE68C] border-[1.5px] border-[#103D34] rounded-xl p-2.5 flex flex-col items-center justify-center text-center cursor-pointer shadow-md transition-all h-28">
+                        <div onclick="pilihJenisSampah(${item.id}, '${item.kode}', '${item.nama.replace(/'/g, "\\'")}', ${JSON.stringify(item.harga).replace(/"/g, '&quot;')})" class="bg-[#AEE68C] border-[1.5px] border-[#103D34] rounded-xl p-2.5 flex flex-col items-center justify-center text-center cursor-pointer shadow-md transition-all h-28">
                             <span class="font-extrabold text-[#103D34] text-xl leading-tight mb-1">${item.kode}</span>
                             <span class="font-medium text-[#297441] text-[13px] leading-tight mb-2">${item.nama}</span>
                             <span class="font-extrabold text-[#103D34] text-[19px] leading-tight tracking-wide">Rp. ${hargaFormatted}/Kg</span>
                         </div>`;
                 } else {
                     htmlContent += `
-                        <div onclick="pilihJenisSampah('${item.kode}', '${item.nama}', ${item.harga || 3000})" class="bg-[#CBE6E0] border-[1.5px] border-[#103D34] rounded-xl p-2.5 flex items-stretch gap-3 hover:shadow-md cursor-pointer transition-shadow h-28">
-                            <div class="w-[90px] h-full bg-white rounded-lg border border-gray-300 flex items-center justify-center text-gray-400 text-[10px]">Gambar</div>
+                        <div onclick="pilihJenisSampah(${item.id}, '${item.kode}', '${item.nama.replace(/'/g, "\\'")}', ${JSON.stringify(item.harga).replace(/"/g, '&quot;')})" class="bg-[#CBE6E0] border-[1.5px] border-[#103D34] rounded-xl p-2.5 flex items-stretch gap-3 hover:shadow-md cursor-pointer transition-shadow h-28">
+                            <div class="w-[90px] h-full bg-white rounded-lg border border-gray-300 flex items-center justify-center text-gray-400 text-[10px] overflow-hidden">
+                                ${item.gambar ? `<img src="/storage/${item.gambar}" class="w-full h-full object-cover">` : 'Gambar'}
+                            </div>
                             <div class="flex flex-col flex-1 justify-center items-center px-1 text-center">
                                 <span class="font-extrabold text-[#103D34] text-xl leading-tight">${item.kode}</span>
                                 <span class="font-bold text-[#103D34] text-[12px] leading-tight mb-1 mt-0.5">${item.nama}</span>
-                                <span class="text-[#103D34] text-[9.5px] leading-tight line-clamp-3">${item.deskripsi}</span>
+                                <span class="text-[#103D34] text-[9.5px] leading-tight line-clamp-3">${item.deskripsi || ''}</span>
                             </div>
                         </div>`;
                 }
@@ -594,10 +673,12 @@
             container.innerHTML = htmlContent;
         }
 
-        function pilihJenisSampah(kode, nama, harga) {
+        function pilihJenisSampah(id, kode, nama, hargaObj) {
+            selectedSampahId = id;
             selectedSampahKode = kode;
             selectedSampahNama = nama;
-            selectedSampahHarga = parseInt(harga);
+            selectedSampahHargaObj = hargaObj;
+            selectedSampahHarga = hargaObj ? (hargaObj[mapKondisi(selectedKondisiSampah)] || hargaObj.sudah_dipilah || 0) : 0;
             muatDataGridSampah();
         }
 
@@ -618,6 +699,12 @@
 
         function pilihKondisi(kondisi) {
             selectedKondisiSampah = kondisi;
+            const keyKondisi = mapKondisi(kondisi);
+
+            if (selectedSampahHargaObj) {
+                selectedSampahHarga = selectedSampahHargaObj[keyKondisi] || 0;
+            }
+
             document.querySelectorAll('.kondisi-card').forEach(card => {
                 const radio = card.querySelector('input[type="radio"]');
                 if (radio.value === kondisi) {
@@ -629,13 +716,17 @@
                     card.classList.add('border', 'border-gray-300', 'bg-white');
                 }
             });
+
+            document.getElementById('calcHarga').innerText = "Rp. " + formatRupiah(selectedSampahHarga);
+            let total = Math.floor(beratTerakhir * selectedSampahHarga);
+            total = Math.floor(total / 100) * 100;
+            document.getElementById('calcTotal').innerText = "Rp. " + formatRupiah(total);
         }
 
         function mulaiTimbang() {
             tutupModalTimbang();
             tampilkanView('viewProsesTimbang');
 
-            document.getElementById('timbangNamaNasabah').innerText = document.getElementById('detailNamaNasabah').innerText;
             document.getElementById('timbangKodeProduk').innerText = selectedSampahKode;
             document.getElementById('timbangNamaProduk').innerText = selectedSampahNama;
 
@@ -665,7 +756,8 @@
                 document.getElementById('angkaBeratIoT').innerText = beratString;
                 document.getElementById('calcBerat').innerText = beratString + "kg";
 
-                let total = Math.round(beratTerakhir * selectedSampahHarga);
+                let rawTotal = beratTerakhir * selectedSampahHarga;
+                let total = Math.floor(rawTotal / 100) * 100; // Pembulatan ke bawah kelipatan 100 sesuai aturan Hafidh
                 document.getElementById('calcTotal').innerText = "Rp. " + formatRupiah(total);
             }, 60);
         }
@@ -685,13 +777,18 @@
         function konfirmasiMasukKeranjang() {
             tutupModalKeranjang();
 
-            const totalItem = Math.round(beratTerakhir * selectedSampahHarga);
+            const keyKondisi = mapKondisi(selectedKondisiSampah);
+            const hargaSatuan = selectedSampahHargaObj ? (selectedSampahHargaObj[keyKondisi] || 0) : selectedSampahHarga;
+            const rawTotal = beratTerakhir * hargaSatuan;
+            const totalItem = Math.floor(rawTotal / 100) * 100; // Pembulatan kelipatan 100
+
             keranjangSetoran.push({
+                id: selectedSampahId,
                 kode: selectedSampahKode,
                 nama: selectedSampahNama,
                 berat: beratTerakhir,
                 kondisi: selectedKondisiSampah,
-                harga: selectedSampahHarga,
+                harga: hargaSatuan,
                 total: totalItem
             });
 
@@ -701,7 +798,6 @@
 
         function bukaKeranjang() {
             clearInterval(intervalTimbangan);
-            document.getElementById('keranjangNamaNasabah').innerText = document.getElementById('detailNamaNasabah').innerText;
             renderTabelKeranjang();
             tampilkanView('viewKeranjang');
         }
@@ -779,7 +875,10 @@
             const totalBerat = keranjangSetoran.reduce((sum, item) => sum + item.berat, 0);
             const totalSaldo = keranjangSetoran.reduce((sum, item) => sum + item.total, 0);
 
-            document.getElementById('ringkasanNamaNasabah').innerText = document.getElementById('detailNamaNasabah').innerText;
+            if (currentNasabah) {
+                document.getElementById('ringkasanNamaNasabah').innerText = currentNasabah.nama;
+                document.getElementById('ringkasanTelpNasabah').innerText = currentNasabah.telp || '-';
+            }
             document.getElementById('ringkasanTotalBerat').innerText = totalBerat.toFixed(2).replace('.', ',') + " Kg";
             document.getElementById('ringkasanTotalSaldo').innerText = "Rp. " + formatRupiah(totalSaldo);
 
@@ -795,19 +894,65 @@
             tampilkanView('viewPilihJenis');
         }
 
-        function selesaiSetoran() {
-            tutupModalKonfirmasiSetoran();
-            alert("Setoran berhasil dikonfirmasi dan saldo nasabah bertambah!");
+        async function selesaiSetoran() {
+            if (keranjangSetoran.length === 0) {
+                alert("Keranjang setoran masih kosong!");
+                return;
+            }
+            if (!currentNasabah) {
+                alert("Nasabah belum dipilih!");
+                return;
+            }
 
-            keranjangSetoran = [];
-            updateBadgeKeranjang();
-            selectedSampahKode = null;
+            try {
+                let totalBerhasil = 0;
+                let lastSaldo = 0;
+                let lastNota = '';
 
-            document.getElementById("searchInput").value = "";
-            filterNasabah();
-            document.querySelectorAll(".nasabah-item").forEach(item => item.classList.remove("outline", "outline-4", "outline-[#3298E1]", "z-10"));
+                for (const item of keranjangSetoran) {
+                    const response = await fetch('{{ route('pengelola.penimbangan.store') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken,
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            nasabah_id: currentNasabah.id,
+                            jenis_sampah_id: item.id,
+                            kondisi: mapKondisi(item.kondisi),
+                            berat: item.berat,
+                            idempotency_token: currentIdempotencyToken
+                        })
+                    });
 
-            tampilkanView('viewCariNasabah');
+                    const data = await response.json();
+                    if (!response.ok || !data.success) {
+                        alert(data.message || 'Gagal memproses setoran.');
+                        return;
+                    }
+
+                    currentIdempotencyToken = data.data.next_idempotency_token;
+                    totalBerhasil++;
+                    lastSaldo = data.data.saldo_terbaru;
+                    lastNota = data.data.nomor_nota;
+                }
+
+                tutupModalKonfirmasiSetoran();
+                alert(`Setoran berhasil dikonfirmasi! (${totalBerhasil} setoran dicatat, Nota: ${lastNota}, Saldo Baru Nasabah: Rp ${formatRupiah(lastSaldo)})`);
+
+                keranjangSetoran = [];
+                updateBadgeKeranjang();
+                selectedSampahKode = null;
+
+                document.getElementById("searchInput").value = "";
+                filterNasabah();
+                document.querySelectorAll(".nasabah-item").forEach(item => item.classList.remove("outline", "outline-4", "outline-[#3298E1]", "z-10"));
+
+                tampilkanView('viewCariNasabah');
+            } catch (err) {
+                alert('Terjadi kesalahan jaringan saat memproses setoran.');
+            }
         }
 
         // ==========================================
@@ -818,16 +963,30 @@
             let items = document.querySelectorAll(".nasabah-item");
             items.forEach(item => {
                 let nama = item.querySelector(".nasabah-nama").innerText.toLowerCase();
-                item.style.display = (nama.indexOf(input) > -1) ? "flex" : "none";
+                let nik = item.innerText.toLowerCase();
+                item.style.display = (nama.indexOf(input) > -1 || nik.indexOf(input) > -1) ? "flex" : "none";
             });
         }
 
         function pilihNasabah(elemenYangDiklik) {
+            const id = elemenYangDiklik.dataset.id;
+            const nama = elemenYangDiklik.dataset.nama;
+            const telp = elemenYangDiklik.dataset.telp;
+            const alamat = elemenYangDiklik.dataset.alamat;
+            const saldo = parseInt(elemenYangDiklik.dataset.saldo || 0);
+            const status = elemenYangDiklik.dataset.status;
+
+            if (status !== 'aktif') {
+                alert('Akun nasabah ini tidak aktif. Transaksi penimbangan tidak dapat dilanjutkan.');
+                return;
+            }
+
             document.querySelectorAll(".nasabah-item").forEach(item => item.classList.remove("outline", "outline-4", "outline-[#3298E1]", "z-10"));
             elemenYangDiklik.classList.add("outline", "outline-4", "outline-[#3298E1]", "z-10");
-            let namaNasabah = elemenYangDiklik.querySelector(".nasabah-nama").innerText;
+
+            updateKartuNasabah({ id, nama, telp, alamat, saldo, status });
+
             setTimeout(() => {
-                document.getElementById('detailNamaNasabah').innerText = namaNasabah;
                 selectedSampahKode = null;
                 keranjangSetoran = [];
                 updateBadgeKeranjang();
@@ -844,18 +1003,15 @@
         }
 
         function simulasiScanQR() {
-            alert("Membuka Kamera: Mensimulasikan pemindaian QR Code...");
-            setTimeout(() => {
-                document.getElementById("searchInput").value = "Ammirudin saepul jamil";
+            alert("Membuka Kamera: Mensimulasikan pemindaian QR Code nasabah...");
+            const firstActive = document.querySelector(".nasabah-item[data-status='aktif']");
+            if (firstActive) {
+                document.getElementById("searchInput").value = firstActive.dataset.nama;
                 filterNasabah();
-                let semuaNasabah = document.querySelectorAll(".nasabah-item");
-                for (let i = 0; i < semuaNasabah.length; i++) {
-                    if (semuaNasabah[i].style.display !== "none") {
-                        pilihNasabah(semuaNasabah[i]);
-                        break;
-                    }
-                }
-            }, 800);
+                pilihNasabah(firstActive);
+            } else {
+                alert("Tidak ada nasabah aktif yang ditemukan.");
+            }
         }
     </script>
 </body>

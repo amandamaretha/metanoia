@@ -23,9 +23,9 @@
             <div>
                 <div class="flex flex-col items-center mt-10 mb-8">
                     <div class="w-24 h-24 bg-blue-200 rounded-full flex items-center justify-center overflow-hidden border-4 border-white/20">
-                        <img src="https://i.pravatar.cc/150?img=12" alt="Profile" class="w-full h-full object-cover">
+                        <img src="{{ $fotoPetugas }}" alt="Profile" class="w-full h-full object-cover">
                     </div>
-                    <h2 class="mt-4 text-lg font-bold">Ammirudin suep</h2>
+                    <h2 class="mt-4 text-lg font-bold">{{ $namaPetugas }}</h2>
                 </div>
 
                 <nav class="px-4 space-y-2">
@@ -99,40 +99,40 @@
                                 <h3 class="font-bold text-black text-lg">Persiapan Penjualan ke BSI</h3>
                             </div>
                             <div class="mb-2">
-                                <span class="text-3xl font-extrabold text-black">85 Kg</span>
-                                <span class="text-3xl font-bold text-gray-400"> / 100 Kg</span>
+                                <span class="text-3xl font-extrabold text-black">{{ number_format($stokSaatIni ?? 0, 1, ',', '.') }} Kg</span>
+                                <span class="text-3xl font-bold text-gray-400"> / {{ (int) ($batasMinimumKg ?? 100) }} Kg</span>
                             </div>
                             <div class="w-full bg-gray-200 rounded-full h-5 mb-2 border border-gray-300">
-                                <div class="bg-[#81C784] h-full rounded-full" style="width: 85%"></div>
+                                <div class="bg-[#81C784] h-full rounded-full" style="width: {{ $progresPersen ?? 0 }}%"></div>
                             </div>
-                            <p class="text-[11px] text-gray-600 font-medium">Masih membutuhkan 15 Kg untuk mencapai batas minimum pengangkutan</p>
+                            <p class="text-[11px] text-gray-600 font-medium">Masih membutuhkan {{ number_format(max(0, $kurangKg ?? 0), 1, ',', '.') }} Kg untuk mencapai batas minimum pengangkutan</p>
                         </div>
 
                         <div class="w-full md:w-7/12 bg-white border border-[#F3C78B] rounded-xl p-4 flex flex-col">
                             <div class="flex justify-between items-center mb-4">
                                 <h4 class="font-bold text-black text-sm">Rincian stok saat ini</h4>
-                                <h4 class="font-bold text-black text-sm">Total : 85 Kg</h4>
+                                <h4 class="font-bold text-black text-sm">Total : {{ number_format($stokSaatIni ?? 0, 1, ',', '.') }} Kg</h4>
                             </div>
                             <div class="grid grid-cols-5 gap-2 flex-1">
                                 <div class="bg-[#D3D4FA] rounded-md p-2 flex flex-col items-center justify-center text-center">
                                     <span class="text-xs text-gray-700 font-semibold mb-1">Plastik</span>
-                                    <span class="text-sm font-extrabold text-black">32,5 Kg</span>
+                                    <span class="text-sm font-extrabold text-black">-</span>
                                 </div>
                                 <div class="bg-[#D3EFE4] rounded-md p-2 flex flex-col items-center justify-center text-center">
                                     <span class="text-xs text-gray-700 font-semibold mb-1">Kertas</span>
-                                    <span class="text-sm font-extrabold text-black">18 Kg</span>
+                                    <span class="text-sm font-extrabold text-black">-</span>
                                 </div>
                                 <div class="bg-[#FCE6E6] rounded-md p-2 flex flex-col items-center justify-center text-center">
                                     <span class="text-xs text-gray-700 font-semibold mb-1">Logam</span>
-                                    <span class="text-sm font-extrabold text-black">20 Kg</span>
+                                    <span class="text-sm font-extrabold text-black">-</span>
                                 </div>
                                 <div class="bg-[#D3F0F4] rounded-md p-2 flex flex-col items-center justify-center text-center">
                                     <span class="text-xs text-gray-700 font-semibold mb-1">Kaca</span>
-                                    <span class="text-sm font-extrabold text-black">10 Kg</span>
+                                    <span class="text-sm font-extrabold text-black">-</span>
                                 </div>
                                 <div class="bg-[#FDF1D9] rounded-md p-2 flex flex-col items-center justify-center text-center">
                                     <span class="text-xs text-gray-700 font-semibold mb-1">Lainnya</span>
-                                    <span class="text-sm font-extrabold text-black">4,5 Kg</span>
+                                    <span class="text-sm font-extrabold text-black">-</span>
                                 </div>
                             </div>
                         </div>
@@ -173,32 +173,35 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <!-- Menambahkan event onClick openDetail(this) dan openHapus(this) -->
-                                    <tr class="border-b border-gray-200 hover:bg-gray-50 penjualan-row">
-                                        <td class="py-3 px-2">1</td>
-                                        <td class="py-3 px-4 no-transaksi">T00001</td>
-                                        <td class="py-3 px-4 td-tanggal">28/07/2026</td>
-                                        <td class="py-3 px-4 td-berat">125,5</td>
-                                        <td class="py-3 px-4 td-nilai">400.000</td>
-                                        <td class="py-3 px-4 flex justify-center gap-2">
-                                            <button onclick="openDetail(this)" class="bg-[#5FA8DC] text-white text-xs font-bold py-1.5 px-4 rounded">Detail</button>
-                                            <button onclick="openHapus(this)" class="bg-[#F86363] text-white text-xs font-bold py-1.5 px-4 rounded">Hapus</button>
-                                        </td>
-                                    </tr>
-                                    <tr class="border-b border-gray-200 hover:bg-gray-50 penjualan-row">
-                                        <td class="py-3 px-2">2</td>
-                                        <td class="py-3 px-4 no-transaksi">T00002</td>
-                                        <td class="py-3 px-4 td-tanggal">05/08/2026</td>
-                                        <td class="py-3 px-4 td-berat">110</td>
-                                        <td class="py-3 px-4 td-nilai">340.000</td>
-                                        <td class="py-3 px-4 flex justify-center gap-2">
-                                            <button onclick="openDetail(this)" class="bg-[#5FA8DC] text-white text-xs font-bold py-1.5 px-4 rounded">Detail</button>
-                                            <button onclick="openHapus(this)" class="bg-[#F86363] text-white text-xs font-bold py-1.5 px-4 rounded">Hapus</button>
-                                        </td>
-                                    </tr>
+                                    @forelse ($riwayatPenjualan as $index => $item)
+                                        <tr class="border-b border-gray-200 hover:bg-gray-50 penjualan-row"
+                                            data-id="{{ $item->id }}"
+                                            data-raw-tanggal="{{ $item->tanggal_pengangkutan ? $item->tanggal_pengangkutan->toDateString() : '' }}"
+                                            data-raw-berat="{{ $item->total_berat }}"
+                                            data-raw-nilai="{{ $item->total_nilai }}">
+                                            <td class="py-3 px-2">{{ $riwayatPenjualan->firstItem() ? ($riwayatPenjualan->firstItem() + $index) : ($index + 1) }}</td>
+                                            <td class="py-3 px-4 no-transaksi">{{ $item->nomor }}</td>
+                                            <td class="py-3 px-4 td-tanggal">{{ $item->tanggal_pengangkutan ? $item->tanggal_pengangkutan->format('d/m/Y') : '-' }}</td>
+                                            <td class="py-3 px-4 td-berat">{{ number_format($item->total_berat, 1, ',', '.') }}</td>
+                                            <td class="py-3 px-4 td-nilai">{{ number_format($item->total_nilai, 0, ',', '.') }}</td>
+                                            <td class="py-3 px-4 flex justify-center gap-2">
+                                                <button onclick="openDetail(this)" class="bg-[#5FA8DC] text-white text-xs font-bold py-1.5 px-4 rounded">Detail</button>
+                                                <button onclick="openHapus(this)" class="bg-[#F86363] text-white text-xs font-bold py-1.5 px-4 rounded">Hapus</button>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="6" class="py-6 text-center text-gray-400">Belum ada riwayat penjualan ke BSI.</td>
+                                        </tr>
+                                    @endforelse
                                 </tbody>
                             </table>
                         </div>
+                        @if ($riwayatPenjualan->hasPages())
+                            <div class="mt-4">
+                                {{ $riwayatPenjualan->links() }}
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div> <!-- END MAIN VIEW -->
@@ -210,7 +213,9 @@
                 <h1 class="text-[34px] font-extrabold text-black mb-6">Detail Penjualan</h1>
 
                 <div class="bg-white rounded-xl shadow-md border border-gray-300 w-full mb-10 overflow-hidden">
-                    <form class="space-y-0">
+                    <form id="formDetailPenjualan" method="POST" action="" class="space-y-0">
+                        @csrf
+                        @method('PUT')
                         <!-- No Transaksi -->
                         <div class="flex items-center px-10 py-6">
                             <label class="w-1/3 text-gray-700 font-medium">No Transaksi</label>
@@ -223,7 +228,7 @@
                         <div class="flex items-center border-t border-gray-200 px-10 py-6">
                             <label class="w-1/3 text-gray-700 font-medium">Tanggal Pengangkutan</label>
                             <div class="w-2/3">
-                                <input type="text" id="detailTanggal" class="border border-gray-300 rounded-md px-4 py-2.5 w-full max-w-sm focus:outline-none focus:border-[#5C8A8A]">
+                                <input type="date" name="tanggal_pengangkutan" id="detailTanggal" required class="border border-gray-300 rounded-md px-4 py-2.5 w-full max-w-sm focus:outline-none focus:border-[#5C8A8A]">
                             </div>
                         </div>
 
@@ -231,7 +236,7 @@
                         <div class="flex items-center border-t border-gray-200 px-10 py-6">
                             <label class="w-1/3 text-gray-700 font-medium">Berat</label>
                             <div class="w-2/3 flex items-center gap-3">
-                                <input type="text" id="detailBerat" class="border border-gray-300 rounded-md px-4 py-2.5 w-32 focus:outline-none focus:border-[#5C8A8A]">
+                                <input type="number" step="0.1" min="100" name="total_berat" id="detailBerat" required class="border border-gray-300 rounded-md px-4 py-2.5 w-32 focus:outline-none focus:border-[#5C8A8A]">
                                 <span class="text-gray-700 font-medium">Kg</span>
                             </div>
                         </div>
@@ -241,20 +246,20 @@
                             <label class="w-1/3 text-gray-700 font-medium">Total Nilai</label>
                             <div class="w-2/3 flex items-center gap-3">
                                 <span class="text-gray-700 font-medium">Rp</span>
-                                <input type="text" id="detailNilai" class="border border-gray-300 rounded-md px-4 py-2.5 w-full max-w-[290px] focus:outline-none focus:border-[#5C8A8A]">
+                                <input type="number" min="0" name="total_nilai" id="detailNilai" required class="border border-gray-300 rounded-md px-4 py-2.5 w-full max-w-[290px] focus:outline-none focus:border-[#5C8A8A]">
                             </div>
                         </div>
-                    </form>
 
-                    <!-- Tombol Action -->
-                    <div class="flex justify-center gap-6 mt-8 mb-10">
-                        <button type="button" onclick="simpanDetailTabel()" class="bg-[#6DC355] hover:bg-green-600 text-white font-bold py-3 px-12 rounded-lg shadow-sm transition-colors text-lg">
-                            Simpan
-                        </button>
-                        <button type="button" onclick="batalDetail()" class="bg-[#7F7F7F] hover:bg-gray-600 text-white font-bold py-3 px-12 rounded-lg shadow-sm transition-colors text-lg">
-                            Batal
-                        </button>
-                    </div>
+                        <!-- Tombol Action -->
+                        <div class="flex justify-center gap-6 mt-8 mb-10">
+                            <button type="submit" class="bg-[#6DC355] hover:bg-green-600 text-white font-bold py-3 px-12 rounded-lg shadow-sm transition-colors text-lg">
+                                Simpan
+                            </button>
+                            <button type="button" onclick="batalDetail()" class="bg-[#7F7F7F] hover:bg-gray-600 text-white font-bold py-3 px-12 rounded-lg shadow-sm transition-colors text-lg">
+                                Batal
+                            </button>
+                        </div>
+                    </form>
                 </div>
             </div> <!-- END DETAIL VIEW -->
 
@@ -270,20 +275,21 @@
             <div class="h-12 bg-[#5C8A8A]"></div>
             <div class="px-12 py-10">
                 <h2 class="text-3xl font-extrabold text-center text-black mb-10">Catat Penjualan Manual</h2>
-                <form class="space-y-0">
+                <form action="{{ route('pengelola.penjualan.store') }}" method="POST" class="space-y-0">
+                    @csrf
                     <div class="flex items-center border-t border-gray-200 py-6">
                         <label class="w-1/2 text-gray-700 font-medium">Tanggal Pengangkutan</label>
                         <div class="w-1/2 flex h-11">
                             <div class="bg-gray-200 border border-gray-300 border-r-0 rounded-l-md px-4 flex items-center justify-center">
                                 <i class="fa-regular fa-calendar text-gray-600 text-lg"></i>
                             </div>
-                            <input type="date" id="inputTanggal" class="w-full border border-gray-300 rounded-r-md px-3 text-gray-700 focus:outline-none focus:border-[#5C8A8A]">
+                            <input type="date" name="tanggal_pengangkutan" id="inputTanggal" required class="w-full border border-gray-300 rounded-r-md px-3 text-gray-700 focus:outline-none focus:border-[#5C8A8A]">
                         </div>
                     </div>
                     <div class="flex items-center border-t border-gray-200 py-6">
                         <label class="w-1/2 text-gray-700 font-medium">Total Berat</label>
                         <div class="w-1/2 flex items-center gap-3">
-                            <input type="number" id="inputBerat" class="w-32 border border-gray-300 rounded-md px-3 py-2 h-11 focus:outline-none focus:border-[#5C8A8A]">
+                            <input type="number" step="0.1" min="100" name="total_berat" id="inputBerat" required class="w-32 border border-gray-300 rounded-md px-3 py-2 h-11 focus:outline-none focus:border-[#5C8A8A]">
                             <span class="text-gray-700 font-medium">Kg</span>
                         </div>
                     </div>
@@ -291,18 +297,18 @@
                         <label class="w-1/2 text-gray-700 font-medium">Total Nilai</label>
                         <div class="w-1/2 flex items-center gap-3">
                             <span class="text-gray-700 font-medium">Rp</span>
-                            <input type="text" id="inputNilai" class="w-full border border-gray-300 rounded-md px-3 py-2 h-11 focus:outline-none focus:border-[#5C8A8A]">
+                            <input type="number" min="0" name="total_nilai" id="inputNilai" required class="w-full border border-gray-300 rounded-md px-3 py-2 h-11 focus:outline-none focus:border-[#5C8A8A]">
                         </div>
                     </div>
+                    <div class="flex justify-center gap-6 mt-10">
+                        <button type="submit" class="bg-[#6DC355] hover:bg-green-600 text-white font-bold py-3 px-10 rounded-lg shadow-md transition-colors text-lg">
+                            Simpan
+                        </button>
+                        <button type="button" onclick="closeModalCatat()" class="bg-[#7F7F7F] hover:bg-gray-600 text-white font-bold py-3 px-10 rounded-lg shadow-md transition-colors text-lg">
+                            Batal
+                        </button>
+                    </div>
                 </form>
-                <div class="flex justify-center gap-6 mt-10">
-                    <button type="button" onclick="simpanPenjualanKeTabel()" class="bg-[#6DC355] hover:bg-green-600 text-white font-bold py-3 px-10 rounded-lg shadow-md transition-colors text-lg">
-                        Simpan
-                    </button>
-                    <button type="button" onclick="closeModalCatat()" class="bg-[#7F7F7F] hover:bg-gray-600 text-white font-bold py-3 px-10 rounded-lg shadow-md transition-colors text-lg">
-                        Batal
-                    </button>
-                </div>
             </div>
         </div>
     </div>
@@ -322,14 +328,18 @@
             <h2 class="text-[28px] font-bold text-[#FF6B6B] mb-2">Konfirmasi Hapus</h2>
             <p class="text-gray-700 text-[15px] mb-10">Apakah anda yakin ingin menghapus transaksi "<span id="hapusNoTransaksi" class="font-bold"></span>"?</p>
 
-            <div class="flex justify-center gap-4">
-                <button type="button" onclick="konfirmasiHapusData()" class="bg-[#5FA8DC] hover:bg-blue-600 text-white font-bold py-2.5 px-12 rounded-lg shadow-sm transition-colors text-lg">
-                    Ya
-                </button>
-                <button type="button" onclick="closeHapus()" class="bg-[#7F7F7F] hover:bg-gray-600 text-white font-bold py-2.5 px-12 rounded-lg shadow-sm transition-colors text-lg">
-                    Tidak
-                </button>
-            </div>
+            <form id="formHapusPenjualan" method="POST" action="">
+                @csrf
+                @method('DELETE')
+                <div class="flex justify-center gap-4">
+                    <button type="submit" class="bg-[#5FA8DC] hover:bg-blue-600 text-white font-bold py-2.5 px-12 rounded-lg shadow-sm transition-colors text-lg">
+                        Ya
+                    </button>
+                    <button type="button" onclick="closeHapus()" class="bg-[#7F7F7F] hover:bg-gray-600 text-white font-bold py-2.5 px-12 rounded-lg shadow-sm transition-colors text-lg">
+                        Tidak
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -365,64 +375,23 @@
             document.getElementById('inputNilai').value = '';
         }
 
-        function simpanPenjualanKeTabel() {
-            const rawTanggal = document.getElementById('inputTanggal').value;
-            const rawBerat = document.getElementById('inputBerat').value;
-            const rawNilai = document.getElementById('inputNilai').value;
-
-            if (!rawTanggal || !rawBerat || !rawNilai) {
-                alert('Silakan isi seluruh kolom terlebih dahulu!');
-                return;
-            }
-
-            const tbody = document.querySelector('#penjualanTable tbody');
-            const barisSekarang = tbody.querySelectorAll('tr.penjualan-row').length;
-            const noBaru = barisSekarang + 1;
-            const noTransaksiBaru = "T" + String(noBaru).padStart(5, '0');
-
-            const pecahTanggal = rawTanggal.split('-');
-            const tanggalFormat = pecahTanggal[2] + '/' + pecahTanggal[1] + '/' + pecahTanggal[0];
-            const nilaiFormat = Number(rawNilai.replace(/[^0-9]/g, '')).toLocaleString('id-ID');
-            const beratFormat = rawBerat.replace('.', ',');
-
-            const trBaru = document.createElement('tr');
-            trBaru.className = 'border-b border-gray-200 hover:bg-gray-50 penjualan-row';
-
-            // Perhatikan bahwa event onclick openDetail dan openHapus juga disertakan pada data baru
-            trBaru.innerHTML = `
-                <td class="py-3 px-2">${noBaru}</td>
-                <td class="py-3 px-4 no-transaksi">${noTransaksiBaru}</td>
-                <td class="py-3 px-4 td-tanggal">${tanggalFormat}</td>
-                <td class="py-3 px-4 td-berat">${beratFormat}</td>
-                <td class="py-3 px-4 td-nilai">${nilaiFormat}</td>
-                <td class="py-3 px-4 flex justify-center gap-2">
-                    <button onclick="openDetail(this)" class="bg-[#5FA8DC] text-white text-xs font-bold py-1.5 px-4 rounded">Detail</button>
-                    <button onclick="openHapus(this)" class="bg-[#F86363] text-white text-xs font-bold py-1.5 px-4 rounded">Hapus</button>
-                </td>
-            `;
-
-            tbody.appendChild(trBaru);
-            closeModalCatat();
-        }
-
         // --- FITUR DETAIL / UBAH DATA ---
         function openDetail(btn) {
-            // Ambil tr terdekat dari tombol yang diklik
             activeRow = btn.closest('tr');
 
-            // Ambil teks dari kolom yang bersangkutan
+            let id = activeRow.getAttribute('data-id');
             let noTrans = activeRow.querySelector('.no-transaksi').innerText;
-            let tanggal = activeRow.querySelector('.td-tanggal').innerText;
-            let berat = activeRow.querySelector('.td-berat').innerText;
-            let nilai = activeRow.querySelector('.td-nilai').innerText;
+            let rawTanggal = activeRow.getAttribute('data-raw-tanggal') || '';
+            let rawBerat = activeRow.getAttribute('data-raw-berat') || '';
+            let rawNilai = activeRow.getAttribute('data-raw-nilai') || '';
 
-            // Masukkan ke dalam input form Detail Penjualan
             document.getElementById('detailNoTransaksi').value = noTrans;
-            document.getElementById('detailTanggal').value = tanggal;
-            document.getElementById('detailBerat').value = berat;
-            document.getElementById('detailNilai').value = nilai.replace(/\./g, ''); // Hapus titik format uang
+            document.getElementById('detailTanggal').value = rawTanggal;
+            document.getElementById('detailBerat').value = rawBerat;
+            document.getElementById('detailNilai').value = rawNilai;
 
-            // Ganti Tampilan
+            document.getElementById('formDetailPenjualan').action = "{{ url('/pengelola/penjualan') }}/" + id;
+
             document.getElementById('mainView').classList.add('hidden');
             document.getElementById('detailView').classList.remove('hidden');
         }
@@ -432,36 +401,19 @@
             document.getElementById('mainView').classList.remove('hidden');
         }
 
-        function simpanDetailTabel() {
-            // Masukkan nilai inputan baru kembali ke tabel
-            activeRow.querySelector('.td-tanggal').innerText = document.getElementById('detailTanggal').value;
-            activeRow.querySelector('.td-berat').innerText = document.getElementById('detailBerat').value;
-
-            let nilaiBaru = document.getElementById('detailNilai').value;
-            activeRow.querySelector('.td-nilai').innerText = Number(nilaiBaru).toLocaleString('id-ID'); // Format ulang jadi Rp.
-
-            batalDetail(); // Kembali ke halaman utama
-        }
-
         // --- FITUR HAPUS DATA ---
         function openHapus(btn) {
             activeRow = btn.closest('tr');
+            let id = activeRow.getAttribute('data-id');
             let noTrans = activeRow.querySelector('.no-transaksi').innerText;
 
-            // Ubah teks di modal agar sesuai transaksi yang diklik
             document.getElementById('hapusNoTransaksi').innerText = noTrans;
+            document.getElementById('formHapusPenjualan').action = "{{ url('/pengelola/penjualan') }}/" + id;
             document.getElementById('modalHapus').classList.remove('hidden');
         }
 
         function closeHapus() {
             document.getElementById('modalHapus').classList.add('hidden');
-        }
-
-        function konfirmasiHapusData() {
-            if(activeRow) {
-                activeRow.remove(); // Hapus baris tabel tersebut
-            }
-            closeHapus(); // Tutup modal
         }
     </script>
 </body>

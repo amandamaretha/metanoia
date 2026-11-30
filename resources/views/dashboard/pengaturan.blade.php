@@ -23,9 +23,9 @@
         <aside class="w-64 h-screen bg-sidebar flex flex-col text-white flex-shrink-0 relative z-10 overflow-y-auto">
             <div class="flex flex-col items-center mt-8 mb-8 px-4">
                 <div class="w-24 h-24 bg-blue-200 rounded-full flex items-center justify-center overflow-hidden border-4 border-sky-300/70 shadow-md">
-                    <img src="https://i.pravatar.cc/150?img=12" alt="Profile" class="w-full h-full object-cover">
+                    <img src="{{ $fotoPetugas }}" alt="Profile" class="w-full h-full object-cover">
                 </div>
-                <h2 id="displayNamaSidebar" class="mt-3 text-lg font-bold text-center">Ammirudin suep</h2>
+                <h2 id="displayNamaSidebar" class="mt-3 text-lg font-bold text-center">{{ $namaPetugas }}</h2>
             </div>
 
             <nav class="px-5 space-y-2.5 pb-6">
@@ -72,12 +72,12 @@
                 <div class="bg-white rounded-xl shadow-md border border-gray-300 p-8 w-full max-w-5xl mx-auto min-h-[600px]">
                     <div class="bg-[#5C8A8A] rounded-xl p-8 flex items-center gap-6 shadow-sm mb-8">
                         <div class="w-28 h-28 bg-blue-200 rounded-full flex items-center justify-center overflow-hidden border-4 border-white/30 shadow-md flex-shrink-0">
-                            <img src="https://i.pravatar.cc/150?img=12" alt="Profile" class="w-full h-full object-cover">
+                            <img src="{{ $fotoPetugas }}" alt="Profile" class="w-full h-full object-cover">
                         </div>
 
                         <div class="flex flex-col justify-center">
-                            <h2 id="displayNamaUtama" class="text-3xl font-extrabold text-white mb-1">Ammirudin suep</h2>
-                            <p class="text-gray-200 text-lg mb-4">Pengelola</p>
+                            <h2 id="displayNamaUtama" class="text-3xl font-extrabold text-white mb-1">{{ $namaPetugas }}</h2>
+                            <p class="text-gray-200 text-lg mb-4">{{ $jabatanPetugas }}</p>
 
                             <div>
                                 <button type="button" onclick="tampilkanView('profilView')" class="bg-[#6DC355] hover:bg-green-600 border border-[#5ea949] text-white text-sm font-bold py-1.5 px-4 rounded shadow-sm transition-colors flex items-center gap-2">
@@ -130,15 +130,15 @@
                 <div class="bg-white rounded-xl shadow-md border border-gray-300 p-4 w-full flex flex-col md:flex-row min-h-[580px]">
                     <div class="w-full md:w-[45%] bg-[#5C8A8A] rounded-lg flex flex-col items-center justify-center p-8">
                         <div class="w-56 h-56 bg-blue-200 rounded-full flex items-center justify-center overflow-hidden border-[6px] border-white/20 mb-8 shadow-lg">
-                            <img src="https://i.pravatar.cc/150?img=12" alt="Profile" class="w-full h-full object-cover">
+                            <img src="{{ $fotoPetugas }}" alt="Profile" class="w-full h-full object-cover">
                         </div>
 
                         <div class="text-center text-white w-full px-4">
                             <h2 class="text-[28px] font-extrabold flex items-center justify-center gap-3 mb-1">
-                                <span id="displayNamaKiri">Ammirudin suep</span>
+                                <span id="displayNamaKiri">{{ $namaPetugas }}</span>
                             </h2>
-                            <p class="text-xl font-light opacity-90 mb-0.5">Pengelola</p>
-                            <p id="displayNoHpKiri" class="text-lg font-light opacity-90">082314754841</p>
+                            <p class="text-xl font-light opacity-90 mb-0.5">{{ $jabatanPetugas }}</p>
+                            <p id="displayNoHpKiri" class="text-lg font-light opacity-90">{{ preg_replace('/^62/', '0', (string) ($petugas->no_telp ?? '')) }}</p>
                         </div>
                     </div>
 
@@ -147,7 +147,7 @@
                             <div class="w-full">
                                 <label class="block text-gray-500 font-bold mb-2 text-[13px]">Nama Lengkap</label>
                                 <div class="flex items-center gap-4">
-                                    <input type="text" id="inputNamaLengkap" value="Ammirudin suep" readonly
+                                    <input type="text" id="inputNamaLengkap" value="{{ $namaPetugas }}" readonly
                                         class="w-full border-2 border-gray-200 rounded-md px-4 py-3 text-gray-500 font-semibold focus:outline-none focus:border-[#5C8A8A] bg-gray-50 shadow-sm">
                                     <button type="button" onclick="aktifkanEditNama()" class="text-gray-600 hover:text-[#5C8A8A] transition p-2">
                                         <i class="fa-solid fa-pencil text-lg"></i>
@@ -158,7 +158,7 @@
                             <div class="w-full">
                                 <label class="block text-gray-500 font-bold mb-2 text-[13px]">No Telepon</label>
                                 <div class="flex items-center gap-4">
-                                    <input type="text" id="inputNoHp" value="082314754841" readonly
+                                    <input type="text" id="inputNoHp" value="{{ preg_replace('/^62/', '0', (string) ($petugas->no_telp ?? '')) }}" readonly
                                         class="w-full border-2 border-gray-200 rounded-md px-4 py-3 text-gray-500 font-semibold focus:outline-none bg-gray-50 shadow-sm cursor-not-allowed">
                                     <button type="button" onclick="bukaModalTelp()" class="text-gray-600 hover:text-[#5C8A8A] transition p-2">
                                         <i class="fa-solid fa-pencil text-lg"></i>
@@ -509,19 +509,14 @@
 
     <!-- JAVASCRIPT LOGIKA -->
     <script>
+        const csrfToken = '{{ csrf_token() }}';
+
         let dataProfilTersimpan = {
-            namaLengkap: "Ammirudin suep",
-            noHp: "082314754841"
+            namaLengkap: @json($namaPetugas),
+            noHp: @json(preg_replace('/^62/', '0', (string) ($petugas->no_telp ?? '')))
         };
 
-        let daftarPetugas = [
-            { id: 1, nama: "Hafidh Tedi Setiawan", telp: "089649354570", jabatan: "Ketua Bank Sampah", password: "Hafid12345!" },
-            { id: 2, nama: "Ujang sueb", telp: "089649354570", jabatan: "Pengelola", password: "Ujang12345!" },
-            { id: 3, nama: "Ujang sueb", telp: "089649354570", jabatan: "Pengelola", password: "Ujang12345!" },
-            { id: 4, nama: "Ujang sueb", telp: "089649354570", jabatan: "Bendahara", password: "Ujang12345!" },
-            { id: 5, nama: "Ujang sueb", telp: "089649354570", jabatan: "Pengelola", password: "Ujang12345!" },
-            { id: 6, nama: "Ujang sueb", telp: "089649354570", jabatan: "Bendahara", password: "Ujang12345!" }
-        ];
+        let daftarPetugas = @json($petugasList ?? []);
 
         let idHapusTerpilih = null;
         let petugasSedangDiedit = null;
@@ -552,7 +547,7 @@
             tampilkanView('pengaturanView');
         }
 
-        function simpanPerubahanProfil() {
+        async function simpanPerubahanProfil() {
             let namaLengkap = document.getElementById('inputNamaLengkap').value.trim();
             let noHp = document.getElementById('inputNoHp').value.trim();
 
@@ -561,14 +556,37 @@
                 return;
             }
 
-            dataProfilTersimpan = { namaLengkap, noHp };
-            document.getElementById('displayNamaKiri').innerText = namaLengkap;
-            document.getElementById('displayNoHpKiri').innerText = noHp;
-            document.getElementById('displayNamaUtama').innerText = namaLengkap;
-            document.getElementById('displayNamaSidebar').innerText = namaLengkap;
+            try {
+                const response = await fetch('{{ route('pengaturan.profil.update') }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        nama: namaLengkap,
+                        telepon: noHp
+                    })
+                });
 
-            alert('Perubahan profil berhasil disimpan!');
-            tampilkanView('pengaturanView');
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    alert(data.message || 'Gagal menyimpan perubahan profil.');
+                    return;
+                }
+
+                dataProfilTersimpan = { namaLengkap, noHp };
+                document.getElementById('displayNamaKiri').innerText = namaLengkap;
+                document.getElementById('displayNoHpKiri').innerText = noHp;
+                document.getElementById('displayNamaUtama').innerText = namaLengkap;
+                document.getElementById('displayNamaSidebar').innerText = namaLengkap;
+
+                alert(data.message || 'Perubahan profil berhasil disimpan!');
+                tampilkanView('pengaturanView');
+            } catch (err) {
+                alert('Terjadi kesalahan saat menyimpan profil.');
+            }
         }
 
         function bukaModalTelp() {
@@ -594,7 +612,7 @@
             document.getElementById('modalUbahPassword').classList.remove('hidden');
         }
 
-        function simpanPasswordBaru() {
+        async function simpanPasswordBaru() {
             let baru = document.getElementById('inputPassBaru').value.trim();
             let konfirmasi = document.getElementById('inputPassKonfirmasi').value.trim();
 
@@ -606,9 +624,36 @@
                 alert('Konfirmasi password baru tidak cocok!');
                 return;
             }
+            if (baru.length < 8) {
+                alert('Password baru minimal 8 karakter!');
+                return;
+            }
 
-            tutupModal('modalUbahPassword');
-            document.getElementById('modalSuksesPassword').classList.remove('hidden');
+            try {
+                const response = await fetch('{{ route('pengaturan.password.update') }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        password_baru: baru,
+                        konfirmasi_password: konfirmasi
+                    })
+                });
+
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    alert(data.message || 'Gagal mengubah password.');
+                    return;
+                }
+
+                tutupModal('modalUbahPassword');
+                document.getElementById('modalSuksesPassword').classList.remove('hidden');
+            } catch (err) {
+                alert('Terjadi kesalahan saat mengubah password.');
+            }
         }
 
         function bukaModalKeluar() {
@@ -643,17 +688,42 @@
             document.getElementById('modalKonfirmasiTambah').classList.remove('hidden');
         }
 
-        function eksekusiTambahPetugas() {
+        async function eksekusiTambahPetugas() {
             const nama = document.getElementById('tambahNamaPetugas').value.trim();
             const telp = document.getElementById('tambahTelpPetugas').value.trim();
             const jabatan = document.getElementById('tambahJabatanPetugas').value;
             const password = document.getElementById('tambahPassPetugas').value.trim();
+            const konfirmasi = document.getElementById('tambahKonfirmasiPassPetugas').value.trim();
 
-            const newId = daftarPetugas.length > 0 ? Math.max(...daftarPetugas.map(p => p.id)) + 1 : 1;
-            daftarPetugas.push({ id: newId, nama, telp, jabatan, password });
+            try {
+                const response = await fetch('{{ route('pengelola.petugas.store') }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        nama: nama,
+                        no_telp: telp,
+                        jabatan: jabatan,
+                        password: password,
+                        konfirmasi_password: konfirmasi
+                    })
+                });
 
-            tutupModal('modalKonfirmasiTambah');
-            document.getElementById('modalSuksesTambah').classList.remove('hidden');
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    alert(data.message || 'Gagal menambahkan akun petugas.');
+                    return;
+                }
+
+                daftarPetugas.push(data.petugas);
+                tutupModal('modalKonfirmasiTambah');
+                document.getElementById('modalSuksesTambah').classList.remove('hidden');
+            } catch (err) {
+                alert('Terjadi kesalahan saat menambahkan petugas.');
+            }
         }
 
         function selesaiTambahPetugas() {
@@ -712,11 +782,32 @@
             document.getElementById('modalHapusPetugas').classList.remove('hidden');
         }
 
-        function eksekusiHapusPetugas() {
+        async function eksekusiHapusPetugas() {
             if (idHapusTerpilih !== null) {
-                daftarPetugas = daftarPetugas.filter(p => p.id !== idHapusTerpilih);
-                idHapusTerpilih = null;
-                renderTabelPetugas();
+                try {
+                    const response = await fetch(`/pengelola/pengaturan/kelola-akun/${idHapusTerpilih}`, {
+                        method: 'DELETE',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken,
+                            'Accept': 'application/json'
+                        }
+                    });
+
+                    const data = await response.json();
+                    if (!response.ok || !data.success) {
+                        alert(data.message || 'Gagal menghapus akun petugas.');
+                        tutupModal('modalHapusPetugas');
+                        return;
+                    }
+
+                    daftarPetugas = daftarPetugas.filter(p => p.id !== idHapusTerpilih);
+                    idHapusTerpilih = null;
+                    renderTabelPetugas();
+                    alert(data.message);
+                } catch (err) {
+                    alert('Terjadi kesalahan saat menghapus petugas.');
+                }
             }
             tutupModal('modalHapusPetugas');
         }
@@ -726,11 +817,12 @@
             if (!target) return;
 
             petugasSedangDiedit = { ...target };
+            petugasSedangDiedit.password = '';
 
             document.getElementById('editDetailNama').innerText = petugasSedangDiedit.nama;
             document.getElementById('editDetailTelp').innerText = petugasSedangDiedit.telp;
             document.getElementById('editDetailJabatan').innerText = petugasSedangDiedit.jabatan;
-            document.getElementById('editDetailPassword').innerText = petugasSedangDiedit.password;
+            document.getElementById('editDetailPassword').innerText = '••••••••';
 
             tampilkanView('editPetugasView');
         }
@@ -801,12 +893,16 @@
                     alert('Password baru dan konfirmasi wajib diisi!');
                     return;
                 }
+                if (baru.length < 8) {
+                    alert('Password baru minimal 8 karakter!');
+                    return;
+                }
                 if (baru !== konf) {
                     alert('Konfirmasi password tidak cocok!');
                     return;
                 }
                 petugasSedangDiedit.password = baru;
-                document.getElementById('editDetailPassword').innerText = baru;
+                document.getElementById('editDetailPassword').innerText = '••••••••';
             } else {
                 const val = document.getElementById('fieldEditValue').value.trim();
                 if (!val) {
@@ -828,13 +924,43 @@
             tutupModal('modalEditFieldPetugas');
         }
 
-        function simpanSemuaEditPetugas() {
-            const index = daftarPetugas.findIndex(p => p.id === petugasSedangDiedit.id);
-            if (index !== -1) {
-                daftarPetugas[index] = { ...petugasSedangDiedit };
+        async function simpanSemuaEditPetugas() {
+            try {
+                const payload = {
+                    nama: petugasSedangDiedit.nama,
+                    telp: petugasSedangDiedit.telp,
+                    jabatan: petugasSedangDiedit.jabatan
+                };
+                if (petugasSedangDiedit.password) {
+                    payload.password = petugasSedangDiedit.password;
+                    payload.konfirmasi_password = petugasSedangDiedit.password;
+                }
+
+                const response = await fetch(`/pengelola/pengaturan/kelola-akun/${petugasSedangDiedit.id}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    alert(data.message || 'Gagal memperbarui data akun petugas.');
+                    return;
+                }
+
+                const index = daftarPetugas.findIndex(p => p.id === petugasSedangDiedit.id);
+                if (index !== -1) {
+                    daftarPetugas[index] = { ...data.petugas };
+                }
+                alert(data.message || 'Data akun petugas berhasil diperbarui!');
+                bukaKelolaPetugas();
+            } catch (err) {
+                alert('Terjadi kesalahan saat memperbarui akun petugas.');
             }
-            alert('Data akun petugas berhasil diperbarui!');
-            bukaKelolaPetugas();
         }
     </script>
 </body>

@@ -23,9 +23,9 @@
             <div>
                 <div class="flex flex-col items-center mt-10 mb-8">
                     <div class="w-24 h-24 bg-blue-200 rounded-full flex items-center justify-center overflow-hidden border-4 border-white/20">
-                        <img src="https://i.pravatar.cc/150?img=12" alt="Profile" class="w-full h-full object-cover">
+                        <img src="{{ $fotoPetugas }}" alt="Profile" class="w-full h-full object-cover">
                     </div>
-                    <h2 class="mt-4 text-lg font-bold">Ammirudin suep</h2>
+                    <h2 class="mt-4 text-lg font-bold">{{ $namaPetugas }}</h2>
                 </div>
 
                 <nav class="px-4 space-y-2">
@@ -79,23 +79,13 @@
         <main class="flex-1 p-8 overflow-y-auto relative z-0">
             <h1 class="text-3xl font-extrabold text-black mb-6">Edit Data Nasabah</h1>
 
-            @if ($errors->any())
-                <div class="max-w-4xl mx-auto mb-6 p-4 rounded-lg bg-red-100 border border-red-300 text-red-700 text-sm font-semibold">
-                    <ul class="list-disc list-inside">
-                        @foreach ($errors->all() as $err)
-                            <li>{{ $err }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-
             <!-- FORM CONTAINER -->
             <div class="bg-white rounded-lg shadow-sm border border-gray-300 max-w-4xl mx-auto">
 
                 <!-- Header Card & Avatar -->
                 <div class="bg-gray-200 h-40 flex items-center justify-center rounded-t-lg relative">
                     <div class="w-32 h-32 bg-[#F6CA44] rounded-full border-4 border-gray-200 flex items-center justify-center overflow-hidden absolute -bottom-10 shadow-sm">
-                        <img src="https://i.pravatar.cc/150?img={{ ($nasabah->id % 70) + 1 }}" alt="Profile Nasabah" class="w-full h-full object-cover">
+                        <img src="https://i.pravatar.cc/150?img=47" alt="Profile Nasabah" class="w-full h-full object-cover">
                     </div>
                 </div>
                 <div class="h-14"></div>

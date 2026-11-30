@@ -26,9 +26,9 @@
                 <!-- Profile Section -->
                 <div class="flex flex-col items-center mt-8 mb-8">
                     <div class="w-24 h-24 bg-[#1F2937] rounded-full flex items-center justify-center overflow-hidden border-4 border-white/20 shadow-md">
-                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=AmmirudinSuep&backgroundColor=1f2937" alt="Profile Ketua" class="w-full h-full object-cover">
+                        <img src="{{ $fotoPetugas }}" alt="Profile Ketua" class="w-full h-full object-cover">
                     </div>
-                    <h2 class="mt-3 text-lg font-bold tracking-wide">Ammirudin suep</h2>
+                    <h2 class="mt-3 text-lg font-bold tracking-wide">{{ $namaPetugas }}</h2>
                 </div>
 
                 <!-- Navigation -->
@@ -114,7 +114,7 @@
                         </div>
                         <div>
                             <p class="text-[10px] font-bold text-gray-700">Jumlah Transaksi</p>
-                            <p class="text-xl font-extrabold text-gray-900 leading-tight">134</p>
+                            <p class="text-xl font-extrabold text-gray-900 leading-tight">{{ $jumlahTransaksi ?? 0 }}</p>
                             <p class="text-[9px] font-semibold text-green-700 mt-0.5">
                                 <i class="fa-solid fa-caret-up"></i> 12% <span class="text-gray-500 font-normal">Dari Pekan Sebelumnya</span>
                             </p>
@@ -128,7 +128,7 @@
                         </div>
                         <div>
                             <p class="text-[10px] font-bold text-gray-700">Total Berat Sampah</p>
-                            <p class="text-xl font-extrabold text-gray-900 leading-tight">543,5 Kg</p>
+                            <p class="text-xl font-extrabold text-gray-900 leading-tight">{{ number_format($totalBerat ?? 0, 1, ',', '.') }} Kg</p>
                             <p class="text-[9px] font-semibold text-green-700 mt-0.5">
                                 <i class="fa-solid fa-caret-up"></i> 8% <span class="text-gray-500 font-normal">Dari Pekan Sebelumnya</span>
                             </p>
@@ -142,7 +142,7 @@
                         </div>
                         <div>
                             <p class="text-[10px] font-bold text-gray-700">Nilai Setoran (100%)</p>
-                            <p class="text-base font-extrabold text-gray-900 leading-tight">Rp. 10.300.000</p>
+                            <p class="text-base font-extrabold text-gray-900 leading-tight">Rp. {{ number_format($nilaiSetoran ?? 0, 0, ',', '.') }}</p>
                             <p class="text-[9px] font-semibold text-green-700 mt-0.5">
                                 <i class="fa-solid fa-caret-up"></i> 15% <span class="text-gray-500 font-normal">Dari Pekan Sebelumnya</span>
                             </p>
@@ -156,7 +156,7 @@
                         </div>
                         <div>
                             <p class="text-[10px] font-bold text-gray-700">Bagian Nasabah (90%)</p>
-                            <p class="text-base font-extrabold text-gray-900 leading-tight">Rp. 1.300.000</p>
+                            <p class="text-base font-extrabold text-gray-900 leading-tight">-</p>
                             <p class="text-[9px] font-semibold text-green-700 mt-0.5">
                                 <i class="fa-solid fa-caret-up"></i> 15% <span class="text-gray-500 font-normal">Dari Pekan Sebelumnya</span>
                             </p>
@@ -179,21 +179,17 @@
 
                             <!-- 5 Batang Kategori -->
                             <div class="flex-1 grid grid-cols-5 gap-4 h-full items-end px-3">
+                                @php
+                                    $mNilaiKat = ($maxNilaiKategori ?? 0) > 0 ? $maxNilaiKategori : 1;
+                                @endphp
+                                @foreach(['Plastik', 'Kertas', 'Logam', 'Kaca', 'Lainnya'] as $kat)
+                                @php
+                                    $hBar = min(100, round((($nilaiKategori[$kat] ?? 0) / $mNilaiKat) * 100));
+                                @endphp
                                 <div class="flex flex-col items-center justify-end h-full">
-                                    <div class="w-full max-w-[30px] bg-[#3B66D4] rounded-t-sm" style="height: 20%"></div>
+                                    <div class="w-full max-w-[30px] bg-[#3B66D4] rounded-t-sm" style="height: {{ $hBar }}%"></div>
                                 </div>
-                                <div class="flex flex-col items-center justify-end h-full">
-                                    <div class="w-full max-w-[30px] bg-[#3B66D4] rounded-t-sm" style="height: 40%"></div>
-                                </div>
-                                <div class="flex flex-col items-center justify-end h-full">
-                                    <div class="w-full max-w-[30px] bg-[#3B66D4] rounded-t-sm" style="height: 80%"></div>
-                                </div>
-                                <div class="flex flex-col items-center justify-end h-full">
-                                    <div class="w-full max-w-[30px] bg-[#3B66D4] rounded-t-sm" style="height: 22%"></div>
-                                </div>
-                                <div class="flex flex-col items-center justify-end h-full">
-                                    <div class="w-full max-w-[30px] bg-[#3B66D4] rounded-t-sm" style="height: 82%"></div>
-                                </div>
+                                @endforeach
                             </div>
                         </div>
 
@@ -213,19 +209,31 @@
                             <!-- Donut SVG -->
                             <div class="relative w-36 h-36 flex items-center justify-center">
                                 <svg viewBox="0 0 36 36" class="w-full h-full -rotate-90">
-                                    <!-- Plastik (42%) -->
-                                    <circle cx="18" cy="18" r="14" fill="transparent" stroke="#2F66D4" stroke-width="5.5" stroke-dasharray="42 58" stroke-dashoffset="0"></circle>
-                                    <!-- Kertas (25%) -->
-                                    <circle cx="18" cy="18" r="14" fill="transparent" stroke="#E58E8A" stroke-width="5.5" stroke-dasharray="25 75" stroke-dashoffset="-42"></circle>
-                                    <!-- Logam (13%) -->
-                                    <circle cx="18" cy="18" r="14" fill="transparent" stroke="#55B2A8" stroke-width="5.5" stroke-dasharray="13 87" stroke-dashoffset="-67"></circle>
-                                    <!-- Kaca (10%) -->
-                                    <circle cx="18" cy="18" r="14" fill="transparent" stroke="#DFC197" stroke-width="5.5" stroke-dasharray="10 90" stroke-dashoffset="-80"></circle>
-                                    <!-- Lainnya (10%) -->
-                                    <circle cx="18" cy="18" r="14" fill="transparent" stroke="#E07B39" stroke-width="5.5" stroke-dasharray="10 90" stroke-dashoffset="-90"></circle>
+                                    @php
+                                        $dColors = [
+                                            'Plastik' => '#2F66D4',
+                                            'Kertas' => '#E58E8A',
+                                            'Logam' => '#55B2A8',
+                                            'Kaca' => '#DFC197',
+                                            'Lainnya' => '#E07B39',
+                                        ];
+                                        $dOffset = 0;
+                                    @endphp
+                                    @foreach(['Plastik', 'Kertas', 'Logam', 'Kaca', 'Lainnya'] as $kat)
+                                    @php
+                                        $pct = $persenBeratKategori[$kat] ?? 0;
+                                    @endphp
+                                    @if($pct > 0)
+                                    <circle cx="18" cy="18" r="14" fill="transparent" stroke="{{ $dColors[$kat] }}" stroke-width="5.5" stroke-dasharray="{{ $pct }} {{ 100 - $pct }}" stroke-dashoffset="{{ -$dOffset }}"></circle>
+                                    @php $dOffset += $pct; @endphp
+                                    @endif
+                                    @endforeach
+                                    @if(($totalBerat ?? 0) == 0)
+                                    <circle cx="18" cy="18" r="14" fill="transparent" stroke="#E5E7EB" stroke-width="5.5" stroke-dasharray="100 0"></circle>
+                                    @endif
                                 </svg>
                                 <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                                    <span class="text-xs font-extrabold text-gray-900">543,5 Kg</span>
+                                    <span class="text-xs font-extrabold text-gray-900">{{ number_format($totalBerat ?? 0, 1, ',', '.') }} Kg</span>
                                     <span class="text-[9px] text-gray-500">Total Berat</span>
                                 </div>
                             </div>
@@ -310,45 +318,45 @@
                     <div class="lg:col-span-6">
                         <p class="text-xs font-bold text-gray-800 mb-1">Persiapan Penjualan ke BSI</p>
                         <div class="flex items-baseline gap-1.5 mb-2">
-                            <span class="text-2xl font-extrabold text-gray-900">85 Kg</span>
-                            <span class="text-sm font-bold text-gray-600">/ 100 Kg</span>
+                            <span class="text-2xl font-extrabold text-gray-900">{{ number_format($stokSaatIni ?? 0, 1, ',', '.') }} Kg</span>
+                            <span class="text-sm font-bold text-gray-600">/ {{ (int) ($batasMinimumKg ?? 100) }} Kg</span>
                         </div>
 
                         <!-- Progress Bar -->
                         <div class="w-full bg-gray-300/80 h-3 rounded-full overflow-hidden mb-2">
-                            <div class="bg-[#4E8B57] h-full rounded-full" style="width: 85%"></div>
+                            <div class="bg-[#4E8B57] h-full rounded-full" style="width: {{ $progresPersen ?? 0 }}%"></div>
                         </div>
 
-                        <p class="text-[10px] text-gray-600">Masih membutuhkan 15 Kg untuk mencapai batas minimum pengangkutan</p>
+                        <p class="text-[10px] text-gray-600">Masih membutuhkan {{ number_format(max(0, $kurangKg ?? 0), 1, ',', '.') }} Kg untuk mencapai batas minimum pengangkutan</p>
                     </div>
 
                     <!-- Kolom Kanan: Rincian Stok Saat Ini -->
                     <div class="lg:col-span-6">
                         <div class="flex items-center justify-between mb-2.5">
                             <span class="text-xs font-bold text-gray-800">Rincian stok saat ini</span>
-                            <span class="text-xs font-extrabold text-gray-900">Total : 85 Kg</span>
+                            <span class="text-xs font-extrabold text-gray-900">Total : {{ number_format($stokSaatIni ?? 0, 1, ',', '.') }} Kg</span>
                         </div>
 
                         <div class="grid grid-cols-5 gap-2 text-center">
                             <div class="bg-[#DCE7F7] border border-blue-200 rounded-lg py-2.5 px-1">
                                 <p class="text-[10px] font-bold text-blue-900">Plastik</p>
-                                <p class="text-xs font-extrabold text-gray-900 mt-1">32,5 Kg</p>
+                                <p class="text-xs font-extrabold text-gray-900 mt-1">-</p>
                             </div>
                             <div class="bg-[#F6DFDF] border border-red-200 rounded-lg py-2.5 px-1">
                                 <p class="text-[10px] font-bold text-red-900">Kertas</p>
-                                <p class="text-xs font-extrabold text-gray-900 mt-1">18 Kg</p>
+                                <p class="text-xs font-extrabold text-gray-900 mt-1">-</p>
                             </div>
                             <div class="bg-[#D9EFEA] border border-teal-200 rounded-lg py-2.5 px-1">
                                 <p class="text-[10px] font-bold text-teal-900">Logam</p>
-                                <p class="text-xs font-extrabold text-gray-900 mt-1">20 Kg</p>
+                                <p class="text-xs font-extrabold text-gray-900 mt-1">-</p>
                             </div>
                             <div class="bg-[#F5E9D6] border border-amber-200 rounded-lg py-2.5 px-1">
                                 <p class="text-[10px] font-bold text-amber-900">Kaca</p>
-                                <p class="text-xs font-extrabold text-gray-900 mt-1">10 Kg</p>
+                                <p class="text-xs font-extrabold text-gray-900 mt-1">-</p>
                             </div>
                             <div class="bg-[#E2E4F6] border border-indigo-200 rounded-lg py-2.5 px-1">
                                 <p class="text-[10px] font-bold text-indigo-900">Lainnya</p>
-                                <p class="text-xs font-extrabold text-gray-900 mt-1">4,5 Kg</p>
+                                <p class="text-xs font-extrabold text-gray-900 mt-1">-</p>
                             </div>
                         </div>
                     </div>
@@ -396,28 +404,11 @@
     </div>
 
     <script>
-        // Data Tabel Laporan Setoran sesuai Figma
-        const dataLaporanSetoran = [
-            { jenis: 'Botol Plastik (P06)', kategori: 'Plastik', transaksi: 24, berat: '65,4', harga: '2.000', nilai: '130.800', nasabah: '117.720', bsse: '13.080' },
-            { jenis: 'Pot Kembang (P14)', kategori: 'Plastik', transaksi: 24, berat: '65,4', harga: '2.000', nilai: '130.800', nasabah: '117.720', bsse: '13.080' },
-            { jenis: 'Majalah/Buku/Kardus (K03)', kategori: 'Kertas', transaksi: 24, berat: '65,4', harga: '2.000', nilai: '130.800', nasabah: '117.720', bsse: '13.080' },
-            { jenis: 'Besi (L01)', kategori: 'Logam', transaksi: 24, berat: '65,4', harga: '2.000', nilai: '130.800', nasabah: '117.720', bsse: '13.080' },
-            { jenis: 'Gelas/Botol/Kaca (G05)', kategori: 'Kaca', transaksi: 24, berat: '65,4', harga: '2.000', nilai: '130.800', nasabah: '117.720', bsse: '13.080' },
-            { jenis: 'Kaca (G01)', kategori: 'Kaca', transaksi: 24, berat: '65,4', harga: '2.000', nilai: '130.800', nasabah: '117.720', bsse: '13.080' },
-            { jenis: 'Botol Kecap (B11)', kategori: 'Lainnya', transaksi: 24, berat: '65,4', harga: '2.000', nilai: '130.800', nasabah: '117.720', bsse: '13.080' },
-            { jenis: 'Tas/Kasur/Bantal (S02)', kategori: 'Lainnya', transaksi: 24, berat: '65,4', harga: '2.000', nilai: '130.800', nasabah: '117.720', bsse: '13.080' },
-        ];
+        // Data Tabel Laporan Setoran
+        const dataLaporanSetoran = @json($laporanSetoranJson ?? []);
 
-        // Data Tabel Riwayat Penjualan ke BSI sesuai Figma
-        const dataLaporanPenjualan = [
-            { noTransaksi: 'T00001', tanggal: '28/07/2026', berat: '125,5', nilai: '400.000' },
-            { noTransaksi: 'T00002', tanggal: '05/08/2026', berat: '110', nilai: '340.000' },
-            { noTransaksi: 'T00003', tanggal: '17/08/2026', berat: '105', nilai: '320.000' },
-            { noTransaksi: 'T00004', tanggal: '03/09/2026', berat: '250', nilai: '930.000' },
-            { noTransaksi: 'T00005', tanggal: '21/09/2026', berat: '160', nilai: '670.000' },
-            { noTransaksi: 'T00006', tanggal: '05/10/2026', berat: '190', nilai: '740.000' },
-            { noTransaksi: 'T00007', tanggal: '19/10/2026', berat: '230', nilai: '900.500' },
-        ];
+        // Data Tabel Riwayat Penjualan ke BSI
+        const dataLaporanPenjualan = @json($laporanPenjualanJson ?? []);
 
         function badgeKategori(kat) {
             const styles = {
@@ -433,30 +424,40 @@
 
         function renderTabelLaporan() {
             // Render Setoran
-            document.getElementById('tbodyLaporanSetoran').innerHTML = dataLaporanSetoran.map((item, idx) => `
-                <tr class="${idx % 2 === 1 ? 'bg-gray-50' : 'bg-white'} hover:bg-gray-100/70">
-                    <td class="py-2 px-3 text-center font-medium">${idx + 1}</td>
-                    <td class="py-2 px-3 font-medium">${item.jenis}</td>
-                    <td class="py-2 px-3 text-center">${badgeKategori(item.kategori)}</td>
-                    <td class="py-2 px-3 text-center">${item.transaksi}</td>
-                    <td class="py-2 px-3 text-center">${item.berat}</td>
-                    <td class="py-2 px-3 text-right">${item.harga}</td>
-                    <td class="py-2 px-3 text-right font-medium">${item.nilai}</td>
-                    <td class="py-2 px-3 text-right">${item.nasabah}</td>
-                    <td class="py-2 px-3 text-right">${item.bsse}</td>
-                </tr>
-            `).join('');
+            const tbodySetoran = document.getElementById('tbodyLaporanSetoran');
+            if (dataLaporanSetoran.length === 0) {
+                tbodySetoran.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-gray-500 italic">Belum ada data setoran</td></tr>`;
+            } else {
+                tbodySetoran.innerHTML = dataLaporanSetoran.map((item, idx) => `
+                    <tr class="${idx % 2 === 1 ? 'bg-gray-50' : 'bg-white'} hover:bg-gray-100/70">
+                        <td class="py-2 px-3 text-center font-medium">${idx + 1}</td>
+                        <td class="py-2 px-3 font-medium">${item.jenis}</td>
+                        <td class="py-2 px-3 text-center">${badgeKategori(item.kategori)}</td>
+                        <td class="py-2 px-3 text-center">${item.transaksi}</td>
+                        <td class="py-2 px-3 text-center">${item.berat}</td>
+                        <td class="py-2 px-3 text-right">${item.harga}</td>
+                        <td class="py-2 px-3 text-right font-medium">${item.nilai}</td>
+                        <td class="py-2 px-3 text-right">${item.nasabah}</td>
+                        <td class="py-2 px-3 text-right">${item.bsse}</td>
+                    </tr>
+                `).join('');
+            }
 
             // Render Penjualan
-            document.getElementById('tbodyLaporanPenjualan').innerHTML = dataLaporanPenjualan.map((item, idx) => `
-                <tr class="${idx % 2 === 1 ? 'bg-gray-50' : 'bg-white'} hover:bg-gray-100/70">
-                    <td class="py-2.5 px-4 font-medium">${idx + 1}</td>
-                    <td class="py-2.5 px-4 font-semibold">${item.noTransaksi}</td>
-                    <td class="py-2.5 px-4">${item.tanggal}</td>
-                    <td class="py-2.5 px-4">${item.berat}</td>
-                    <td class="py-2.5 px-4 font-semibold">${item.nilai}</td>
-                </tr>
-            `).join('');
+            const tbodyPenjualan = document.getElementById('tbodyLaporanPenjualan');
+            if (dataLaporanPenjualan.length === 0) {
+                tbodyPenjualan.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-gray-500 italic">Belum ada riwayat penjualan ke BSI</td></tr>`;
+            } else {
+                tbodyPenjualan.innerHTML = dataLaporanPenjualan.map((item, idx) => `
+                    <tr class="${idx % 2 === 1 ? 'bg-gray-50' : 'bg-white'} hover:bg-gray-100/70">
+                        <td class="py-2.5 px-4 font-medium">${idx + 1}</td>
+                        <td class="py-2.5 px-4 font-semibold">${item.noTransaksi}</td>
+                        <td class="py-2.5 px-4">${item.tanggal}</td>
+                        <td class="py-2.5 px-4">${item.berat}</td>
+                        <td class="py-2.5 px-4 font-semibold">${item.nilai}</td>
+                    </tr>
+                `).join('');
+            }
         }
 
         // Switcher Tab Setoran / Penjualan
