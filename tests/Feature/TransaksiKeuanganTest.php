@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Bendahara\TransaksiKeuanganController;
 use App\Models\Petugas;
 use App\Models\TransaksiKeuangan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -94,9 +95,11 @@ class TransaksiKeuanganTest extends TestCase
             'keterangan' => 'Penjualan sampah daur ulang',
         ]);
 
-        // Cek saldo di halaman transaksi
+        // Cek saldo di halaman transaksi & dashboard
         $resTransaksi = $this->get(route('bendahara.transaksi'));
-        $resTransaksi->assertSee('Rp 500.000');
+        $resTransaksi->assertViewHas('saldoKas', 500000);
+        $this->assertEquals(500000, app(TransaksiKeuanganController::class)->hitungSaldoKas());
+        $this->get(route('bendahara.dashboard'))->assertSee('500.000');
 
         // Tambah Pengeluaran Rp 200.000
         $this->post(route('bendahara.transaksi.store'), [
@@ -108,7 +111,9 @@ class TransaksiKeuanganTest extends TestCase
 
         // Saldo sekarang: 500.000 - 200.000 = 300.000
         $resTransaksi = $this->get(route('bendahara.transaksi'));
-        $resTransaksi->assertSee('Rp 300.000');
+        $resTransaksi->assertViewHas('saldoKas', 300000);
+        $this->assertEquals(300000, app(TransaksiKeuanganController::class)->hitungSaldoKas());
+        $this->get(route('bendahara.dashboard'))->assertSee('300.000');
     }
 
     public function test_edit_transaksi_memperbarui_saldo_kas(): void
@@ -123,7 +128,8 @@ class TransaksiKeuanganTest extends TestCase
             'keterangan' => 'Sponsorship kegiatan',
         ]);
 
-        $this->get(route('bendahara.transaksi'))->assertSee('Rp 300.000');
+        $this->assertEquals(300000, app(TransaksiKeuanganController::class)->hitungSaldoKas());
+        $this->get(route('bendahara.dashboard'))->assertSee('300.000');
 
         // Ubah nominal menjadi 450.000
         $response = $this->put(route('bendahara.transaksi.update', $t), [
@@ -141,7 +147,8 @@ class TransaksiKeuanganTest extends TestCase
         ]);
 
         // Saldo sekarang harus 450.000
-        $this->get(route('bendahara.transaksi'))->assertSee('Rp 450.000');
+        $this->assertEquals(450000, app(TransaksiKeuanganController::class)->hitungSaldoKas());
+        $this->get(route('bendahara.dashboard'))->assertSee('450.000');
     }
 
     public function test_hapus_transaksi_soft_delete_dan_mencatat_petugas_serta_memperbarui_saldo(): void
@@ -165,7 +172,8 @@ class TransaksiKeuanganTest extends TestCase
         ]);
 
         // Saldo awal: 1.000.000 - 400.000 = 600.000
-        $this->get(route('bendahara.transaksi'))->assertSee('Rp 600.000');
+        $this->assertEquals(600000, app(TransaksiKeuanganController::class)->hitungSaldoKas());
+        $this->get(route('bendahara.dashboard'))->assertSee('600.000');
 
         // Hapus pengeluaran (t2)
         $response = $this->delete(route('bendahara.transaksi.destroy', $t2));
@@ -177,7 +185,8 @@ class TransaksiKeuanganTest extends TestCase
         $this->assertEquals($this->bendahara->id, $t2Fresh->dihapus_oleh);
 
         // Saldo otomatis kembali menjadi 1.000.000
-        $this->get(route('bendahara.transaksi'))->assertSee('Rp 1.000.000');
+        $this->assertEquals(1000000, app(TransaksiKeuanganController::class)->hitungSaldoKas());
+        $this->get(route('bendahara.dashboard'))->assertSee('1.000.000');
     }
 
     public function test_upload_lampiran_pada_disk_privat_dan_hanya_bisa_diunduh_bendahara(): void

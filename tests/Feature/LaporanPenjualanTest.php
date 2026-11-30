@@ -352,7 +352,7 @@ class LaporanPenjualanTest extends TestCase
         $response = $this->actingAs($this->petugasPengelola, 'petugas')
             ->post(route('pengelola.penjualan.store'), [
                 'tanggal_pengangkutan' => '2026-10-26',
-                'total_berat' => 75.50,
+                'total_berat' => 105.50,
                 'total_nilai' => 300000,
             ]);
 
@@ -362,7 +362,7 @@ class LaporanPenjualanTest extends TestCase
         $penjualan = Penjualan::first();
         $this->assertNotNull($penjualan);
         $this->assertSame('T'.str_pad((string) $penjualan->id, 5, '0', STR_PAD_LEFT), $penjualan->nomor);
-        $this->assertEquals(75.50, $penjualan->total_berat);
+        $this->assertEquals(105.50, $penjualan->total_berat);
         $this->assertSame(300000, $penjualan->total_nilai);
 
         // Insert kedua
@@ -386,7 +386,7 @@ class LaporanPenjualanTest extends TestCase
         $this->actingAs($this->petugasPengelola, 'petugas')
             ->post(route('pengelola.penjualan.store'), [
                 'tanggal_pengangkutan' => '2026-11-08',
-                'total_berat' => 80.0,
+                'total_berat' => 110.0,
                 'total_nilai' => 250000,
             ]);
 
@@ -417,6 +417,18 @@ class LaporanPenjualanTest extends TestCase
         $response->assertSessionHasErrors(['tanggal_pengangkutan', 'total_berat', 'total_nilai']);
     }
 
+    public function test_penjualan_kurang_dari_100_kg_ditolak(): void
+    {
+        $response = $this->actingAs($this->petugasPengelola, 'petugas')
+            ->post(route('pengelola.penjualan.store'), [
+                'tanggal_pengangkutan' => '2026-11-08',
+                'total_berat' => 99.9,
+                'total_nilai' => 250000,
+            ]);
+
+        $response->assertSessionHasErrors('total_berat');
+    }
+
     /**
      * Detail Penjualan: Petugas boleh mengubah tanggal, berat, atau total nilai.
      */
@@ -424,7 +436,7 @@ class LaporanPenjualanTest extends TestCase
     {
         $penjualan = Penjualan::create([
             'tanggal_pengangkutan' => '2026-10-20',
-            'total_berat' => 50.0,
+            'total_berat' => 100.0,
             'total_nilai' => 150000,
         ]);
 
@@ -433,7 +445,7 @@ class LaporanPenjualanTest extends TestCase
         $response = $this->actingAs($this->petugasPengelola, 'petugas')
             ->put(route('pengelola.penjualan.update', $penjualan), [
                 'tanggal_pengangkutan' => '2026-10-25',
-                'total_berat' => 65.50,
+                'total_berat' => 165.50,
                 'total_nilai' => 200000,
             ]);
 
@@ -442,7 +454,7 @@ class LaporanPenjualanTest extends TestCase
 
         $fresh = $penjualan->fresh();
         $this->assertSame('2026-10-25', $fresh->tanggal_pengangkutan->toDateString());
-        $this->assertEquals(65.50, $fresh->total_berat);
+        $this->assertEquals(165.50, $fresh->total_berat);
         $this->assertSame(200000, $fresh->total_nilai);
         $this->assertSame($originalNomor, $fresh->nomor);
     }

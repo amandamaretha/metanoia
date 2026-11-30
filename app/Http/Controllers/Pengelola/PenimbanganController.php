@@ -42,11 +42,26 @@ class PenimbanganController extends Controller
                 ->orderByDesc('id');
         }])->get();
 
+        $jenisSampahData = $jenisSampahList->map(function ($item) {
+            return [
+                'id' => $item->id,
+                'kode' => $item->kode,
+                'nama' => $item->nama,
+                'deskripsi' => $item->deskripsi ?? '',
+                'gambar' => $item->gambar,
+                'harga' => [
+                    'sudah_dipilah' => (int) ($item->hargaSampah->firstWhere('kondisi', 'sudah_dipilah')?->harga_per_kg ?? 0),
+                    'belum_dipilah' => (int) ($item->hargaSampah->firstWhere('kondisi', 'belum_dipilah')?->harga_per_kg ?? 0),
+                    'campuran' => (int) ($item->hargaSampah->firstWhere('kondisi', 'campuran')?->harga_per_kg ?? 0),
+                ],
+            ];
+        });
+
         // Token idempotensi sekali pakai untuk form penimbangan
         $idempotencyToken = (string) Str::uuid();
         Cache::put("idempotency:setoran:{$idempotencyToken}", true, now()->addHours(2));
 
-        return view('dashboard.penimbangan', compact('nasabahList', 'jenisSampahList', 'idempotencyToken'));
+        return view('dashboard.penimbangan', compact('nasabahList', 'jenisSampahList', 'jenisSampahData', 'idempotencyToken'));
     }
 
     /**

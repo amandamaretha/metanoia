@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Bendahara;
 
 use App\Http\Controllers\Controller;
+use App\Models\Penarikan;
 use App\Models\TransaksiKeuangan;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,6 +26,71 @@ class TransaksiKeuanganController extends Controller
         $totalPengeluaran = (int) TransaksiKeuangan::where('jenis', 'pengeluaran')->sum('nominal');
 
         return $totalPemasukan - $totalPengeluaran;
+    }
+
+    /**
+     * Dashboard Bendahara (Statistik Kas, Transaksi Terbaru, Ringkasan, Donut Chart).
+     */
+    public function dashboard(): View
+    {
+        $saldoKas = $this->hitungSaldoKas();
+        $totalPemasukan = (int) TransaksiKeuangan::where('jenis', 'pemasukan')->sum('nominal');
+        $totalPengeluaran = (int) TransaksiKeuangan::where('jenis', 'pengeluaran')->sum('nominal');
+        $jumlahTransaksi = TransaksiKeuangan::count();
+
+        $transaksiTerbaru = TransaksiKeuangan::latest('tanggal')->latest('id')->take(8)->get();
+
+        // Saldo kas awal belum diputuskan di dokumen Hafidh/DFD; dihitung dari transaksi yang ada saja
+        $saldoAwal = 0;
+        $saldoAkhir = $saldoAwal + $totalPemasukan - $totalPengeluaran;
+
+        // Donut Chart: Pengelompokan pengeluaran per keterangan
+        $pengeluaranGroup = TransaksiKeuangan::where('jenis', 'pengeluaran')
+            ->select('keterangan', DB::raw('SUM(nominal) as total'))
+            ->groupBy('keterangan')
+            ->orderByDesc('total')
+            ->get();
+
+        $donutPalette = ['#4E89E8', '#E59838', '#A5A5A5', '#00995D', '#C83E3B', '#8E2828', '#6DC355', '#2B7DE9'];
+        $donutLabels = [];
+        $donutValues = [];
+        $donutColors = [];
+        $donutLegend = [];
+
+        if ($pengeluaranGroup->isEmpty()) {
+            $donutLabels = ['Belum ada pengeluaran'];
+            $donutValues = [0];
+            $donutColors = ['#A5A5A5'];
+            $donutLegend[] = [
+                'nama' => 'Belum ada pengeluaran',
+                'color' => '#A5A5A5',
+            ];
+        } else {
+            foreach ($pengeluaranGroup as $idx => $item) {
+                $color = $donutPalette[$idx % count($donutPalette)];
+                $donutLabels[] = $item->keterangan;
+                $donutValues[] = (int) $item->total;
+                $donutColors[] = $color;
+                $donutLegend[] = [
+                    'nama' => $item->keterangan,
+                    'color' => $color,
+                ];
+            }
+        }
+
+        return view('bendahara.dashboard-bendahara', compact(
+            'saldoKas',
+            'totalPemasukan',
+            'totalPengeluaran',
+            'jumlahTransaksi',
+            'transaksiTerbaru',
+            'saldoAwal',
+            'saldoAkhir',
+            'donutLabels',
+            'donutValues',
+            'donutColors',
+            'donutLegend'
+        ));
     }
 
     /**
@@ -115,7 +182,13 @@ class TransaksiKeuanganController extends Controller
 
         $riwayatTransaksi = $query->paginate(15)->withQueryString();
 
-        return view('bendahara.riwayat-bendahara', compact('saldoKas', 'riwayatTransaksi', 'search'));
+        $penarikanMenunggu = Penarikan::with('nasabah')
+            ->where('status', 'disetujui')
+            ->whereNull('tanggal_diserahkan')
+            ->orderByDesc('tanggal_keputusan')
+            ->get();
+
+        return view('bendahara.riwayat-bendahara', compact('saldoKas', 'riwayatTransaksi', 'search', 'penarikanMenunggu'));
     }
 
     /**
@@ -133,7 +206,7 @@ class TransaksiKeuanganController extends Controller
     /**
      * Simpan Perubahan Transaksi Keuangan.
      */
-    public function update(Request $request, TransaksiKeuangan $transaksi): RedirectResponse
+    public function update(Request $request, TransaksiKeuangan $transaksi): JsonResponse|RedirectResponse
     {
         if (str_starts_with((string) $transaksi->keterangan, 'Penarikan saldo nasabah')) {
             abort(403, 'Transaksi hasil penyerahan penarikan saldo bersifat read-only.');
@@ -195,6 +268,13 @@ class TransaksiKeuanganController extends Controller
             $locked->save();
         });
 
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Transaksi berhasil disimpan',
+            ]);
+        }
+
         return redirect()->route('bendahara.riwayat')
             ->with('success', 'Transaksi berhasil disimpan');
     }
@@ -202,7 +282,7 @@ class TransaksiKeuanganController extends Controller
     /**
      * Hapus Transaksi Keuangan (Soft Delete + Catat Petugas Penghapus).
      */
-    public function destroy(TransaksiKeuangan $transaksi): RedirectResponse
+    public function destroy(Request $request, TransaksiKeuangan $transaksi): JsonResponse|RedirectResponse
     {
         if (str_starts_with((string) $transaksi->keterangan, 'Penarikan saldo nasabah')) {
             abort(403, 'Transaksi hasil penyerahan penarikan saldo bersifat read-only.');
@@ -220,6 +300,13 @@ class TransaksiKeuanganController extends Controller
             $locked->save();
             $locked->delete();
         });
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Transaksi berhasil dihapus',
+            ]);
+        }
 
         return redirect()->route('bendahara.riwayat')
             ->with('success', 'Transaksi berhasil dihapus');

@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\JenisSampah;
 use App\Models\MutasiSaldo;
 use App\Models\Nasabah;
 use App\Models\Penarikan;
+use App\Models\Penjualan;
 use App\Models\Petugas;
+use App\Models\Setoran;
 use App\Models\TransaksiKeuangan;
 use App\Services\PenarikanService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -161,6 +164,8 @@ class PengajuanPenarikanTest extends TestCase
      */
     public function test_ketua_berhasil_menyetujui_pengajuan(): void
     {
+        config()->set('metanoia.penarikan.potong_saldo_saat', 'penyerahan');
+
         $penarikan = Penarikan::create([
             'nasabah_id' => $this->nasabahAktif->id,
             'nominal' => 40000,
@@ -376,6 +381,8 @@ class PengajuanPenarikanTest extends TestCase
      */
     public function test_bendahara_serahkan_penarikan_saldo_mutasi_dan_kas_benar(): void
     {
+        config()->set('metanoia.penarikan.potong_saldo_saat', 'penyerahan');
+
         $penarikan = Penarikan::create([
             'nasabah_id' => $this->nasabahAktif->id,
             'nominal' => 40000,
@@ -498,6 +505,8 @@ class PengajuanPenarikanTest extends TestCase
      */
     public function test_transaksi_keuangan_hasil_penarikan_tidak_bisa_diedit_atau_dihapus(): void
     {
+        config()->set('metanoia.penarikan.potong_saldo_saat', 'penyerahan');
+
         $penarikan = Penarikan::create([
             'nasabah_id' => $this->nasabahAktif->id,
             'nominal' => 40000,
@@ -621,5 +630,472 @@ class PengajuanPenarikanTest extends TestCase
             $response->assertStatus(200);
             $response->assertViewHas('jumlahPengajuanMenunggu', 3);
         }
+    }
+
+    /**
+     * 14. Ketua menyetujui pengajuan via JSON response (Accept: application/json) mengembalikan success true dan tidak mengubah saldo.
+     */
+    public function test_ketua_setujui_via_json_mengembalikan_json_sukses_dan_tidak_mengubah_saldo(): void
+    {
+        config()->set('metanoia.penarikan.potong_saldo_saat', 'penyerahan');
+
+        $penarikan = Penarikan::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'nominal' => 40000,
+            'status' => 'menunggu',
+            'tanggal_pengajuan' => now(),
+        ]);
+
+        $response = $this->actingAs($this->petugasKetua, 'petugas')
+            ->postJson(route('ketua.pengajuan-penarikan.setujui', $penarikan), [
+                'catatan' => 'Disetujui melalui modal detail',
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'Pengajuan Berhasil Disetujui!',
+            ]);
+
+        $penarikanFresh = $penarikan->fresh();
+        $this->assertSame('disetujui', $penarikanFresh->status);
+        $this->assertSame('Disetujui melalui modal detail', $penarikanFresh->catatan);
+        $this->assertSame($this->petugasKetua->id, $penarikanFresh->diputuskan_oleh);
+
+        // Saldo nasabah TIDAK berkurang saat disetujui
+        $this->assertSame(100000, $this->nasabahAktif->fresh()->saldo);
+    }
+
+    /**
+     * 15. Ketua menolak pengajuan via JSON response menyimpan catatan.
+     */
+    public function test_ketua_tolak_via_json_berhasil_menyimpan_catatan(): void
+    {
+        $penarikan = Penarikan::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'nominal' => 35000,
+            'status' => 'menunggu',
+            'tanggal_pengajuan' => now(),
+        ]);
+
+        $response = $this->actingAs($this->petugasKetua, 'petugas')
+            ->postJson(route('ketua.pengajuan-penarikan.tolak', $penarikan), [
+                'catatan' => 'Uang tunai di kas sedang tidak mencukupi hari ini.',
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'Mohon Maaf Pengajuan ditolak!',
+            ]);
+
+        $penarikanFresh = $penarikan->fresh();
+        $this->assertSame('ditolak', $penarikanFresh->status);
+        $this->assertSame('Uang tunai di kas sedang tidak mencukupi hari ini.', $penarikanFresh->catatan);
+        $this->assertSame($this->petugasKetua->id, $penarikanFresh->diputuskan_oleh);
+        $this->assertSame(100000, $this->nasabahAktif->fresh()->saldo);
+    }
+
+    /**
+     * 16. Ketua menolak pengajuan tanpa catatan wajib gagal validasi 422 (JSON) atau error validasi session.
+     */
+    public function test_ketua_tolak_tanpa_catatan_gagal_validasi(): void
+    {
+        $penarikan = Penarikan::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'nominal' => 20000,
+            'status' => 'menunggu',
+            'tanggal_pengajuan' => now(),
+        ]);
+
+        // Cek JSON (digunakan di fetch frontend)
+        $responseJson = $this->actingAs($this->petugasKetua, 'petugas')
+            ->postJson(route('ketua.pengajuan-penarikan.tolak', $penarikan), [
+                'catatan' => '',
+            ]);
+
+        $responseJson->assertStatus(422)
+            ->assertJsonValidationErrors(['catatan']);
+
+        // Pastikan status penarikan belum berubah
+        $this->assertSame('menunggu', $penarikan->fresh()->status);
+    }
+
+    /**
+     * 17. Ketua dapat mengakses dashboard dengan data nyata (T3).
+     */
+    public function test_ketua_dapat_mengakses_dashboard_dengan_data_nyata(): void
+    {
+        $jenis = JenisSampah::create([
+            'kode' => 'P01',
+            'nama' => 'Botol Plastik',
+            'kategori' => 'Plastik',
+        ]);
+
+        Setoran::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'petugas_id' => $this->petugasPengelola->id,
+            'jenis_sampah_id' => $jenis->id,
+            'kondisi' => 'sudah_dipilah',
+            'berat' => 12.5,
+            'harga_per_kg' => 3000,
+            'total_nilai' => 37500,
+            'tanggal' => now(),
+        ]);
+
+        $response = $this->actingAs($this->petugasKetua, 'petugas')
+            ->get(route('ketua.dashboard'));
+
+        $response->assertStatus(200);
+        $response->assertViewHasAll([
+            'totalNasabah',
+            'totalSetoranPekanIni',
+            'totalBeratSampah',
+            'totalNilaiSetoran',
+            'kategoriData',
+            'ringkasanBulanan',
+            'aktivitasRingkas',
+            'semuaAktivitas',
+            'nasabahJson',
+            'setoranJson',
+        ]);
+        $response->assertSee('Botol Plastik');
+    }
+
+    /**
+     * 18. Pengelola dan Bendahara dilarang mengakses dashboard Ketua (403).
+     */
+    public function test_pengelola_dan_bendahara_dilarang_mengakses_dashboard_ketua(): void
+    {
+        $this->actingAs($this->petugasPengelola, 'petugas')
+            ->get(route('ketua.dashboard'))
+            ->assertStatus(403);
+
+        $this->actingAs($this->petugasBendahara, 'petugas')
+            ->get(route('ketua.dashboard'))
+            ->assertStatus(403);
+    }
+
+    /**
+     * 19. Ketua dapat mengakses laporan dengan data nyata dan kolom pembagian bernilai '-' (T3).
+     */
+    public function test_ketua_dapat_mengakses_laporan_dengan_data_nyata_dan_kolom_pembagian_strip(): void
+    {
+        $jenis = JenisSampah::create([
+            'kode' => 'K01',
+            'nama' => 'Kardus Tebal',
+            'kategori' => 'Kertas',
+        ]);
+
+        Setoran::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'petugas_id' => $this->petugasPengelola->id,
+            'jenis_sampah_id' => $jenis->id,
+            'kondisi' => 'sudah_dipilah',
+            'berat' => 20.0,
+            'harga_per_kg' => 2500,
+            'total_nilai' => 50000,
+            'tanggal' => now(),
+        ]);
+
+        Penjualan::create([
+            'nomor' => 'PENJ-001',
+            'tanggal_pengangkutan' => now()->toDateString(),
+            'total_berat' => 15.0,
+            'total_nilai' => 45000,
+        ]);
+
+        $response = $this->actingAs($this->petugasKetua, 'petugas')
+            ->get(route('ketua.laporan'));
+
+        $response->assertStatus(200);
+        $response->assertViewHasAll([
+            'jumlahTransaksi',
+            'totalBerat',
+            'nilaiSetoran',
+            'laporanSetoranJson',
+            'laporanPenjualanJson',
+            'batasMinimumKg',
+            'stokSaatIni',
+            'progresPersen',
+            'kurangKg',
+            'rincianStok',
+        ]);
+
+        $laporanSetoran = $response->viewData('laporanSetoranJson');
+        $this->assertNotEmpty($laporanSetoran);
+        foreach ($laporanSetoran as $item) {
+            $this->assertSame('-', $item['nasabah']);
+            $this->assertSame('-', $item['bsse']);
+        }
+    }
+
+    /**
+     * 20. Pengelola dilarang mengakses laporan Ketua (403).
+     */
+    public function test_pengelola_dilarang_mengakses_laporan_ketua(): void
+    {
+        $this->actingAs($this->petugasPengelola, 'petugas')
+            ->get(route('ketua.laporan'))
+            ->assertStatus(403);
+    }
+
+    /**
+     * 21. T13: Mode 'penyerahan' (default): persetujuan tidak memotong saldo; saldo dipotong saat penyerahan.
+     */
+    public function test_mode_penyerahan_default_potong_saldo_saat_uang_diserahkan(): void
+    {
+        config()->set('metanoia.penarikan.potong_saldo_saat', 'penyerahan');
+
+        $penarikan = Penarikan::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'nominal' => 40000,
+            'status' => 'menunggu',
+            'tanggal_pengajuan' => now(),
+        ]);
+
+        // Ketua menyetujui
+        $responseSetujui = $this->actingAs($this->petugasKetua, 'petugas')
+            ->post(route('ketua.pengajuan-penarikan.setujui', $penarikan), [
+                'catatan' => 'Disetujui Ketua mode penyerahan',
+            ]);
+        $responseSetujui->assertSessionHas('success');
+
+        $penarikanFresh = $penarikan->fresh();
+        $this->assertSame('disetujui', $penarikanFresh->status);
+        $this->assertNull($penarikanFresh->tanggal_diserahkan);
+        $this->assertNull($penarikanFresh->diserahkan_oleh);
+        $this->assertSame(100000, $this->nasabahAktif->fresh()->saldo);
+        $this->assertDatabaseMissing('mutasi_saldo', [
+            'referensi_tipe' => Penarikan::class,
+            'referensi_id' => $penarikan->id,
+        ]);
+
+        // Bendahara menyerahkan
+        $responseSerahkan = $this->actingAs($this->petugasBendahara, 'petugas')
+            ->post(route('bendahara.penarikan.serahkan', $penarikan));
+        $responseSerahkan->assertSessionHas('success');
+
+        $penarikanSelesai = $penarikan->fresh();
+        $this->assertNotNull($penarikanSelesai->tanggal_diserahkan);
+        $this->assertSame($this->petugasBendahara->id, $penarikanSelesai->diserahkan_oleh);
+        $this->assertSame(60000, $this->nasabahAktif->fresh()->saldo);
+        $this->assertDatabaseHas('mutasi_saldo', [
+            'nasabah_id' => $this->nasabahAktif->id,
+            'jenis' => 'penarikan',
+            'jumlah' => 40000,
+            'saldo_sesudah' => 60000,
+            'referensi_tipe' => Penarikan::class,
+            'referensi_id' => $penarikan->id,
+        ]);
+        $this->assertDatabaseHas('transaksi_keuangan', [
+            'petugas_id' => $this->petugasBendahara->id,
+            'jenis' => 'pengeluaran',
+            'nominal' => 40000,
+        ]);
+    }
+
+    /**
+     * 22. T13: Mode 'persetujuan': persetujuan ketua langsung memotong saldo, mencatat mutasi, kas, dan mengisi tanggal_diserahkan.
+     */
+    public function test_mode_persetujuan_potong_saldo_langsung_saat_disetujui_ketua(): void
+    {
+        config()->set('metanoia.penarikan.potong_saldo_saat', 'persetujuan');
+
+        $penarikan = Penarikan::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'nominal' => 40000,
+            'status' => 'menunggu',
+            'tanggal_pengajuan' => now(),
+        ]);
+
+        // Ketua menyetujui
+        $response = $this->actingAs($this->petugasKetua, 'petugas')
+            ->post(route('ketua.pengajuan-penarikan.setujui', $penarikan), [
+                'catatan' => 'Disetujui Ketua mode persetujuan',
+            ]);
+        $response->assertSessionHas('success');
+
+        $penarikanFresh = $penarikan->fresh();
+        $this->assertSame('disetujui', $penarikanFresh->status);
+        $this->assertNotNull($penarikanFresh->tanggal_diserahkan);
+        $this->assertSame($this->petugasKetua->id, $penarikanFresh->diserahkan_oleh);
+
+        // Saldo langsung berkurang
+        $this->assertSame(60000, $this->nasabahAktif->fresh()->saldo);
+
+        // Mutasi saldo penarikan langsung tercatat
+        $this->assertDatabaseHas('mutasi_saldo', [
+            'nasabah_id' => $this->nasabahAktif->id,
+            'jenis' => 'penarikan',
+            'jumlah' => 40000,
+            'saldo_sesudah' => 60000,
+            'referensi_tipe' => Penarikan::class,
+            'referensi_id' => $penarikan->id,
+        ]);
+
+        // Transaksi keuangan pengeluaran langsung tercatat
+        $this->assertDatabaseHas('transaksi_keuangan', [
+            'petugas_id' => $this->petugasKetua->id,
+            'jenis' => 'pengeluaran',
+            'nominal' => 40000,
+        ]);
+
+        // Penyerahan ulang oleh Bendahara harus ditolak karena sudah diserahkan saat persetujuan
+        $responseBendahara = $this->actingAs($this->petugasBendahara, 'petugas')
+            ->post(route('bendahara.penarikan.serahkan', $penarikan));
+        $responseBendahara->assertSessionHas('error');
+        $this->assertSame(60000, $this->nasabahAktif->fresh()->saldo);
+    }
+
+    /**
+     * 23. T13: Mode 'persetujuan': pengajuan penarikan berikutnya TIDAK terblokir oleh pengajuan yang sudah selesai.
+     */
+    public function test_mode_persetujuan_ajukan_berikutnya_tidak_terblokir_oleh_pengajuan_yang_sudah_selesai(): void
+    {
+        config()->set('metanoia.penarikan.potong_saldo_saat', 'persetujuan');
+
+        // Pengajuan pertama 30.000
+        $penarikanPertama = Penarikan::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'nominal' => 30000,
+            'status' => 'menunggu',
+            'tanggal_pengajuan' => now()->subDay(),
+        ]);
+
+        // Ketua menyetujui pengajuan pertama (selesai dan langsung potong saldo: 100.000 - 30.000 = 70.000)
+        $this->actingAs($this->petugasKetua, 'petugas')
+            ->post(route('ketua.pengajuan-penarikan.setujui', $penarikanPertama));
+
+        $this->assertSame(70000, $this->nasabahAktif->fresh()->saldo);
+        $this->assertNotNull($penarikanPertama->fresh()->tanggal_diserahkan);
+
+        // Nasabah mengajukan penarikan kedua sebesar 25.000
+        $response = $this->actingAs($this->nasabahAktif, 'nasabah')
+            ->post(route('nasabah.pengajuan-penarikan'), [
+                'nominal' => 25000,
+            ]);
+
+        $response->assertSessionHas('success');
+
+        $this->assertDatabaseHas('penarikan', [
+            'nasabah_id' => $this->nasabahAktif->id,
+            'nominal' => 25000,
+            'status' => 'menunggu',
+        ]);
+    }
+
+    /**
+     * 24. T13: Mode 'persetujuan': jika saldo berkurang saat persetujuan, ditolak dan saldo tidak dipotong.
+     */
+    public function test_mode_persetujuan_saldo_kurang_saat_persetujuan_tidak_memotong_saldo(): void
+    {
+        config()->set('metanoia.penarikan.potong_saldo_saat', 'persetujuan');
+
+        $penarikan = Penarikan::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'nominal' => 80000,
+            'status' => 'menunggu',
+            'tanggal_pengajuan' => now(),
+        ]);
+
+        // Simulasi saldo nasabah berkurang drastis sebelum persetujuan
+        $this->nasabahAktif->forceFill(['saldo' => 30000])->save();
+
+        // Ketua menyetujui -> harus gagal
+        $response = $this->actingAs($this->petugasKetua, 'petugas')
+            ->post(route('ketua.pengajuan-penarikan.setujui', $penarikan));
+
+        $response->assertSessionHas('error');
+
+        $penarikanFresh = $penarikan->fresh();
+        $this->assertSame('menunggu', $penarikanFresh->status);
+        $this->assertNull($penarikanFresh->tanggal_diserahkan);
+        $this->assertSame(30000, $this->nasabahAktif->fresh()->saldo);
+    }
+
+    /**
+     * 25. T13-A: Mode 'persetujuan': tolak pengajuan tidak mengubah saldo, status menjadi 'ditolak'.
+     */
+    public function test_mode_persetujuan_tolak_tidak_mengubah_saldo(): void
+    {
+        config()->set('metanoia.penarikan.potong_saldo_saat', 'persetujuan');
+
+        $penarikan = Penarikan::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'nominal' => 40000,
+            'status' => 'menunggu',
+            'tanggal_pengajuan' => now(),
+        ]);
+
+        $response = $this->actingAs($this->petugasKetua, 'petugas')
+            ->post(route('ketua.pengajuan-penarikan.tolak', $penarikan), [
+                'catatan' => 'Ditolak Ketua pada mode persetujuan',
+            ]);
+
+        $response->assertSessionHas('warning', 'Mohon Maaf Pengajuan ditolak!');
+
+        $penarikanFresh = $penarikan->fresh();
+        $this->assertSame('ditolak', $penarikanFresh->status);
+        $this->assertNull($penarikanFresh->tanggal_diserahkan);
+        $this->assertSame(100000, $this->nasabahAktif->fresh()->saldo);
+
+        $this->assertDatabaseMissing('mutasi_saldo', [
+            'referensi_tipe' => Penarikan::class,
+            'referensi_id' => $penarikan->id,
+        ]);
+        $this->assertDatabaseMissing('transaksi_keuangan', [
+            'petugas_id' => $this->petugasKetua->id,
+            'keterangan' => 'Penarikan saldo nasabah ' . $this->nasabahAktif->nama . ' (ID Penarikan: ' . $penarikan->id . ')',
+        ]);
+    }
+
+    /**
+     * 26. T13-A: Mode 'persetujuan': serahkan() menolak dengan pesan 'Saldo sudah dipotong saat persetujuan'.
+     */
+    public function test_mode_persetujuan_serahkan_menolak_dengan_pesan_tepat(): void
+    {
+        config()->set('metanoia.penarikan.potong_saldo_saat', 'persetujuan');
+
+        $penarikan = Penarikan::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'nominal' => 40000,
+            'status' => 'disetujui',
+            'diputuskan_oleh' => $this->petugasKetua->id,
+            'tanggal_pengajuan' => now(),
+            'tanggal_keputusan' => now(),
+            'tanggal_diserahkan' => now(),
+            'diserahkan_oleh' => $this->petugasKetua->id,
+        ]);
+
+        // Uji pemanggilan langsung pada service
+        $service = app(PenarikanService::class);
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Saldo sudah dipotong saat persetujuan');
+        $service->serahkan($penarikan, $this->petugasBendahara->id);
+    }
+
+    /**
+     * 27. T13-A: Mode 'persetujuan': route bendahara.penarikan.serahkan menolak dengan pesan error session.
+     */
+    public function test_mode_persetujuan_route_serahkan_menolak_dengan_pesan_session(): void
+    {
+        config()->set('metanoia.penarikan.potong_saldo_saat', 'persetujuan');
+
+        $penarikan = Penarikan::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'nominal' => 40000,
+            'status' => 'disetujui',
+            'diputuskan_oleh' => $this->petugasKetua->id,
+            'tanggal_pengajuan' => now(),
+            'tanggal_keputusan' => now(),
+            'tanggal_diserahkan' => now(),
+            'diserahkan_oleh' => $this->petugasKetua->id,
+        ]);
+
+        $response = $this->actingAs($this->petugasBendahara, 'petugas')
+            ->post(route('bendahara.penarikan.serahkan', $penarikan));
+
+        $response->assertSessionHas('error', 'Saldo sudah dipotong saat persetujuan');
     }
 }

@@ -262,14 +262,16 @@ class LaporanController extends Controller
      */
     public function storePenjualan(Request $request): RedirectResponse
     {
+        $batasMinimumKg = (float) config('metanoia.penjualan.batas_minimum_kg', 100);
+
         $validated = $request->validate([
             'tanggal_pengangkutan' => ['required', 'date'],
-            'total_berat' => ['required', 'numeric', 'gt:0'],
+            'total_berat' => ['required', 'numeric', 'min:' . $batasMinimumKg],
             'total_nilai' => ['required', 'integer', 'min:0'],
         ], [
             'tanggal_pengangkutan.required' => 'Tanggal pengangkutan wajib diisi.',
             'total_berat.required' => 'Total berat sampah wajib diisi.',
-            'total_berat.gt' => 'Total berat harus lebih besar dari 0 kg.',
+            'total_berat.min' => "Penjualan sampah ke BSI minimal {$batasMinimumKg} kg.",
             'total_nilai.required' => 'Total nilai penjualan wajib diisi.',
             'total_nilai.min' => 'Total nilai tidak boleh bernilai negatif.',
         ]);
@@ -302,14 +304,16 @@ class LaporanController extends Controller
      */
     public function updatePenjualan(Request $request, Penjualan $penjualan): RedirectResponse
     {
+        $batasMinimumKg = (float) config('metanoia.penjualan.batas_minimum_kg', 100);
+
         $validated = $request->validate([
             'tanggal_pengangkutan' => ['required', 'date'],
-            'total_berat' => ['required', 'numeric', 'gt:0'],
+            'total_berat' => ['required', 'numeric', 'min:' . $batasMinimumKg],
             'total_nilai' => ['required', 'integer', 'min:0'],
         ], [
             'tanggal_pengangkutan.required' => 'Tanggal pengangkutan wajib diisi.',
             'total_berat.required' => 'Total berat sampah wajib diisi.',
-            'total_berat.gt' => 'Total berat harus lebih besar dari 0 kg.',
+            'total_berat.min' => "Penjualan sampah ke BSI minimal {$batasMinimumKg} kg.",
             'total_nilai.required' => 'Total nilai penjualan wajib diisi.',
             'total_nilai.min' => 'Total nilai tidak boleh bernilai negatif.',
         ]);

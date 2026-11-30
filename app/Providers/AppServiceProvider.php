@@ -8,6 +8,7 @@ use App\Services\EloquentAccountDirectory;
 use App\Services\LogOtpSender;
 use App\Services\NullOtpSender;
 use App\Services\OtpSender;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
@@ -43,6 +44,20 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('ketua.*', function ($view) {
             $view->with('jumlahPengajuanMenunggu', Penarikan::where('status', 'menunggu')->count());
+        });
+
+        View::composer(['ketua.*', 'bendahara.*', 'dashboard.*'], function ($view) {
+            $petugas = Auth::guard('petugas')->user();
+            $nama = $petugas?->nama ?? 'Petugas';
+            $foto = $petugas?->foto
+                ? asset('storage/' . $petugas->foto)
+                : 'https://api.dicebear.com/7.x/avataaars/svg?seed=' . urlencode($nama) . '&backgroundColor=1f2937';
+
+            $view->with([
+                'namaPetugas' => $petugas?->nama ?? '',
+                'jabatanPetugas' => $petugas?->jabatan ? ucfirst($petugas->jabatan) : '',
+                'fotoPetugas' => $foto,
+            ]);
         });
     }
 }

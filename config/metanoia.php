@@ -88,4 +88,18 @@ return [
         'kelipatan' => 100,
         'mode' => 'terdekat',
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Mode Pemotongan Saldo Penarikan
+    |--------------------------------------------------------------------------
+    |
+    | Menentukan kapan saldo nasabah dipotong saat pengajuan penarikan:
+    | - 'persetujuan' (default): saldo langsung dipotong saat pengajuan disetujui oleh Ketua.
+    | - 'penyerahan': saldo dipotong saat uang diserahkan oleh Bendahara.
+    |
+    */
+    'penarikan' => [
+        'potong_saldo_saat' => env('PENARIKAN_POTONG_SALDO_SAAT', 'persetujuan'),
+    ],
 ];

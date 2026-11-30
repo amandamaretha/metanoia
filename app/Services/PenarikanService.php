@@ -67,8 +67,8 @@ class PenarikanService
      * Ketua menyetujui pengajuan penarikan.
      * Menerapkan DB::transaction + lockForUpdate penarikan dan nasabah.
      * Wajib status 'menunggu'. Tetap cek saldo >= nominal (jika kurang: success=false, status tetap menunggu).
-     * TIDAK mengurangi saldo, TIDAK membuat mutasi saldo, dan TIDAK membuat transaksi keuangan.
-     * Pengurangan saldo dan pencatatan kas baru terjadi saat uang diserahkan oleh Bendahara.
+     * Mode 'penyerahan' (default): TIDAK mengurangi saldo, saldo baru dipotong saat uang diserahkan oleh Bendahara.
+     * Mode 'persetujuan': memanggil terapkanPenyerahan dalam transaksi yang sama (saldo dicek ulang, diserahkan_oleh = petugas persetujuan, tanggal_diserahkan = sekarang).
      * Keputusan hanya dapat diambil sekali.
      *
      * @return array{success: bool, message: string, penarikan: Penarikan, saldo_berubah: bool}
@@ -108,11 +108,19 @@ class PenarikanService
                 'tanggal_keputusan' => now(),
             ]);
 
+            $mode = config('metanoia.penarikan.potong_saldo_saat', 'persetujuan');
+            $saldoBerubah = false;
+
+            if ($mode === 'persetujuan') {
+                $this->terapkanPenyerahan($lockedPenarikan, $lockedNasabah, $petugasId);
+                $saldoBerubah = true;
+            }
+
             return [
                 'success' => true,
                 'message' => 'Pengajuan Berhasil Disetujui!',
                 'penarikan' => $lockedPenarikan->fresh(),
-                'saldo_berubah' => false,
+                'saldo_berubah' => $saldoBerubah,
             ];
         });
     }
@@ -136,6 +144,11 @@ class PenarikanService
             /** @var Penarikan $lockedPenarikan */
             $lockedPenarikan = Penarikan::where('id', $penarikan->id)->lockForUpdate()->firstOrFail();
 
+            $mode = config('metanoia.penarikan.potong_saldo_saat', 'persetujuan');
+            if ($mode === 'persetujuan') {
+                throw new InvalidArgumentException('Saldo sudah dipotong saat persetujuan');
+            }
+
             if ($lockedPenarikan->status !== 'disetujui' || $lockedPenarikan->tanggal_diserahkan !== null) {
                 throw new InvalidArgumentException('Penarikan belum disetujui atau sudah pernah diserahkan.');
             }
@@ -153,34 +166,7 @@ class PenarikanService
                 ];
             }
 
-            // Kurangi saldo nasabah
-            $lockedNasabah->saldo -= $lockedPenarikan->nominal;
-            $lockedNasabah->save();
-
-            // Catat mutasi saldo jenis penarikan
-            MutasiSaldo::create([
-                'nasabah_id' => $lockedNasabah->id,
-                'jenis' => 'penarikan',
-                'jumlah' => $lockedPenarikan->nominal,
-                'saldo_sesudah' => $lockedNasabah->saldo,
-                'referensi_tipe' => Penarikan::class,
-                'referensi_id' => $lockedPenarikan->id,
-            ]);
-
-            // Catat pengeluaran ke kas bendahara (DFD Level 1 Proses 5.0)
-            TransaksiKeuangan::create([
-                'tanggal' => now(),
-                'jenis' => 'pengeluaran',
-                'nominal' => $lockedPenarikan->nominal,
-                'keterangan' => 'Penarikan saldo nasabah ' . $lockedNasabah->nama . ' (ID Penarikan: ' . $lockedPenarikan->id . ')',
-                'petugas_id' => $petugasId,
-            ]);
-
-            // Isi tanggal_diserahkan dan diserahkan_oleh
-            $lockedPenarikan->update([
-                'tanggal_diserahkan' => now(),
-                'diserahkan_oleh' => $petugasId,
-            ]);
+            $this->terapkanPenyerahan($lockedPenarikan, $lockedNasabah, $petugasId);
 
             return [
                 'success' => true,
@@ -189,6 +175,42 @@ class PenarikanService
                 'saldo_berubah' => true,
             ];
         });
+    }
+
+    /**
+     * Inti pemotongan saldo, pencatatan mutasi saldo, transaksi keuangan pengeluaran kas,
+     * dan pengisian status tanggal_diserahkan serta diserahkan_oleh.
+     */
+    private function terapkanPenyerahan(Penarikan $lockedPenarikan, Nasabah $lockedNasabah, int $petugasId): void
+    {
+        // 1. Kurangi saldo nasabah
+        $lockedNasabah->saldo -= $lockedPenarikan->nominal;
+        $lockedNasabah->save();
+
+        // 2. Catat mutasi saldo jenis penarikan
+        MutasiSaldo::create([
+            'nasabah_id' => $lockedNasabah->id,
+            'jenis' => 'penarikan',
+            'jumlah' => $lockedPenarikan->nominal,
+            'saldo_sesudah' => $lockedNasabah->saldo,
+            'referensi_tipe' => Penarikan::class,
+            'referensi_id' => $lockedPenarikan->id,
+        ]);
+
+        // 3. Catat pengeluaran ke kas bendahara (DFD Level 1 Proses 5.0)
+        TransaksiKeuangan::create([
+            'tanggal' => now(),
+            'jenis' => 'pengeluaran',
+            'nominal' => $lockedPenarikan->nominal,
+            'keterangan' => 'Penarikan saldo nasabah ' . $lockedNasabah->nama . ' (ID Penarikan: ' . $lockedPenarikan->id . ')',
+            'petugas_id' => $petugasId,
+        ]);
+
+        // 4. Isi tanggal_diserahkan dan diserahkan_oleh
+        $lockedPenarikan->update([
+            'tanggal_diserahkan' => now(),
+            'diserahkan_oleh' => $petugasId,
+        ]);
     }
 
     /**

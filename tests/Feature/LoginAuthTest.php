@@ -346,4 +346,56 @@ class LoginAuthTest extends TestCase
         $this->assertSame('bendahara', $petugas->jabatan);
         $this->assertTrue(Hash::check('sitiSecret123', $petugas->password));
     }
+
+    /**
+     * T4: Halaman tiap peran menampilkan nama akun dan label jabatan yang login, bukan nama dummy.
+     */
+    public function test_halaman_tiap_peran_menampilkan_nama_dan_jabatan_akun_yang_login(): void
+    {
+        // 1. Ketua
+        $ketua = $this->createPetugas('Bambang Pamungkas', '081211112222', 'ketua');
+        $this->actingAs($ketua, 'petugas')
+            ->get(route('ketua.dashboard'))
+            ->assertStatus(200)
+            ->assertSee('Bambang Pamungkas')
+            ->assertDontSee('Ammirudin suep')
+            ->assertDontSee('Silvia Putri');
+
+        $this->actingAs($ketua, 'petugas')
+            ->get(route('ketua.pengaturan'))
+            ->assertStatus(200)
+            ->assertSee('Bambang Pamungkas')
+            ->assertSee('Ketua')
+            ->assertDontSee('Ammirudin suep');
+
+        // 2. Bendahara
+        $bendahara = $this->createPetugas('Dewi Lestari', '081233334444', 'bendahara');
+        $this->actingAs($bendahara, 'petugas')
+            ->get(route('bendahara.dashboard'))
+            ->assertStatus(200)
+            ->assertSee('Dewi Lestari')
+            ->assertDontSee('Silvia Putri')
+            ->assertDontSee('Ammirudin suep');
+
+        $this->actingAs($bendahara, 'petugas')
+            ->get(route('bendahara.pengaturan'))
+            ->assertStatus(200)
+            ->assertSee('Dewi Lestari')
+            ->assertSee('Bendahara')
+            ->assertDontSee('Silvia Putri');
+
+        // 3. Pengelola
+        $pengelola = $this->createPetugas('Joko Anwar', '081255556666', 'pengelola');
+        $this->actingAs($pengelola, 'petugas')
+            ->get(route('pengelola.dashboard'))
+            ->assertStatus(200)
+            ->assertSee('Joko Anwar')
+            ->assertDontSee('Ammirudin suep');
+
+        $this->actingAs($pengelola, 'petugas')
+            ->get(route('pengelola.nasabah'))
+            ->assertStatus(200)
+            ->assertSee('Joko Anwar')
+            ->assertDontSee('Ammirudin suep');
+    }
 }

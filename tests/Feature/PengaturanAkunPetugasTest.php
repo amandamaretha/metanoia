@@ -80,18 +80,19 @@ class PengaturanAkunPetugasTest extends TestCase
         $this->get(route('pengelola.pengaturan'))->assertRedirect(route('login.show', ['role' => 'petugas']));
     }
 
-    public function test_akses_tambah_dan_kelola_akun_ditolak_untuk_non_pengelola(): void
+    public function test_akses_tambah_dan_kelola_akun_diizinkan_untuk_pengelola_dan_ketua_tetapi_ditolak_untuk_bendahara(): void
     {
         // Bendahara mencoba akses -> 403
         $this->actingAs($this->bendahara, 'petugas');
         $this->get(route('pengelola.petugas.tambah'))->assertStatus(403);
         $this->get(route('pengelola.petugas.index'))->assertStatus(403);
         $this->post(route('pengelola.petugas.store'), [])->assertStatus(403);
+        $this->post(route('ketua.petugas.store'), [])->assertStatus(403);
 
-        // Ketua mencoba akses -> 403
+        // Ketua mencoba akses -> 200
         $this->actingAs($this->ketua, 'petugas');
-        $this->get(route('pengelola.petugas.tambah'))->assertStatus(403);
-        $this->get(route('pengelola.petugas.index'))->assertStatus(403);
+        $this->get(route('pengelola.petugas.tambah'))->assertOk();
+        $this->get(route('pengelola.petugas.index'))->assertOk();
 
         // Pengelola -> 200
         $this->actingAs($this->pengelolaUtama, 'petugas');
@@ -393,5 +394,217 @@ class PengaturanAkunPetugasTest extends TestCase
         ]);
         $loginRes->assertRedirect(route('bendahara.dashboard'));
         $this->assertAuthenticatedAs($this->bendahara, 'petugas');
+    }
+
+    public function test_ketua_berhasil_menambahkan_akun_petugas_dan_muncul_di_data_petugas(): void
+    {
+        $this->actingAs($this->ketua, 'petugas');
+
+        $response = $this->post(route('ketua.petugas.store'), [
+            'rolePetugasBaru' => 'Pengelola',
+            'namaDepanBaru' => 'Agus',
+            'namaBelakangBaru' => 'Santoso',
+            'noTelpBaru' => '081299990001',
+            'passPetugasBaru' => 'password123',
+            'konfirmasiPassPetugasBaru' => 'password123',
+        ]);
+
+        $response->assertRedirect(route('ketua.data-petugas'));
+        $response->assertSessionHas('success');
+
+        $petugasBaru = Petugas::where('no_telp', '6281299990001')->first();
+        $this->assertNotNull($petugasBaru);
+        $this->assertSame('Agus Santoso', $petugasBaru->nama);
+        $this->assertSame('pengelola', $petugasBaru->jabatan);
+
+        // Muncul di halaman Data Petugas Ketua
+        $resView = $this->get(route('ketua.data-petugas'))->assertOk();
+        $resView->assertSee('Agus Santoso');
+    }
+
+    public function test_ketua_tambah_petugas_nomor_duplikat_ditolak(): void
+    {
+        $this->actingAs($this->ketua, 'petugas');
+
+        // Duplikat nomor ketua sendiri
+        $response = $this->postJson(route('ketua.petugas.store'), [
+            'jabatan' => 'pengelola',
+            'nama' => 'Petugas Duplikat',
+            'no_telp' => $this->ketua->no_telp,
+            'password' => 'password123',
+            'konfirmasi_password' => 'password123',
+        ]);
+
+        $response->assertStatus(422);
+        $response->assertJson(['success' => false]);
+    }
+
+    public function test_ketua_tolak_menghapus_diri_sendiri(): void
+    {
+        $this->actingAs($this->ketua, 'petugas');
+
+        $response = $this->deleteJson(route('ketua.petugas.destroy', $this->ketua));
+        $response->assertStatus(422);
+        $response->assertJson([
+            'success' => false,
+            'message' => 'Tidak dapat menghapus akun Anda sendiri yang sedang aktif.',
+        ]);
+
+        $this->assertNotSoftDeleted('petugas', ['id' => $this->ketua->id]);
+    }
+
+    public function test_ketua_tolak_menghapus_ketua_terakhir(): void
+    {
+        // Login sebagai pengelolaUtama untuk mencoba menghapus ketua (karena ada aturan dilarang menghapus ketua terakhir)
+        $this->actingAs($this->pengelolaUtama, 'petugas');
+
+        $response = $this->deleteJson(route('pengelola.petugas.destroy', $this->ketua));
+        $response->assertStatus(422);
+        $response->assertJson([
+            'success' => false,
+            'message' => 'Tidak dapat menghapus akun Ketua terakhir.',
+        ]);
+
+        $this->assertNotSoftDeleted('petugas', ['id' => $this->ketua->id]);
+    }
+
+    public function test_pengaturan_pengelola_memuat_profil_dan_daftar_petugas_tanpa_password(): void
+    {
+        $this->actingAs($this->pengelolaUtama, 'petugas');
+
+        $response = $this->get(route('pengelola.pengaturan'));
+        $response->assertOk();
+        $response->assertViewHas('petugas');
+        $response->assertViewHas('petugasList');
+
+        $list = $response->viewData('petugasList');
+        $this->assertNotEmpty($list);
+        foreach ($list as $item) {
+            $this->assertSame('', $item['password']);
+            $this->assertNotEmpty($item['nama']);
+            $this->assertNotEmpty($item['jabatan']);
+        }
+    }
+
+    public function test_pengelola_tambah_petugas_via_json(): void
+    {
+        $this->actingAs($this->pengelolaUtama, 'petugas');
+
+        $response = $this->postJson(route('pengelola.petugas.store'), [
+            'nama' => 'Budi Pengelola Baru',
+            'no_telp' => '081233334444',
+            'jabatan' => 'pengelola',
+            'password' => 'password123',
+            'konfirmasi_password' => 'password123',
+        ]);
+
+        $response->assertOk();
+        $response->assertJson([
+            'success' => true,
+            'message' => 'Anda berhasil menambahkan akun!',
+        ]);
+
+        $this->assertDatabaseHas('petugas', [
+            'nama' => 'Budi Pengelola Baru',
+            'no_telp' => '6281233334444',
+            'jabatan' => 'pengelola',
+        ]);
+    }
+
+    public function test_pengelola_edit_petugas_via_json(): void
+    {
+        $this->actingAs($this->pengelolaUtama, 'petugas');
+
+        $response = $this->putJson(route('pengelola.petugas.update', $this->pengelolaDua), [
+            'nama' => 'Ujang Sueb Updated',
+            'telp' => '081288887777',
+            'jabatan' => 'pengelola',
+        ]);
+
+        $response->assertOk();
+        $response->assertJson([
+            'success' => true,
+            'message' => 'Akun petugas berhasil diperbarui!',
+        ]);
+
+        $this->pengelolaDua->refresh();
+        $this->assertSame('Ujang Sueb Updated', $this->pengelolaDua->nama);
+        $this->assertSame('6281288887777', $this->pengelolaDua->no_telp);
+    }
+
+    public function test_pengelola_hapus_petugas_via_json_dan_tolak_hapus_diri_sendiri(): void
+    {
+        $this->actingAs($this->pengelolaUtama, 'petugas');
+
+        // Tolak hapus diri sendiri
+        $responseSelf = $this->deleteJson(route('pengelola.petugas.destroy', $this->pengelolaUtama));
+        $responseSelf->assertStatus(422);
+        $responseSelf->assertJson([
+            'success' => false,
+            'message' => 'Tidak dapat menghapus akun Anda sendiri yang sedang aktif.',
+        ]);
+
+        // Berhasil hapus pengelola kedua
+        $responseSuccess = $this->deleteJson(route('pengelola.petugas.destroy', $this->pengelolaDua));
+        $responseSuccess->assertOk();
+        $responseSuccess->assertJson([
+            'success' => true,
+        ]);
+        $this->assertSoftDeleted('petugas', ['id' => $this->pengelolaDua->id]);
+    }
+
+    public function test_pengelola_ubah_password_via_json(): void
+    {
+        $this->actingAs($this->pengelolaUtama, 'petugas');
+
+        $response = $this->postJson(route('pengaturan.password.update'), [
+            'password_baru' => 'newpassword123',
+            'konfirmasi_password' => 'newpassword123',
+        ]);
+
+        $response->assertOk();
+        $response->assertJson([
+            'success' => true,
+            'message' => 'Password Anda berhasil diperbarui!',
+        ]);
+
+        $this->pengelolaUtama->refresh();
+        $this->assertTrue(Hash::check('newpassword123', $this->pengelolaUtama->password));
+    }
+
+    public function test_dua_halaman_berbeda_untuk_akun_yang_sama_memuat_src_avatar_yang_sama(): void
+    {
+        $this->actingAs($this->pengelolaUtama, 'petugas');
+
+        $res1 = $this->get(route('pengelola.dashboard'))->assertOk();
+        $res2 = $this->get(route('pengelola.nasabah'))->assertOk();
+
+        // Cari URL avatar dicebear berbasis nama petugas di kedua response HTML
+        $expectedDicebear = 'https://api.dicebear.com/7.x/avataaars/svg?seed='.urlencode($this->pengelolaUtama->nama).'&backgroundColor=1f2937';
+
+        $res1->assertSee(e($expectedDicebear), false);
+        $res2->assertSee(e($expectedDicebear), false);
+
+        preg_match('/<img[^>]+src="([^"]+)"[^>]*alt="Profile"/i', $res1->getContent(), $m1);
+        preg_match('/<img[^>]+src="([^"]+)"[^>]*alt="Profile"/i', $res2->getContent(), $m2);
+        $this->assertNotEmpty($m1[1] ?? null);
+        $this->assertSame($m1[1], $m2[1]);
+
+        // Uji untuk akun dengan foto custom
+        $this->pengelolaUtama->foto = 'foto/profil-custom.jpg';
+        $this->pengelolaUtama->save();
+
+        $expectedCustom = asset('storage/foto/profil-custom.jpg');
+
+        $res3 = $this->get(route('pengelola.dashboard'))->assertOk();
+        $res4 = $this->get(route('pengelola.nasabah'))->assertOk();
+
+        $res3->assertSee($expectedCustom, false);
+        $res4->assertSee($expectedCustom, false);
+
+        preg_match('/<img[^>]+src="([^"]+)"[^>]*alt="Profile"/i', $res3->getContent(), $m3);
+        preg_match('/<img[^>]+src="([^"]+)"[^>]*alt="Profile"/i', $res4->getContent(), $m4);
+        $this->assertNotEmpty($m3[1] ?? null);
+        $this->assertSame($m3[1], $m4[1]);
     }
 }

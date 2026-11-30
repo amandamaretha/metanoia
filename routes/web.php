@@ -5,7 +5,9 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterNasabahController;
 use App\Http\Controllers\Bendahara\PenyerahanPenarikanController;
 use App\Http\Controllers\Bendahara\TransaksiKeuanganController;
+use App\Http\Controllers\Ketua\DashboardController as KetuaDashboardController;
 use App\Http\Controllers\Ketua\DataPetugasController;
+use App\Http\Controllers\Ketua\LaporanController as KetuaLaporanController;
 use App\Http\Controllers\Ketua\PengajuanPenarikanController as KetuaPengajuanPenarikanController;
 use App\Http\Controllers\Nasabah\PengajuanPenarikanController as NasabahPengajuanPenarikanController;
 use App\Http\Controllers\Nasabah\RiwayatNasabahController;
@@ -85,15 +87,6 @@ Route::middleware('auth:petugas')->prefix('pengelola')->group(function () {
         Route::put('/penjualan/{penjualan}', [LaporanController::class, 'updatePenjualan'])->name('pengelola.penjualan.update');
         Route::delete('/penjualan/{penjualan}', [LaporanController::class, 'destroyPenjualan'])->name('pengelola.penjualan.destroy');
 
-        // Tambah Akun & Kelola Akun Petugas FASE 9
-        Route::get('/pengaturan/tambah-akun', [PengaturanController::class, 'tambahAkun'])->name('pengelola.petugas.tambah');
-        Route::post('/pengaturan/tambah-akun', [PengaturanController::class, 'storeAkun'])->name('pengelola.petugas.store');
-
-        Route::get('/pengaturan/kelola-akun', [PengaturanController::class, 'kelolaAkun'])->name('pengelola.petugas.index');
-        Route::get('/pengaturan/kelola-akun/{petugas}/edit', [PengaturanController::class, 'editAkun'])->name('pengelola.petugas.edit');
-        Route::put('/pengaturan/kelola-akun/{petugas}', [PengaturanController::class, 'updateAkun'])->name('pengelola.petugas.update');
-        Route::delete('/pengaturan/kelola-akun/{petugas}', [PengaturanController::class, 'destroyAkun'])->name('pengelola.petugas.destroy');
-
         // Rute Penimbangan Sampah FASE 5
         Route::get('/penimbangan', [PenimbanganController::class, 'index'])->name('pengelola.penimbangan');
         Route::get('/penimbangan/nasabah/{nasabah}', [PenimbanganController::class, 'checkNasabah'])->name('pengelola.penimbangan.check-nasabah');
@@ -103,6 +96,17 @@ Route::middleware('auth:petugas')->prefix('pengelola')->group(function () {
         Route::post('/penimbangan/qr/refresh', [PenimbanganController::class, 'refreshQr'])->name('pengelola.penimbangan.qr.refresh');
         Route::get('/penimbangan/qr/status', [PenimbanganController::class, 'checkQrStatus'])->name('pengelola.penimbangan.qr.status');
         Route::post('/penimbangan/qr/cancel', [PenimbanganController::class, 'cancelQr'])->name('pengelola.penimbangan.qr.cancel');
+    });
+
+    // Tambah Akun & Kelola Akun Petugas (Pengelola & Ketua) DFD 1.4, 1.5
+    Route::middleware('jabatan:pengelola,ketua')->group(function () {
+        Route::get('/pengaturan/tambah-akun', [PengaturanController::class, 'tambahAkun'])->name('pengelola.petugas.tambah');
+        Route::post('/pengaturan/tambah-akun', [PengaturanController::class, 'storeAkun'])->name('pengelola.petugas.store');
+
+        Route::get('/pengaturan/kelola-akun', [PengaturanController::class, 'kelolaAkun'])->name('pengelola.petugas.index');
+        Route::get('/pengaturan/kelola-akun/{petugas}/edit', [PengaturanController::class, 'editAkun'])->name('pengelola.petugas.edit');
+        Route::put('/pengaturan/kelola-akun/{petugas}', [PengaturanController::class, 'updateAkun'])->name('pengelola.petugas.update');
+        Route::delete('/pengaturan/kelola-akun/{petugas}', [PengaturanController::class, 'destroyAkun'])->name('pengelola.petugas.destroy');
     });
 
     // Bendahara: transaksi
@@ -118,9 +122,7 @@ Route::middleware('auth:petugas')->prefix('pengelola')->group(function () {
 Route::middleware('auth:petugas')->prefix('bendahara')->group(function () {
     // Khusus Bendahara: transaksi, riwayat, CRUD
     Route::middleware('jabatan:bendahara')->group(function () {
-        Route::get('/dashboard', function () {
-            return view('bendahara.dashboard-bendahara');
-        })->name('bendahara.dashboard');
+        Route::get('/dashboard', [TransaksiKeuanganController::class, 'dashboard'])->name('bendahara.dashboard');
 
         Route::get('/beranda', function () {
             return redirect()->route('bendahara.transaksi');
@@ -159,9 +161,7 @@ Route::middleware('auth:petugas')->prefix('bendahara')->group(function () {
 Route::middleware('auth:petugas')->prefix('ketua')->group(function () {
     // Khusus Ketua
     Route::middleware('jabatan:ketua')->group(function () {
-        Route::get('/dashboard', function () {
-            return view('ketua.dashboard-ketua');
-        })->name('ketua.dashboard');
+        Route::get('/dashboard', [KetuaDashboardController::class, 'index'])->name('ketua.dashboard');
 
         Route::get('/beranda', function () {
             return redirect()->route('ketua.pengajuan-penarikan');
@@ -169,13 +169,16 @@ Route::middleware('auth:petugas')->prefix('ketua')->group(function () {
 
         Route::get('/data-petugas', [DataPetugasController::class, 'index'])->name('ketua.data-petugas');
 
-        Route::get('/laporan', function () {
-            return view('ketua.laporan-ketua');
-        })->name('ketua.laporan');
+        Route::get('/laporan', [KetuaLaporanController::class, 'index'])->name('ketua.laporan');
 
         Route::get('/pengaturan', function () {
             return view('ketua.pengaturan-ketua');
         })->name('ketua.pengaturan');
+
+        // Kelola Akun Petugas oleh Ketua (DFD 1.4, 1.5)
+        Route::post('/petugas', [PengaturanController::class, 'storeAkun'])->name('ketua.petugas.store');
+        Route::put('/petugas/{petugas}', [PengaturanController::class, 'updateAkun'])->name('ketua.petugas.update');
+        Route::delete('/petugas/{petugas}', [PengaturanController::class, 'destroyAkun'])->name('ketua.petugas.destroy');
 
         // Rute Pengajuan Penarikan FASE 6
         Route::get('/pengajuan-penarikan', [KetuaPengajuanPenarikanController::class, 'index'])->name('ketua.pengajuan-penarikan');
