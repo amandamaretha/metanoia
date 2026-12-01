@@ -208,7 +208,7 @@
                 Atau belum memiliki akun?
             </p>
 
-            <a href="{{ route('nasabah.register') }}"
+            <a href="{{ url('/register/nasabah') }}"
                class="btn btn-green">
                 Daftar Sebagai Nasabah
             </a>

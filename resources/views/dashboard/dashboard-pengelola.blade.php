@@ -108,7 +108,7 @@
                         <p class="text-sm mt-1">Setoran Pekan Ini</p>
                     </div>
                     <i class="fa-solid fa-wallet absolute right-4 top-4 text-7xl text-white/20"></i>
-                    <a href="{{ route('pengelola.transaksi') }}" class="bg-black/10 py-2 px-5 text-sm flex items-center justify-between hover:bg-black/20 transition">
+                    <a href="{{ route('pengelola.laporan') }}" class="bg-black/10 py-2 px-5 text-sm flex items-center justify-between hover:bg-black/20 transition">
                         Lihat Detail <i class="fa-solid fa-arrow-right"></i>
                     </a>
                 </div>
@@ -198,7 +198,7 @@
                     </div>
 
                     <div class="mt-4 text-right pt-4 border-t">
-                        <a href="{{ route('pengelola.transaksi') }}" class="text-blue-500 text-sm hover:underline">Selengkapnya <i class="fa-solid fa-arrow-right"></i></a>
+                        <a href="{{ route('pengelola.laporan') }}" class="text-blue-500 text-sm hover:underline">Selengkapnya <i class="fa-solid fa-arrow-right"></i></a>
                     </div>
                 </div>
 

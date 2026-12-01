@@ -278,12 +278,11 @@
                             <h3 class="text-base font-extrabold text-gray-900">Aktivitas Terbaru</h3>
                             <p class="text-[11px] text-gray-500">Riwayat aktivitas penting dalam sistem</p>
                         </div>
-                        <button type="button"
-                                onclick="bukaSemuaAktivitas(true)"
-                                class="text-xs font-semibold text-gray-600 hover:text-black flex items-center gap-1 transition">
+                        <a href="{{ route('ketua.laporan') }}"
+                           class="text-xs font-semibold text-gray-600 hover:text-black flex items-center gap-1 transition">
                             <span>Lihat Semua</span>
                             <i class="fa-solid fa-arrow-right text-[10px]"></i>
-                        </button>
+                        </a>
                     </div>
 
                     <div class="divide-y divide-gray-100 text-xs">
@@ -338,7 +337,7 @@
                         </span>
                         <input type="text"
                                id="searchNasabah"
-                               onkeyup="filterNasabah()"
+                               oninput="filterNasabah()"
                                placeholder="Cari nama nasabah atau NIK..."
                                class="w-full pl-9 pr-4 py-2 text-xs text-gray-700 border border-gray-300 rounded-md focus:outline-none focus:border-[#5C8A8A]">
                     </div>
@@ -365,14 +364,8 @@
 
                     <!-- Pagination -->
                     <div class="flex flex-wrap items-center justify-between mt-5 text-[11px] text-gray-500">
-                        <span>Menampilkan 1 - 10 dari total 30 Nasabah</span>
-                        <div class="flex items-center gap-1">
-                            <button class="px-2 py-1 border rounded hover:bg-gray-100">&lt;</button>
-                            <button class="px-2.5 py-1 bg-[#1976D2] text-white font-bold rounded">1</button>
-                            <button class="px-2.5 py-1 border rounded hover:bg-gray-100">2</button>
-                            <button class="px-2.5 py-1 border rounded hover:bg-gray-100">3</button>
-                            <button class="px-2 py-1 border rounded hover:bg-gray-100">&gt;</button>
-                        </div>
+                        <span id="nasabahPaginationInfo">Menampilkan 0 - 0 dari total 0 Nasabah</span>
+                        <div id="nasabahPaginationControls" class="flex items-center gap-1"></div>
                     </div>
                 </div>
             </div>
@@ -389,7 +382,7 @@
                         </div>
                         <div>
                             <p class="text-[11px] font-bold text-gray-700">Jumlah Setoran</p>
-                            <p class="text-2xl font-extrabold text-gray-900">25</p>
+                            <p id="setoranSummaryJumlah" class="text-2xl font-extrabold text-gray-900">{{ $totalSetoranSemua ?? 0 }}</p>
                             <p class="text-[10px] text-gray-500">Transaksi</p>
                         </div>
                     </div>
@@ -400,7 +393,7 @@
                         </div>
                         <div>
                             <p class="text-[11px] font-bold text-gray-700">Total Berat Sampah</p>
-                            <p class="text-2xl font-extrabold text-gray-900">45 kg</p>
+                            <p id="setoranSummaryBerat" class="text-2xl font-extrabold text-gray-900">{{ (float) ($totalBeratSemua ?? 0) }} kg</p>
                             <p class="text-[10px] text-gray-500">Sampah Masuk</p>
                         </div>
                     </div>
@@ -411,7 +404,7 @@
                         </div>
                         <div>
                             <p class="text-[11px] font-bold text-gray-700">Total Nilai Setoran</p>
-                            <p class="text-2xl font-extrabold text-gray-900">Rp. 1.250.000</p>
+                            <p id="setoranSummaryNilai" class="text-2xl font-extrabold text-gray-900">Rp. {{ number_format($totalNilaiSemua ?? 0, 0, ',', '.') }}</p>
                         </div>
                     </div>
                 </div>
@@ -426,24 +419,24 @@
                             </span>
                             <input type="text"
                                    id="searchSetoran"
-                                   onkeyup="filterTabelUmum('searchSetoran', 'tbodySetoran')"
+                                   oninput="filterDanUrutkanSetoran()"
                                    placeholder="Cari nama nasabah atau kode produk..."
                                    class="w-full pl-9 pr-4 py-2 text-xs text-gray-700 border border-gray-300 rounded-md focus:outline-none focus:border-[#5C8A8A]">
                         </div>
                         <div class="md:col-span-3">
                             <label class="block text-[10px] font-bold text-gray-600 mb-1">Periode</label>
-                            <select class="w-full border border-gray-300 rounded-md px-3 py-2 text-xs text-gray-700 focus:outline-none">
-                                <option>Pekan Ini</option>
-                                <option>Bulan Ini</option>
-                                <option>Semua Periode</option>
+                            <select id="filterPeriodeSetoran" onchange="filterDanUrutkanSetoran()" class="w-full border border-gray-300 rounded-md px-3 py-2 text-xs text-gray-700 focus:outline-none">
+                                <option value="pekan">Pekan Ini</option>
+                                <option value="bulan">Bulan Ini</option>
+                                <option value="semua" selected>Semua Periode</option>
                             </select>
                         </div>
                         <div class="md:col-span-3">
                             <label class="block text-[10px] font-bold text-gray-600 mb-1">Urutkan</label>
-                            <select class="w-full border border-gray-300 rounded-md px-3 py-2 text-xs text-gray-700 focus:outline-none">
-                                <option>Terbaru</option>
-                                <option>Berat Terbesar</option>
-                                <option>Nilai Terbesar</option>
+                            <select id="sortSetoran" onchange="filterDanUrutkanSetoran()" class="w-full border border-gray-300 rounded-md px-3 py-2 text-xs text-gray-700 focus:outline-none">
+                                <option value="terbaru">Terbaru</option>
+                                <option value="berat_desc">Berat Terbesar</option>
+                                <option value="nilai_desc">Nilai Terbesar</option>
                             </select>
                         </div>
                     </div>
@@ -470,14 +463,8 @@
                     </div>
 
                     <div class="flex flex-wrap items-center justify-between mt-5 text-[11px] text-gray-500">
-                        <span>Menampilkan 1 - 7 dari total 25 Setoran</span>
-                        <div class="flex items-center gap-1">
-                            <button class="px-2 py-1 border rounded hover:bg-gray-100">&lt;</button>
-                            <button class="px-2.5 py-1 bg-[#234E2A] text-white font-bold rounded">1</button>
-                            <button class="px-2.5 py-1 border rounded hover:bg-gray-100">2</button>
-                            <button class="px-2.5 py-1 border rounded hover:bg-gray-100">3</button>
-                            <button class="px-2 py-1 border rounded hover:bg-gray-100">&gt;</button>
-                        </div>
+                        <span id="setoranPaginationInfo">Menampilkan 0 - 0 dari total 0 Setoran</span>
+                        <div id="setoranPaginationControls" class="flex items-center gap-1"></div>
                     </div>
                 </div>
             </div>
@@ -498,41 +485,20 @@
                         </div>
 
                         <div class="space-y-3.5 text-[11px] text-gray-700">
+                            @foreach(['Plastik', 'Kertas', 'Logam', 'Kaca', 'Lainnya'] as $kat)
+                            @php
+                                $valSemua = (float) (($kategoriSemua ?? [])[$kat] ?? 0);
+                                $widthSemua = ($maxKategoriSemua ?? 0) > 0 ? min(100, round(($valSemua / $maxKategoriSemua) * 100, 1)) : 0;
+                                $colSemua = $kategoriColors[$kat] ?? '#3EA8E5';
+                            @endphp
                             <div class="flex items-center">
-                                <span class="w-16 text-right pr-3 font-medium">Plastik</span>
+                                <span class="w-16 text-right pr-3 font-medium">{{ $kat }}</span>
                                 <div class="flex-1 bg-gray-100 h-3.5 rounded-sm flex items-center">
-                                    <div class="bg-[#2F7ED8] h-3.5 rounded-sm" style="width: 97.5%"></div>
-                                    <span class="ml-1.5 text-[10px] font-semibold text-gray-600">97.5</span>
+                                    <div class="h-3.5 rounded-sm" style="width: {{ $widthSemua }}%; background-color: {{ $colSemua }};"></div>
+                                    <span class="ml-1.5 text-[10px] font-semibold text-gray-600">{{ $valSemua }}</span>
                                 </div>
                             </div>
-                            <div class="flex items-center">
-                                <span class="w-16 text-right pr-3 font-medium">Kertas</span>
-                                <div class="flex-1 bg-gray-100 h-3.5 rounded-sm flex items-center">
-                                    <div class="bg-[#E58E8A] h-3.5 rounded-sm" style="width: 97%"></div>
-                                    <span class="ml-1.5 text-[10px] font-semibold text-gray-600">97</span>
-                                </div>
-                            </div>
-                            <div class="flex items-center">
-                                <span class="w-16 text-right pr-3 font-medium">Logam</span>
-                                <div class="flex-1 bg-gray-100 h-3.5 rounded-sm flex items-center">
-                                    <div class="bg-[#55B2A8] h-3.5 rounded-sm" style="width: 36.2%"></div>
-                                    <span class="ml-1.5 text-[10px] font-semibold text-gray-600">36.2</span>
-                                </div>
-                            </div>
-                            <div class="flex items-center">
-                                <span class="w-16 text-right pr-3 font-medium">Kaca</span>
-                                <div class="flex-1 bg-gray-100 h-3.5 rounded-sm flex items-center">
-                                    <div class="bg-[#DFC197] h-3.5 rounded-sm" style="width: 29.4%"></div>
-                                    <span class="ml-1.5 text-[10px] font-semibold text-gray-600">29.4</span>
-                                </div>
-                            </div>
-                            <div class="flex items-center">
-                                <span class="w-16 text-right pr-3 font-medium">Lainnya</span>
-                                <div class="flex-1 bg-gray-100 h-3.5 rounded-sm flex items-center">
-                                    <div class="bg-[#3EA8E5] h-3.5 rounded-sm" style="width: 11.8%"></div>
-                                    <span class="ml-1.5 text-[10px] font-semibold text-gray-600">11.8</span>
-                                </div>
-                            </div>
+                            @endforeach
                         </div>
 
                         <p class="text-center text-[10px] text-gray-500 mt-3">Satuan (Kg)</p>
@@ -543,7 +509,7 @@
                         <div class="bg-[#234E2A] text-white rounded-xl p-4 flex items-center justify-between shadow-sm">
                             <div>
                                 <p class="text-[11px] text-green-100 font-semibold">Jumlah Transaksi</p>
-                                <p class="text-2xl font-extrabold mt-0.5">20</p>
+                                <p class="text-2xl font-extrabold mt-0.5">{{ $totalSetoranSemua ?? 0 }}</p>
                             </div>
                             <i class="fa-solid fa-receipt text-3xl text-black/25"></i>
                         </div>
@@ -551,7 +517,7 @@
                         <div class="bg-[#1976D2] text-white rounded-xl p-4 flex items-center justify-between shadow-sm">
                             <div>
                                 <p class="text-[11px] text-blue-100 font-semibold">Jumlah Sampah Terbanyak</p>
-                                <p class="text-2xl font-extrabold mt-0.5">Kardus</p>
+                                <p class="text-2xl font-extrabold mt-0.5">{{ $jenisTerbanyak ?? '-' }}</p>
                             </div>
                             <i class="fa-solid fa-box-open text-3xl text-blue-950/35"></i>
                         </div>
@@ -559,7 +525,7 @@
                         <div class="bg-[#A65A1E] text-white rounded-xl p-4 flex items-center justify-between shadow-sm">
                             <div>
                                 <p class="text-[11px] text-orange-100 font-semibold">Total Berat Sampah</p>
-                                <p class="text-2xl font-extrabold mt-0.5">45Kg</p>
+                                <p class="text-2xl font-extrabold mt-0.5">{{ (float) ($totalBeratSemua ?? 0) }}Kg</p>
                             </div>
                             <i class="fa-solid fa-weight-hanging text-3xl text-black/25"></i>
                         </div>
@@ -587,14 +553,8 @@
                     </div>
 
                     <div class="flex flex-wrap items-center justify-between mt-5 text-[11px] text-gray-500">
-                        <span>Menampilkan 1-5 dari total 90 data</span>
-                        <div class="flex items-center gap-1">
-                            <button class="px-2 py-1 border rounded hover:bg-gray-100">&lt;</button>
-                            <button class="px-2.5 py-1 bg-[#1976D2] text-white font-bold rounded">1</button>
-                            <button class="px-2.5 py-1 border rounded hover:bg-gray-100">2</button>
-                            <button class="px-2.5 py-1 border rounded hover:bg-gray-100">3</button>
-                            <button class="px-2 py-1 border rounded hover:bg-gray-100">&gt;</button>
-                        </div>
+                        <span id="sampahPaginationInfo">Menampilkan 0 - 0 dari total 0 data</span>
+                        <div id="sampahPaginationControls" class="flex items-center gap-1"></div>
                     </div>
                 </div>
             </div>
@@ -679,70 +639,251 @@
 
     <script>
         // Data nyata dari backend
-        const dataNasabah = @json($nasabahJson ?? []);
+        const dataNasabah = @json($nasabahJson ?? []).map((item, idx) => ({ ...item, _idx: idx }));
         const dataSetoran = @json($setoranJson ?? []);
         const semuaAktivitasList = @json($semuaAktivitas ?? []);
 
-        // Render Tabel Nasabah
-        function renderTabelNasabah() {
-            const tbody = document.getElementById('tbodyNasabah');
-            tbody.innerHTML = dataNasabah.map((item, idx) => {
-                const isAktif = item.status === 'Aktif';
-                const badgeClass = isAktif
-                    ? 'bg-[#9EE29E] text-[#1F631F]'
-                    : 'bg-[#F5B7B7] text-[#8E2828]';
+        let nasabahPage = 1;
+        let setoranPage = 1;
+        let sampahPage = 1;
+        const nasabahPerPage = 10;
+        const setoranPerPage = 10;
+        const sampahPerPage = 5;
 
-                return `
-                    <tr class="hover:bg-gray-50">
-                        <td class="py-2.5 px-3 font-medium">${idx + 1}</td>
-                        <td class="py-2.5 px-3">${item.nik}</td>
-                        <td class="py-2.5 px-3">${item.nama}</td>
-                        <td class="py-2.5 px-3">${item.alamat}</td>
-                        <td class="py-2.5 px-3 font-medium">${item.saldo}</td>
-                        <td class="py-2.5 px-3 text-center">
-                            <span class="inline-block ${badgeClass} font-semibold px-3 py-0.5 rounded-full text-[10px] w-20">
-                                ${item.status}
-                            </span>
-                        </td>
-                        <td class="py-2.5 px-3 text-center">
-                            <button type="button"
-                                    onclick="bukaModalNasabah(${idx})"
-                                    class="text-gray-600 hover:text-[#1976D2] transition">
-                                <i class="fa-regular fa-eye"></i>
-                            </button>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
+        function formatAngkaId(num) {
+            return Number(num || 0).toLocaleString('id-ID');
         }
 
-        // Render Tabel Setoran & Tabel Sampah Masuk
-        function renderTabelSetoranDanSampah() {
+        function renderPaginationControls(containerId, currentPage, totalPages, activeBg, onPageChange) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+
+            let html = `<button type="button" data-page="${Math.max(1, currentPage - 1)}" class="px-2 py-1 border rounded hover:bg-gray-100">&lt;</button>`;
+            for (let p = 1; p <= totalPages; p++) {
+                const cls = p === currentPage
+                    ? `px-2.5 py-1 ${activeBg} text-white font-bold rounded`
+                    : 'px-2.5 py-1 border rounded hover:bg-gray-100';
+                html += `<button type="button" data-page="${p}" class="${cls}">${p}</button>`;
+            }
+            html += `<button type="button" data-page="${Math.min(totalPages, currentPage + 1)}" class="px-2 py-1 border rounded hover:bg-gray-100">&gt;</button>`;
+            container.innerHTML = html;
+
+            container.querySelectorAll('button[data-page]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const target = parseInt(btn.getAttribute('data-page'), 10);
+                    if (target !== currentPage) onPageChange(target);
+                });
+            });
+        }
+
+        // Render Tabel Nasabah + Search + Pagination
+        function renderTabelNasabah() {
+            const keyword = (document.getElementById('searchNasabah')?.value || '').trim().toLowerCase();
+            const filtered = keyword
+                ? dataNasabah.filter(item =>
+                    (item.nama || '').toLowerCase().includes(keyword) ||
+                    (item.nik || '').toLowerCase().includes(keyword) ||
+                    (item.alamat || '').toLowerCase().includes(keyword)
+                )
+                : dataNasabah;
+
+            const total = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(total / nasabahPerPage));
+            if (nasabahPage > totalPages) nasabahPage = totalPages;
+
+            const startIdx = (nasabahPage - 1) * nasabahPerPage;
+            const pageItems = filtered.slice(startIdx, startIdx + nasabahPerPage);
+
+            const tbody = document.getElementById('tbodyNasabah');
+            if (pageItems.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-gray-400">Data nasabah tidak ditemukan</td></tr>';
+            } else {
+                tbody.innerHTML = pageItems.map((item, idx) => {
+                    const isAktif = item.status === 'Aktif';
+                    const badgeClass = isAktif
+                        ? 'bg-[#9EE29E] text-[#1F631F]'
+                        : 'bg-[#F5B7B7] text-[#8E2828]';
+
+                    return `
+                        <tr class="hover:bg-gray-50">
+                            <td class="py-2.5 px-3 font-medium">${startIdx + idx + 1}</td>
+                            <td class="py-2.5 px-3">${item.nik}</td>
+                            <td class="py-2.5 px-3">${item.nama}</td>
+                            <td class="py-2.5 px-3">${item.alamat}</td>
+                            <td class="py-2.5 px-3 font-medium">${item.saldo}</td>
+                            <td class="py-2.5 px-3 text-center">
+                                <span class="inline-block ${badgeClass} font-semibold px-3 py-0.5 rounded-full text-[10px] w-20">
+                                    ${item.status}
+                                </span>
+                            </td>
+                            <td class="py-2.5 px-3 text-center">
+                                <button type="button"
+                                        onclick="bukaModalNasabah(${item._idx})"
+                                        class="text-gray-600 hover:text-[#1976D2] transition">
+                                    <i class="fa-regular fa-eye"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            const showFrom = total === 0 ? 0 : startIdx + 1;
+            const showTo = Math.min(startIdx + nasabahPerPage, total);
+            const infoEl = document.getElementById('nasabahPaginationInfo');
+            if (infoEl) {
+                infoEl.innerText = `Menampilkan ${showFrom} - ${showTo} dari total ${total} Nasabah`;
+            }
+
+            renderPaginationControls('nasabahPaginationControls', nasabahPage, totalPages, 'bg-[#1976D2]', (p) => {
+                nasabahPage = p;
+                renderTabelNasabah();
+            });
+        }
+
+        function filterNasabah() {
+            nasabahPage = 1;
+            renderTabelNasabah();
+        }
+
+        // Render Tabel Setoran + Filter Periode + Urutkan + Search + Pagination
+        function getDateRangeBounds(periode) {
+            const now = new Date();
+            if (periode === 'pekan') {
+                const day = now.getDay();
+                const diffToMonday = day === 0 ? -6 : 1 - day;
+                const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
+                const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6, 23, 59, 59);
+                return { start, end };
+            }
+            if (periode === 'bulan') {
+                const start = new Date(now.getFullYear(), now.getMonth(), 1);
+                const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+                return { start, end };
+            }
+            return null;
+        }
+
+        function filterDanUrutkanSetoran() {
+            setoranPage = 1;
+            renderTabelSetoran();
+        }
+
+        function renderTabelSetoran() {
+            const keyword = (document.getElementById('searchSetoran')?.value || '').trim().toLowerCase();
+            const periode = document.getElementById('filterPeriodeSetoran')?.value || 'semua';
+            const sortBy = document.getElementById('sortSetoran')?.value || 'terbaru';
+            const bounds = getDateRangeBounds(periode);
+
+            let filtered = dataSetoran.filter(item => {
+                if (keyword) {
+                    const match =
+                        (item.nama || '').toLowerCase().includes(keyword) ||
+                        (item.kode || '').toLowerCase().includes(keyword) ||
+                        (item.kategori || '').toLowerCase().includes(keyword) ||
+                        (item.jenis_nama || '').toLowerCase().includes(keyword);
+                    if (!match) return false;
+                }
+                if (bounds && item.tanggal_iso) {
+                    const parts = item.tanggal_iso.split('-');
+                    const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10), 12, 0, 0);
+                    if (d < bounds.start || d > bounds.end) return false;
+                }
+                return true;
+            });
+
+            filtered = [...filtered].sort((a, b) => {
+                if (sortBy === 'berat_desc') return (b.berat || 0) - (a.berat || 0);
+                if (sortBy === 'nilai_desc') return (b.nilai_angka || 0) - (a.nilai_angka || 0);
+                return (b.timestamp || 0) - (a.timestamp || 0);
+            });
+
+            const totalBerat = filtered.reduce((sum, x) => sum + Number(x.berat || 0), 0);
+            const totalNilai = filtered.reduce((sum, x) => sum + Number(x.nilai_angka || 0), 0);
+            const sumJumlahEl = document.getElementById('setoranSummaryJumlah');
+            const sumBeratEl = document.getElementById('setoranSummaryBerat');
+            const sumNilaiEl = document.getElementById('setoranSummaryNilai');
+            if (sumJumlahEl) sumJumlahEl.innerText = filtered.length;
+            if (sumBeratEl) sumBeratEl.innerText = `${parseFloat(totalBerat.toFixed(2))} kg`;
+            if (sumNilaiEl) sumNilaiEl.innerText = `Rp. ${formatAngkaId(totalNilai)}`;
+
+            const total = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(total / setoranPerPage));
+            if (setoranPage > totalPages) setoranPage = totalPages;
+
+            const startIdx = (setoranPage - 1) * setoranPerPage;
+            const pageItems = filtered.slice(startIdx, startIdx + setoranPerPage);
+
             const tbodySetoran = document.getElementById('tbodySetoran');
-            tbodySetoran.innerHTML = dataSetoran.map((item, idx) => `
-                <tr class="hover:bg-gray-50">
-                    <td class="py-2.5 px-2.5 font-medium">${idx + 1}</td>
-                    <td class="py-2.5 px-2.5">${item.tanggal}</td>
-                    <td class="py-2.5 px-2.5">${item.nama}</td>
-                    <td class="py-2.5 px-2.5 text-center">${item.kode}</td>
-                    <td class="py-2.5 px-2.5 text-center">${item.berat}</td>
-                    <td class="py-2.5 px-2.5">${item.kategori}</td>
-                    <td class="py-2.5 px-2.5">${item.harga}</td>
-                    <td class="py-2.5 px-2.5 font-medium">${item.nilai}</td>
-                </tr>
-            `).join('');
+            if (pageItems.length === 0) {
+                tbodySetoran.innerHTML = '<tr><td colspan="8" class="py-6 text-center text-gray-400">Belum ada data setoran sesuai filter</td></tr>';
+            } else {
+                tbodySetoran.innerHTML = pageItems.map((item, idx) => `
+                    <tr class="hover:bg-gray-50">
+                        <td class="py-2.5 px-2.5 font-medium">${startIdx + idx + 1}</td>
+                        <td class="py-2.5 px-2.5">${item.tanggal}</td>
+                        <td class="py-2.5 px-2.5">${item.nama}</td>
+                        <td class="py-2.5 px-2.5 text-center">${item.kode}</td>
+                        <td class="py-2.5 px-2.5 text-center">${item.berat}</td>
+                        <td class="py-2.5 px-2.5">${item.kategori}</td>
+                        <td class="py-2.5 px-2.5">${item.harga}</td>
+                        <td class="py-2.5 px-2.5 font-medium">${item.nilai}</td>
+                    </tr>
+                `).join('');
+            }
+
+            const showFrom = total === 0 ? 0 : startIdx + 1;
+            const showTo = Math.min(startIdx + setoranPerPage, total);
+            const infoEl = document.getElementById('setoranPaginationInfo');
+            if (infoEl) {
+                infoEl.innerText = `Menampilkan ${showFrom} - ${showTo} dari total ${total} Setoran`;
+            }
+
+            renderPaginationControls('setoranPaginationControls', setoranPage, totalPages, 'bg-[#234E2A]', (p) => {
+                setoranPage = p;
+                renderTabelSetoran();
+            });
+        }
+
+        function renderTabelSampah() {
+            const total = dataSetoran.length;
+            const totalPages = Math.max(1, Math.ceil(total / sampahPerPage));
+            if (sampahPage > totalPages) sampahPage = totalPages;
+
+            const startIdx = (sampahPage - 1) * sampahPerPage;
+            const pageItems = dataSetoran.slice(startIdx, startIdx + sampahPerPage);
 
             const tbodySampah = document.getElementById('tbodySampah');
-            tbodySampah.innerHTML = dataSetoran.slice(0, 5).map((item, idx) => `
-                <tr class="hover:bg-gray-50">
-                    <td class="py-2.5 px-3 font-medium">${idx + 1}</td>
-                    <td class="py-2.5 px-3">${item.tanggal}</td>
-                    <td class="py-2.5 px-3">${item.nama}</td>
-                    <td class="py-2.5 px-3 text-center">${item.kode}</td>
-                    <td class="py-2.5 px-3 text-center">${item.berat}</td>
-                    <td class="py-2.5 px-3">${item.kategori}</td>
-                </tr>
-            `).join('');
+            if (pageItems.length === 0) {
+                tbodySampah.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-gray-400">Belum ada data sampah masuk</td></tr>';
+            } else {
+                tbodySampah.innerHTML = pageItems.map((item, idx) => `
+                    <tr class="hover:bg-gray-50">
+                        <td class="py-2.5 px-3 font-medium">${startIdx + idx + 1}</td>
+                        <td class="py-2.5 px-3">${item.tanggal}</td>
+                        <td class="py-2.5 px-3">${item.nama}</td>
+                        <td class="py-2.5 px-3 text-center">${item.kode}</td>
+                        <td class="py-2.5 px-3 text-center">${item.berat}</td>
+                        <td class="py-2.5 px-3">${item.kategori}</td>
+                    </tr>
+                `).join('');
+            }
+
+            const showFrom = total === 0 ? 0 : startIdx + 1;
+            const showTo = Math.min(startIdx + sampahPerPage, total);
+            const infoEl = document.getElementById('sampahPaginationInfo');
+            if (infoEl) {
+                infoEl.innerText = `Menampilkan ${showFrom}-${showTo} dari total ${total} data`;
+            }
+
+            renderPaginationControls('sampahPaginationControls', sampahPage, totalPages, 'bg-[#1976D2]', (p) => {
+                sampahPage = p;
+                renderTabelSampah();
+            });
         }
 
         // Render Semua Aktivitas
@@ -799,6 +940,7 @@
         // Modal Detail Nasabah
         function bukaModalNasabah(index) {
             const nasabah = dataNasabah[index];
+            if (!nasabah) return;
             const isAktif = nasabah.status === 'Aktif';
 
             document.getElementById('modalNamaNasabah').innerText = nasabah.nama;
@@ -816,23 +958,18 @@
                 textStatus.innerText = 'Aktif';
                 badgeStatus.className = 'bg-[#9EE29E] text-[#1F631F] text-[10px] font-bold px-3 py-0.5 rounded-full';
                 badgeStatus.innerText = 'Aktif';
-
-                document.getElementById('modalTglSetoran').innerText = nasabah.tgl_setoran || 'Tidak Ada Transaksi';
-                document.getElementById('modalNominalSetoran').innerText = nasabah.nominal_setoran || '+Rp. 0';
-                document.getElementById('modalTglPenarikan').innerText = nasabah.tgl_penarikan || 'Tidak Ada Transaksi';
-                document.getElementById('modalNominalPenarikan').innerText = nasabah.nominal_penarikan || '-Rp. 0';
             } else {
                 dot.className = 'w-2 h-2 rounded-full bg-red-600 inline-block';
                 textStatus.className = 'text-[11px] font-bold text-red-700';
                 textStatus.innerText = 'Non Aktif';
                 badgeStatus.className = 'bg-[#F5B7B7] text-[#8E2828] text-[10px] font-bold px-3 py-0.5 rounded-full';
                 badgeStatus.innerText = 'Non Aktif';
-
-                document.getElementById('modalTglSetoran').innerText = nasabah.tgl_setoran || 'Tidak Ada Transaksi';
-                document.getElementById('modalNominalSetoran').innerText = nasabah.nominal_setoran || '+Rp. 0';
-                document.getElementById('modalTglPenarikan').innerText = nasabah.tgl_penarikan || 'Tidak Ada Transaksi';
-                document.getElementById('modalNominalPenarikan').innerText = nasabah.nominal_penarikan || '-Rp. 0';
             }
+
+            document.getElementById('modalTglSetoran').innerText = nasabah.tgl_setoran || 'Tidak Ada Transaksi';
+            document.getElementById('modalNominalSetoran').innerText = nasabah.nominal_setoran || '+Rp. 0';
+            document.getElementById('modalTglPenarikan').innerText = nasabah.tgl_penarikan || 'Tidak Ada Transaksi';
+            document.getElementById('modalNominalPenarikan').innerText = nasabah.nominal_penarikan || '-Rp. 0';
 
             document.getElementById('modalDetailNasabah').classList.remove('hidden');
         }
@@ -841,22 +978,10 @@
             document.getElementById('modalDetailNasabah').classList.add('hidden');
         }
 
-        // Filter Search
-        function filterNasabah() {
-            filterTabelUmum('searchNasabah', 'tbodyNasabah');
-        }
-
-        function filterTabelUmum(inputId, tbodyId) {
-            const keyword = document.getElementById(inputId).value.toLowerCase();
-            const rows = document.querySelectorAll(`#${tbodyId} tr`);
-            rows.forEach((row) => {
-                row.style.display = row.innerText.toLowerCase().includes(keyword) ? '' : 'none';
-            });
-        }
-
         // Inisialisasi data saat halaman dimuat
         renderTabelNasabah();
-        renderTabelSetoranDanSampah();
+        renderTabelSetoran();
+        renderTabelSampah();
         renderSemuaAktivitas();
     </script>
 </body>

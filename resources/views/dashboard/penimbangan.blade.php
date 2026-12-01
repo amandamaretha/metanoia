@@ -532,6 +532,7 @@
         let beratTerakhir = 0;
         let intervalTimbangan;
         let keranjangSetoran = [];
+        let isSubmittingSetoran = false;
 
         function formatRupiah(angka) {
             let numberString = Math.round(angka).toString().replace(/[^,\d]/g, '');
@@ -686,6 +687,10 @@
         // LOGIKA MODAL & VIEW 3 (Timbang IoT & Kondisi)
         // ==========================================
         function bukaModalTimbang() {
+            if (!currentNasabah || currentNasabah.status !== 'aktif') {
+                alert('Akun nasabah ini tidak aktif. Transaksi penimbangan tidak dapat dilanjutkan.');
+                return;
+            }
             if (!selectedSampahKode) {
                 alert("Silakan pilih Jenis Sampah terlebih dahulu!");
                 return;
@@ -724,6 +729,11 @@
         }
 
         function mulaiTimbang() {
+            if (!currentNasabah || currentNasabah.status !== 'aktif') {
+                tutupModalTimbang();
+                alert('Akun nasabah ini tidak aktif. Transaksi penimbangan tidak dapat dilanjutkan.');
+                return;
+            }
             tutupModalTimbang();
             tampilkanView('viewProsesTimbang');
 
@@ -873,14 +883,15 @@
             }
 
             const totalBerat = keranjangSetoran.reduce((sum, item) => sum + item.berat, 0);
-            const totalSaldo = keranjangSetoran.reduce((sum, item) => sum + item.total, 0);
+            const persenNasabah = {{ config('metanoia.setoran.bagian_nasabah_persen', 90) }};
+            const bagianNasabah = keranjangSetoran.reduce((sum, item) => sum + (Math.floor((item.total * persenNasabah) / 100 / 100) * 100), 0);
 
             if (currentNasabah) {
                 document.getElementById('ringkasanNamaNasabah').innerText = currentNasabah.nama;
                 document.getElementById('ringkasanTelpNasabah').innerText = currentNasabah.telp || '-';
             }
             document.getElementById('ringkasanTotalBerat').innerText = totalBerat.toFixed(2).replace('.', ',') + " Kg";
-            document.getElementById('ringkasanTotalSaldo').innerText = "Rp. " + formatRupiah(totalSaldo);
+            document.getElementById('ringkasanTotalSaldo').innerText = "Rp. " + formatRupiah(bagianNasabah);
 
             document.getElementById('modalKonfirmasiSetoran').classList.remove('hidden');
         }
@@ -894,7 +905,17 @@
             tampilkanView('viewPilihJenis');
         }
 
+        function updateSaldoDaftarNasabah(nasabahId, saldoTerbaru) {
+            const row = document.querySelector(`.nasabah-item[data-id="${nasabahId}"]`);
+            if (row) {
+                row.dataset.saldo = String(saldoTerbaru);
+            }
+        }
+
         async function selesaiSetoran() {
+            if (isSubmittingSetoran) {
+                return;
+            }
             if (keranjangSetoran.length === 0) {
                 alert("Keranjang setoran masih kosong!");
                 return;
@@ -903,13 +924,19 @@
                 alert("Nasabah belum dipilih!");
                 return;
             }
+            if (currentNasabah.status !== 'aktif') {
+                alert("Akun nasabah ini tidak aktif. Transaksi penimbangan tidak dapat dilanjutkan.");
+                return;
+            }
 
+            isSubmittingSetoran = true;
             try {
                 let totalBerhasil = 0;
-                let lastSaldo = 0;
+                let lastSaldo = currentNasabah.saldo || 0;
                 let lastNota = '';
 
-                for (const item of keranjangSetoran) {
+                while (keranjangSetoran.length > 0) {
+                    const item = keranjangSetoran[0];
                     const response = await fetch('{{ route('pengelola.penimbangan.store') }}', {
                         method: 'POST',
                         headers: {
@@ -928,21 +955,30 @@
 
                     const data = await response.json();
                     if (!response.ok || !data.success) {
+                        renderTabelKeranjang();
+                        updateBadgeKeranjang();
+                        tutupModalKonfirmasiSetoran();
                         alert(data.message || 'Gagal memproses setoran.');
                         return;
                     }
 
+                    // Hapus item yang sudah tersimpan agar tidak terduplikasi bila item berikutnya gagal
+                    keranjangSetoran.shift();
                     currentIdempotencyToken = data.data.next_idempotency_token;
                     totalBerhasil++;
                     lastSaldo = data.data.saldo_terbaru;
                     lastNota = data.data.nomor_nota;
+
+                    currentNasabah.saldo = lastSaldo;
+                    updateKartuNasabah(currentNasabah);
+                    updateSaldoDaftarNasabah(currentNasabah.id, lastSaldo);
                 }
 
+                renderTabelKeranjang();
+                updateBadgeKeranjang();
                 tutupModalKonfirmasiSetoran();
                 alert(`Setoran berhasil dikonfirmasi! (${totalBerhasil} setoran dicatat, Nota: ${lastNota}, Saldo Baru Nasabah: Rp ${formatRupiah(lastSaldo)})`);
 
-                keranjangSetoran = [];
-                updateBadgeKeranjang();
                 selectedSampahKode = null;
 
                 document.getElementById("searchInput").value = "";
@@ -951,7 +987,12 @@
 
                 tampilkanView('viewCariNasabah');
             } catch (err) {
+                renderTabelKeranjang();
+                updateBadgeKeranjang();
+                tutupModalKonfirmasiSetoran();
                 alert('Terjadi kesalahan jaringan saat memproses setoran.');
+            } finally {
+                isSubmittingSetoran = false;
             }
         }
 

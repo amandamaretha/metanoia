@@ -156,7 +156,7 @@
                         </div>
                         <div>
                             <p class="text-[10px] font-bold text-gray-700">Bagian Nasabah (90%)</p>
-                            <p class="text-base font-extrabold text-gray-900 leading-tight">-</p>
+                            <p class="text-base font-extrabold text-gray-900 leading-tight">Rp. {{ number_format($bagianNasabah ?? 0, 0, ',', '.') }}</p>
                             <p class="text-[9px] font-semibold text-green-700 mt-0.5">
                                 <i class="fa-solid fa-caret-up"></i> 15% <span class="text-gray-500 font-normal">Dari Pekan Sebelumnya</span>
                             </p>

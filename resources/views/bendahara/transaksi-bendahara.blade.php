@@ -107,157 +107,37 @@
                                 </tr>
                             </thead>
                             <tbody id="tbodyRiwayat" class="divide-y divide-gray-100 text-gray-700">
-                                <!-- Baris 1 -->
-                                <tr class="bg-gray-100">
-                                    <td class="py-3 px-3 font-medium col-no">1</td>
-                                    <td class="py-3 px-3 col-tanggal">10/10/2026</td>
-                                    <td class="py-3 px-3 text-center col-jenis">
-                                        <span class="inline-block bg-[#F5B7B7] text-[#8E2828] font-semibold px-3 py-1 rounded text-[11px] w-24">
-                                            Pengeluaran
-                                        </span>
-                                    </td>
-                                    <td class="py-3 px-3 col-keterangan">Alokasi Operasional setoran</td>
-                                    <td class="py-3 px-3 font-medium col-nominal">Rp 150.000</td>
-                                    <td class="py-3 px-3 text-center">
-                                        <div class="flex items-center justify-center gap-1.5">
-                                            <button type="button" onclick="bukaEdit(this)" class="bg-[#2185D0] hover:bg-blue-600 text-white font-semibold px-3 py-1 rounded text-[11px] transition">Edit</button>
-                                            <button type="button" onclick="bukaKonfirmasiHapus(this)" class="bg-[#C83E3B] hover:bg-red-700 text-white font-semibold px-3 py-1 rounded text-[11px] transition">Hapus</button>
-                                        </div>
-                                    </td>
-                                </tr>
-
-                                <!-- Baris 2 -->
-                                <tr class="bg-white">
-                                    <td class="py-3 px-3 font-medium col-no">2</td>
-                                    <td class="py-3 px-3 col-tanggal">01/10/2026</td>
-                                    <td class="py-3 px-3 text-center col-jenis">
-                                        <span class="inline-block bg-[#9EE29E] text-[#1F631F] font-semibold px-3 py-1 rounded text-[11px] w-24">
-                                            Pemasukan
-                                        </span>
-                                    </td>
-                                    <td class="py-3 px-3 col-keterangan">Penjualan sampah ke BSI</td>
-                                    <td class="py-3 px-3 font-medium col-nominal">Rp 2.000.000</td>
-                                    <td class="py-3 px-3 text-center">
-                                        <div class="flex items-center justify-center gap-1.5">
-                                            <button type="button" onclick="bukaEdit(this)" class="bg-[#2185D0] hover:bg-blue-600 text-white font-semibold px-3 py-1 rounded text-[11px] transition">Edit</button>
-                                            <button type="button" onclick="bukaKonfirmasiHapus(this)" class="bg-[#C83E3B] hover:bg-red-700 text-white font-semibold px-3 py-1 rounded text-[11px] transition">Hapus</button>
-                                        </div>
-                                    </td>
-                                </tr>
-
-                                <!-- Baris 3 -->
-                                <tr class="bg-gray-100">
-                                    <td class="py-3 px-3 font-medium col-no">3</td>
-                                    <td class="py-3 px-3 col-tanggal">10/10/2026</td>
-                                    <td class="py-3 px-3 text-center col-jenis">
-                                        <span class="inline-block bg-[#F5B7B7] text-[#8E2828] font-semibold px-3 py-1 rounded text-[11px] w-24">
-                                            Pengeluaran
-                                        </span>
-                                    </td>
-                                    <td class="py-3 px-3 col-keterangan">Perlengkapan Operasional</td>
-                                    <td class="py-3 px-3 font-medium col-nominal">Rp 50.000</td>
-                                    <td class="py-3 px-3 text-center">
-                                        <div class="flex items-center justify-center gap-1.5">
-                                            <button type="button" onclick="bukaEdit(this)" class="bg-[#2185D0] hover:bg-blue-600 text-white font-semibold px-3 py-1 rounded text-[11px] transition">Edit</button>
-                                            <button type="button" onclick="bukaKonfirmasiHapus(this)" class="bg-[#C83E3B] hover:bg-red-700 text-white font-semibold px-3 py-1 rounded text-[11px] transition">Hapus</button>
-                                        </div>
-                                    </td>
-                                </tr>
-
-                                <!-- Baris 4 -->
-                                <tr class="bg-white">
-                                    <td class="py-3 px-3 font-medium col-no">4</td>
-                                    <td class="py-3 px-3 col-tanggal">01/10/2026</td>
-                                    <td class="py-3 px-3 text-center col-jenis">
-                                        <span class="inline-block bg-[#9EE29E] text-[#1F631F] font-semibold px-3 py-1 rounded text-[11px] w-24">
-                                            Pemasukan
-                                        </span>
-                                    </td>
-                                    <td class="py-3 px-3 col-keterangan">Penjualan sampah ke BSI</td>
-                                    <td class="py-3 px-3 font-medium col-nominal">Rp 2.000.000</td>
-                                    <td class="py-3 px-3 text-center">
-                                        <div class="flex items-center justify-center gap-1.5">
-                                            <button type="button" onclick="bukaEdit(this)" class="bg-[#2185D0] hover:bg-blue-600 text-white font-semibold px-3 py-1 rounded text-[11px] transition">Edit</button>
-                                            <button type="button" onclick="bukaKonfirmasiHapus(this)" class="bg-[#C83E3B] hover:bg-red-700 text-white font-semibold px-3 py-1 rounded text-[11px] transition">Hapus</button>
-                                        </div>
-                                    </td>
-                                </tr>
-
-                                <!-- Baris 5 -->
-                                <tr class="bg-gray-100">
-                                    <td class="py-3 px-3 font-medium col-no">5</td>
-                                    <td class="py-3 px-3 col-tanggal">10/10/2026</td>
-                                    <td class="py-3 px-3 text-center col-jenis">
-                                        <span class="inline-block bg-[#F5B7B7] text-[#8E2828] font-semibold px-3 py-1 rounded text-[11px] w-24">
-                                            Pengeluaran
-                                        </span>
-                                    </td>
-                                    <td class="py-3 px-3 col-keterangan">Transportasi dan Pengangkutan</td>
-                                    <td class="py-3 px-3 font-medium col-nominal">Rp 150.000</td>
-                                    <td class="py-3 px-3 text-center">
-                                        <div class="flex items-center justify-center gap-1.5">
-                                            <button type="button" onclick="bukaEdit(this)" class="bg-[#2185D0] hover:bg-blue-600 text-white font-semibold px-3 py-1 rounded text-[11px] transition">Edit</button>
-                                            <button type="button" onclick="bukaKonfirmasiHapus(this)" class="bg-[#C83E3B] hover:bg-red-700 text-white font-semibold px-3 py-1 rounded text-[11px] transition">Hapus</button>
-                                        </div>
-                                    </td>
-                                </tr>
-
-                                <!-- Baris 6 -->
-                                <tr class="bg-white">
-                                    <td class="py-3 px-3 font-medium col-no">6</td>
-                                    <td class="py-3 px-3 col-tanggal">01/10/2026</td>
-                                    <td class="py-3 px-3 text-center col-jenis">
-                                        <span class="inline-block bg-[#9EE29E] text-[#1F631F] font-semibold px-3 py-1 rounded text-[11px] w-24">
-                                            Pemasukan
-                                        </span>
-                                    </td>
-                                    <td class="py-3 px-3 col-keterangan">Penjualan sampah ke BSI</td>
-                                    <td class="py-3 px-3 font-medium col-nominal">Rp 2.000.000</td>
-                                    <td class="py-3 px-3 text-center">
-                                        <div class="flex items-center justify-center gap-1.5">
-                                            <button type="button" onclick="bukaEdit(this)" class="bg-[#2185D0] hover:bg-blue-600 text-white font-semibold px-3 py-1 rounded text-[11px] transition">Edit</button>
-                                            <button type="button" onclick="bukaKonfirmasiHapus(this)" class="bg-[#C83E3B] hover:bg-red-700 text-white font-semibold px-3 py-1 rounded text-[11px] transition">Hapus</button>
-                                        </div>
-                                    </td>
-                                </tr>
-
-                                <!-- Baris 7 -->
-                                <tr class="bg-gray-100">
-                                    <td class="py-3 px-3 font-medium col-no">7</td>
-                                    <td class="py-3 px-3 col-tanggal">10/10/2026</td>
-                                    <td class="py-3 px-3 text-center col-jenis">
-                                        <span class="inline-block bg-[#F5B7B7] text-[#8E2828] font-semibold px-3 py-1 rounded text-[11px] w-24">
-                                            Pengeluaran
-                                        </span>
-                                    </td>
-                                    <td class="py-3 px-3 col-keterangan">Perawatan Alat</td>
-                                    <td class="py-3 px-3 font-medium col-nominal">Rp 150.000</td>
-                                    <td class="py-3 px-3 text-center">
-                                        <div class="flex items-center justify-center gap-1.5">
-                                            <button type="button" onclick="bukaEdit(this)" class="bg-[#2185D0] hover:bg-blue-600 text-white font-semibold px-3 py-1 rounded text-[11px] transition">Edit</button>
-                                            <button type="button" onclick="bukaKonfirmasiHapus(this)" class="bg-[#C83E3B] hover:bg-red-700 text-white font-semibold px-3 py-1 rounded text-[11px] transition">Hapus</button>
-                                        </div>
-                                    </td>
-                                </tr>
-
-                                <!-- Baris 8 -->
-                                <tr class="bg-white">
-                                    <td class="py-3 px-3 font-medium col-no">8</td>
-                                    <td class="py-3 px-3 col-tanggal">01/10/2026</td>
-                                    <td class="py-3 px-3 text-center col-jenis">
-                                        <span class="inline-block bg-[#9EE29E] text-[#1F631F] font-semibold px-3 py-1 rounded text-[11px] w-24">
-                                            Pemasukan
-                                        </span>
-                                    </td>
-                                    <td class="py-3 px-3 col-keterangan">Penjualan sampah ke BSI</td>
-                                    <td class="py-3 px-3 font-medium col-nominal">Rp 2.000.000</td>
-                                    <td class="py-3 px-3 text-center">
-                                        <div class="flex items-center justify-center gap-1.5">
-                                            <button type="button" onclick="bukaEdit(this)" class="bg-[#2185D0] hover:bg-blue-600 text-white font-semibold px-3 py-1 rounded text-[11px] transition">Edit</button>
-                                            <button type="button" onclick="bukaKonfirmasiHapus(this)" class="bg-[#C83E3B] hover:bg-red-700 text-white font-semibold px-3 py-1 rounded text-[11px] transition">Hapus</button>
-                                        </div>
-                                    </td>
-                                </tr>
+                                @forelse ($riwayatTransaksi as $index => $t)
+                                    <tr class="{{ $loop->iteration % 2 === 1 ? 'bg-gray-100' : 'bg-white' }}" data-id="{{ $t->id }}">
+                                        <td class="py-3 px-3 font-medium col-no">{{ $loop->iteration }}</td>
+                                        <td class="py-3 px-3 col-tanggal">{{ $t->tanggal->format('d/m/Y') }}</td>
+                                        <td class="py-3 px-3 text-center col-jenis">
+                                            @if ($t->jenis === 'pemasukan')
+                                                <span class="inline-block bg-[#9EE29E] text-[#1F631F] font-semibold px-3 py-1 rounded text-[11px] w-24">
+                                                    Pemasukan
+                                                </span>
+                                            @else
+                                                <span class="inline-block bg-[#F5B7B7] text-[#8E2828] font-semibold px-3 py-1 rounded text-[11px] w-24">
+                                                    Pengeluaran
+                                                </span>
+                                            @endif
+                                        </td>
+                                        <td class="py-3 px-3 col-keterangan">{{ $t->keterangan }}</td>
+                                        <td class="py-3 px-3 font-medium col-nominal">Rp {{ number_format($t->nominal, 0, ',', '.') }}</td>
+                                        <td class="py-3 px-3 text-center">
+                                            <div class="flex items-center justify-center gap-1.5">
+                                                <button type="button" onclick="bukaEdit(this)" class="bg-[#2185D0] hover:bg-blue-600 text-white font-semibold px-3 py-1 rounded text-[11px] transition">Edit</button>
+                                                <button type="button" onclick="bukaKonfirmasiHapus(this)" class="bg-[#C83E3B] hover:bg-red-700 text-white font-semibold px-3 py-1 rounded text-[11px] transition">Hapus</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="6" class="text-center py-6 text-xs text-gray-500">
+                                            Data transaksi tidak ditemukan.
+                                        </td>
+                                    </tr>
+                                @endforelse
                             </tbody>
                         </table>
                     </div>
@@ -433,6 +313,7 @@
     </div>
 
     <script>
+        const csrfToken = '{{ csrf_token() }}';
         let barisDipilih = null;
 
         // Format Rupiah dengan titik pemisah ribuan
@@ -452,7 +333,8 @@
             rows.forEach((row) => {
                 if (row.style.display !== 'none') {
                     visibleIndex++;
-                    row.querySelector('.col-no').innerText = visibleIndex;
+                    const colNo = row.querySelector('.col-no');
+                    if (colNo) colNo.innerText = visibleIndex;
                     row.classList.remove('bg-gray-100', 'bg-white');
                     row.classList.add(visibleIndex % 2 === 1 ? 'bg-gray-100' : 'bg-white');
                 }
@@ -490,8 +372,31 @@
             barisDipilih = null;
         }
 
-        function konfirmasiHapusBaris() {
+        async function konfirmasiHapusBaris() {
             if (barisDipilih) {
+                const id = barisDipilih.dataset.id;
+                if (id) {
+                    try {
+                        const response = await fetch(`/bendahara/transaksi/${id}`, {
+                            method: 'DELETE',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken,
+                                'Accept': 'application/json'
+                            }
+                        });
+                        const data = await response.json();
+                        if (!response.ok || !data.success) {
+                            alert(data.message || 'Gagal menghapus transaksi.');
+                            tutupModalHapus();
+                            return;
+                        }
+                    } catch (err) {
+                        alert('Terjadi kesalahan saat menghapus transaksi.');
+                        tutupModalHapus();
+                        return;
+                    }
+                }
                 barisDipilih.remove();
                 rapikanBarisTabel();
             }
@@ -560,10 +465,11 @@
             barisDipilih = null;
         }
 
-        function simpanEdit(event) {
+        async function simpanEdit(event) {
             event.preventDefault();
 
             if (barisDipilih) {
+                const id = barisDipilih.dataset.id;
                 // Konversi yyyy-mm-dd -> dd/mm/yyyy
                 const dateVal = document.getElementById('editTanggal').value;
                 const parts = dateVal.split('-');
@@ -572,6 +478,34 @@
                 const jenisVal = document.getElementById('editJenisValue').value;
                 const keteranganVal = document.getElementById('editKeterangan').value.trim();
                 const nominalVal = document.getElementById('editNominal').value.trim();
+
+                if (id) {
+                    try {
+                        const response = await fetch(`/bendahara/transaksi/${id}`, {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken,
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                tanggal: dateVal,
+                                jenis: jenisVal.toLowerCase(),
+                                keterangan: keteranganVal,
+                                nominal: nominalVal
+                            })
+                        });
+
+                        const data = await response.json();
+                        if (!response.ok || !data.success) {
+                            alert(data.message || 'Gagal menyimpan transaksi.');
+                            return;
+                        }
+                    } catch (err) {
+                        alert('Terjadi kesalahan saat menyimpan transaksi.');
+                        return;
+                    }
+                }
 
                 barisDipilih.querySelector('.col-tanggal').innerText = formattedDate;
                 barisDipilih.querySelector('.col-keterangan').innerText = keteranganVal;
@@ -596,30 +530,9 @@
 
         // --- FUNGSI DOWNLOAD DATA (CSV) ---
         function downloadCSV() {
-            const rows = document.querySelectorAll('#tabelRiwayat tr');
-            let csvContent = [];
-
-            rows.forEach((row) => {
-                if (row.style.display !== 'none') {
-                    const cols = row.querySelectorAll('th, td');
-                    let rowData = [];
-                    // Ambil 5 kolom pertama (No, Tanggal, Jenis, Keterangan, Nominal) tanpa kolom Aksi
-                    for (let i = 0; i < 5; i++) {
-                        let text = cols[i].innerText.replace(/\s+/g, ' ').trim();
-                        rowData.push(`"${text}"`);
-                    }
-                    csvContent.push(rowData.join(','));
-                }
-            });
-
-            const blob = new Blob([csvContent.join('\n')], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.setAttribute('download', 'riwayat-transaksi-metanoia.csv');
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
+            const searchVal = document.getElementById('searchInput').value.trim();
+            const url = '{{ route('bendahara.transaksi.download') }}' + (searchVal ? '?search=' + encodeURIComponent(searchVal) : '');
+            window.location.href = url;
         }
     </script>
 </body>

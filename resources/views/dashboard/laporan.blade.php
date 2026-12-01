@@ -129,7 +129,7 @@
                     <div class="bg-[#FFEBEE] border border-[#ffcdd2] rounded-lg p-4 flex items-center justify-between shadow-sm">
                         <div class="flex flex-col">
                             <span class="text-gray-700 text-sm font-semibold mb-1">Bagian Nasabah (90%)</span>
-                            <span class="text-xl font-extrabold text-black mt-1">-</span>
+                            <span class="text-xl font-extrabold text-black mt-1">Rp. {{ number_format($ringkasan['bagian_nasabah'] ?? 0, 0, ',', '.') }}</span>
                             <span class="text-[10px] text-gray-500 mt-2"><span class="text-green-600 font-bold"><i class="fa-solid fa-chevron-up"></i> 15%</span><br>Dari Pekan Sebelumnya</span>
                         </div>
                         <i class="fa-regular fa-user text-[#ef9a9a] text-5xl opacity-50 mr-2"></i>
@@ -200,8 +200,8 @@
                                     <td class="py-2 px-2 text-right border-r border-gray-200">{{ number_format($item->total_berat, 1, ',', '.') }}</td>
                                     <td class="py-2 px-2 text-right border-r border-gray-200">{{ number_format($item->harga_per_kg, 0, ',', '.') }}</td>
                                     <td class="py-2 px-2 text-right border-r border-gray-200">{{ number_format($item->nilai_setoran, 0, ',', '.') }}</td>
-                                    <td class="py-2 px-2 text-right border-r border-gray-200">-</td>
-                                    <td class="py-2 px-2 text-right">-</td>
+                                    <td class="py-2 px-2 text-right border-r border-gray-200">{{ number_format($item->bagian_nasabah, 0, ',', '.') }}</td>
+                                    <td class="py-2 px-2 text-right">{{ number_format($item->bagian_bsse, 0, ',', '.') }}</td>
                                 </tr>
                             @empty
                                 <tr>

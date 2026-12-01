@@ -56,7 +56,7 @@
                     <a href="{{ route('pengelola.detail-sampah.tambah') }}" class="bg-[#5C8A8A] hover:bg-[#4a7070] text-white font-bold py-2.5 px-6 rounded-md shadow-md transition-colors text-[15px] flex items-center gap-2 border-[1.5px] border-white">
                         <i class="fa-solid fa-circle-plus"></i> Tambah Produk
                     </a>
-                    <a href="{{ route('pengelola.detail-sampah.ubah', $jenisSampah->first()?->id ?? 1) }}" class="bg-[#FF0000] hover:bg-red-700 text-white font-bold py-2.5 px-6 rounded-md shadow-md transition-colors text-[15px] flex items-center gap-2 border-[1.5px] border-white">
+                    <a href="javascript:void(0)" id="btnUbahProduk" class="bg-[#FF0000] hover:bg-red-700 text-white font-bold py-2.5 px-6 rounded-md shadow-md transition-colors text-[15px] flex items-center gap-2 border-[1.5px] border-white">
                         <i class="fa-solid fa-pen-to-square"></i> Ubah Produk
                     </a>
                 </div>
@@ -65,49 +65,58 @@
             <!-- AREA GRID -->
             <div class="px-10 py-8 flex-1 overflow-y-auto">
                 <div id="gridProdukContainer" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                    <!-- Data akan dirender otomatis oleh JavaScript -->
+                    @foreach ($jenisSampah as $item)
+                        @php
+                            $gambarUrl = $item->gambar ? Storage::url($item->gambar) : null;
+                        @endphp
+                        <div class="kartu-produk bg-[#CBE6E0] border-[1.5px] border-[#103D34] rounded-xl p-2.5 flex items-stretch gap-3 hover:shadow-md cursor-pointer transition-shadow h-28" data-url="{{ route('pengelola.detail-sampah.ubah', $item->id) }}">
+                            <div class="w-[90px] h-full bg-white rounded-lg flex-shrink-0 overflow-hidden border border-gray-300 flex items-center justify-center">
+                                @if ($gambarUrl)
+                                    <img src="{{ $gambarUrl }}" alt="{{ $item->nama }}" class="w-full h-full object-cover">
+                                @else
+                                    <div class="w-full h-full bg-gray-100 flex items-center justify-center text-gray-400 text-[10px]">Gambar</div>
+                                @endif
+                            </div>
+                            <div class="flex flex-col flex-1 justify-center items-center px-1 text-center">
+                                <span class="font-extrabold text-[#103D34] text-xl leading-tight">{{ $item->kode }}</span>
+                                <span class="font-bold text-[#103D34] text-[12px] leading-tight mb-1">{{ $item->nama }}</span>
+                                <span class="text-[#103D34] text-[9px] leading-tight overflow-hidden text-ellipsis line-clamp-3">{{ $item->deskripsi }}</span>
+                            </div>
+                        </div>
+                    @endforeach
                 </div>
             </div>
 
         </main>
     </div>
 
-    <!-- JAVASCRIPT LOGIKA MENGAMBIL DATA PRODUK -->
+    <!-- JAVASCRIPT LOGIKA INTERAKSI PRODUK -->
     <script>
         document.addEventListener("DOMContentLoaded", function() {
-            let container = document.getElementById("gridProdukContainer");
-            let dataProduk = JSON.parse(localStorage.getItem('db_jenis_sampah'));
+            let urlParams = new URLSearchParams(window.location.search);
+            let editMode = urlParams.get('mode') === 'ubah';
+            let btnUbah = document.getElementById("btnUbahProduk");
+            let cards = document.querySelectorAll(".kartu-produk");
 
-            if (!dataProduk || dataProduk.length === 0) {
-                dataProduk = [
-                    { kode: 'POS', nama: 'Gelas / Cup Bening Bersih', deskripsi: 'Gelas Plastik kemasan warna bening yang sudah dipotong bibir gelasnya', harga: '3800' },
-                    { kode: 'P06', nama: 'Botol Putih', deskripsi: 'Botol plastik bahan PET berwarna putih pekat, bebas dari tutup botol & label', harga: '3200' },
-                    { kode: 'P07', nama: 'Ember warna campur', deskripsi: 'Wadah/kemasan plastik berbahan PP contoh jerigen, HDPE, LDPE, & ember, botol oli, botol sampo', harga: '2500' }
-                ];
-                localStorage.setItem('db_jenis_sampah', JSON.stringify(dataProduk));
+            if (btnUbah) {
+                btnUbah.setAttribute("data-mode", editMode ? "ubah" : "lihat");
+                btnUbah.addEventListener("click", function(e) {
+                    e.preventDefault();
+                    editMode = !editMode;
+                    btnUbah.setAttribute("data-mode", editMode ? "ubah" : "lihat");
+                });
             }
 
-            let htmlContent = "";
-            dataProduk.forEach(item => {
-                let thumbnailHtml = item.gambar
-                    ? `<img src="${item.gambar}" alt="${item.nama}" class="w-full h-full object-cover">`
-                    : `<div class="w-full h-full bg-gray-100 flex items-center justify-center text-gray-400 text-[10px]">Gambar</div>`;
-
-                htmlContent += `
-                    <div class="bg-[#CBE6E0] border-[1.5px] border-[#103D34] rounded-xl p-2.5 flex items-stretch gap-3 hover:shadow-md cursor-pointer transition-shadow h-28">
-                        <div class="w-[90px] h-full bg-white rounded-lg flex-shrink-0 overflow-hidden border border-gray-300 flex items-center justify-center">
-                            ${thumbnailHtml}
-                        </div>
-                        <div class="flex flex-col flex-1 justify-center items-center px-1 text-center">
-                            <span class="font-extrabold text-[#103D34] text-xl leading-tight">${item.kode}</span>
-                            <span class="font-bold text-[#103D34] text-[12px] leading-tight mb-1">${item.nama}</span>
-                            <span class="text-[#103D34] text-[9px] leading-tight overflow-hidden text-ellipsis line-clamp-3">${item.deskripsi}</span>
-                        </div>
-                    </div>
-                `;
+            cards.forEach(card => {
+                card.addEventListener("click", function() {
+                    if (editMode) {
+                        let targetUrl = this.getAttribute("data-url");
+                        if (targetUrl) {
+                            window.location.href = targetUrl;
+                        }
+                    }
+                });
             });
-
-            container.innerHTML = htmlContent;
         });
     </script>
 </body>

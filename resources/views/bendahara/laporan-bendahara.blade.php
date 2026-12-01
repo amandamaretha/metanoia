@@ -205,12 +205,12 @@
                     <div class="mt-12 pt-4 relative flex items-center justify-center">
                         <span class="text-[11px] text-gray-400 font-medium">Bank Sampah Saung Egang</span>
 
-                        <a href="{{ route('bendahara.laporan-keuangan.cetak', ['tanggal_mulai' => $startDate ?? now()->toDateString(), 'tanggal_selesai' => $endDate ?? now()->toDateString()]) }}"
-                           target="_blank"
-                           id="btnDownloadPdf"
-                           class="sm:absolute sm:right-0 bg-[#5B8C5A] hover:bg-[#4A7549] text-white font-bold text-xs px-5 py-2.5 rounded-md shadow-sm transition inline-block">
+                        <button type="button"
+                                id="btnDownloadPdf"
+                                onclick="window.print()"
+                                class="sm:absolute sm:right-0 bg-[#5B8C5A] hover:bg-[#4A7549] text-white font-bold text-xs px-5 py-2.5 rounded-md shadow-sm transition">
                             Download PDF
-                        </a>
+                        </button>
                     </div>
                 </div>
 
