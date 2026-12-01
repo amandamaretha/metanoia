@@ -77,11 +77,12 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Pembulatan Nilai Setoran
+    | Pembulatan & Pembagian Nilai Setoran
     |--------------------------------------------------------------------------
     |
     | Kelipatan pembulatan rupiah (default: 100).
     | Mode pembulatan: 'terdekat' (setengah ke atas / half-up).
+    | Bagian nasabah default: 90% (sisanya 10% untuk BSSE).
     |
     */
     'pembulatan' => [
@@ -89,17 +90,52 @@ return [
         'mode' => 'terdekat',
     ],
 
+    'setoran' => [
+        'bagian_nasabah_persen' => (int) env('SETORAN_BAGIAN_NASABAH_PERSEN', 90),
+    ],
+
     /*
     |--------------------------------------------------------------------------
-    | Mode Pemotongan Saldo Penarikan
+    | Mode Pemotongan Saldo & Periode Penarikan
     |--------------------------------------------------------------------------
     |
     | Menentukan kapan saldo nasabah dipotong saat pengajuan penarikan:
     | - 'persetujuan' (default): saldo langsung dipotong saat pengajuan disetujui oleh Ketua.
     | - 'penyerahan': saldo dipotong saat uang diserahkan oleh Bendahara.
+    | Periode penarikan: jeda minimal dalam bulan sejak tanggal pendaftaran nasabah.
     |
     */
     'penarikan' => [
         'potong_saldo_saat' => env('PENARIKAN_POTONG_SALDO_SAAT', 'persetujuan'),
+        'periode_bulan' => (int) env('PENARIKAN_PERIODE_BULAN', 6),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Faktor Kondisi Harga & Kategori Berdasarkan Kode Produk
+    |--------------------------------------------------------------------------
+    |
+    | Menghitung harga per kg berdasarkan kondisi sampah:
+    | - sudah_dipilah (1.0 dari harga input)
+    | - belum_dipilah (0.75 dari harga input)
+    | - campuran (0.5 dari harga input)
+    |
+    | Menentukan kategori secara otomatis dari huruf pertama kode sampah.
+    |
+    */
+    'harga' => [
+        'faktor_kondisi' => [
+            'sudah_dipilah' => 1.0,
+            'belum_dipilah' => 0.75,
+            'campuran' => 0.5,
+        ],
+    ],
+
+    'kategori_dari_kode' => [
+        'P' => 'Plastik',
+        'K' => 'Kertas',
+        'L' => 'Logam',
+        'G' => 'Kaca',
+        'lainnya' => 'Lainnya',
     ],
 ];

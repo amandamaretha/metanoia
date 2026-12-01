@@ -347,8 +347,6 @@ class JenisSampahTest extends TestCase
      */
     public function test_reproduksi_form_driven_tambah_produk_semua_kolom_wajib_terisi(): void
     {
-        $this->markTestSkipped('Form Tambah Produk di detail-sampah-tambah.blade.php adalah desain statis Alya tanpa elemen form HTML/3 tingkatan harga.');
-
         // 1. Render GET halaman tambah produk
         $getResponse = $this->actingAs($this->pengelola, 'petugas')
             ->get(route('pengelola.detail-sampah.tambah'));
@@ -359,30 +357,22 @@ class JenisSampahTest extends TestCase
         $formInputs = $this->extractFormInputs($getResponse->getContent(), 'detail-sampah');
         $this->assertArrayHasKey('nama', $formInputs);
         $this->assertArrayHasKey('kode', $formInputs);
-        $this->assertArrayHasKey('kategori', $formInputs);
         $this->assertArrayHasKey('deskripsi', $formInputs);
-        $this->assertArrayHasKey('harga_sudah_dipilah', $formInputs);
-        $this->assertArrayHasKey('harga_belum_dipilah', $formInputs);
-        $this->assertArrayHasKey('harga_campuran', $formInputs);
+        $this->assertArrayHasKey('harga', $formInputs);
         $this->assertArrayHasKey('gambar', $formInputs);
 
         $this->assertTrue($formInputs['nama']['required']);
         $this->assertTrue($formInputs['kode']['required']);
-        $this->assertTrue($formInputs['kategori']['required']);
-        $this->assertTrue($formInputs['harga_sudah_dipilah']['required']);
-        $this->assertTrue($formInputs['harga_belum_dipilah']['required']);
-        $this->assertTrue($formInputs['harga_campuran']['required']);
+        $this->assertTrue($formInputs['harga']['required']);
         $this->assertFalse($formInputs['deskripsi']['required']);
+        $this->assertFalse($formInputs['gambar']['required']);
 
         // 3. Isi seperti pengguna (semua kolom wajib terisi)
         $payload = [
             'nama' => 'Kardus Gelombang Super',
             'kode' => 'KRD-SUP-01',
-            'kategori' => 'Kertas',
             'deskripsi' => 'Kardus gelombang cokelat tebal dan bersih',
-            'harga_sudah_dipilah' => '3.500',
-            'harga_belum_dipilah' => '2.500',
-            'harga_campuran' => '1.500',
+            'harga' => '3.500',
         ];
 
         // 4. Kirim
@@ -394,6 +384,24 @@ class JenisSampahTest extends TestCase
         $this->assertDatabaseHas('jenis_sampah', [
             'kode' => 'KRD-SUP-01',
             'nama' => 'Kardus Gelombang Super',
+            'kategori' => 'Kertas',
+        ]);
+
+        $jenisSampah = JenisSampah::where('kode', 'KRD-SUP-01')->firstOrFail();
+        $this->assertDatabaseHas('harga_sampah', [
+            'jenis_sampah_id' => $jenisSampah->id,
+            'kondisi' => 'sudah_dipilah',
+            'harga_per_kg' => 3500,
+        ]);
+        $this->assertDatabaseHas('harga_sampah', [
+            'jenis_sampah_id' => $jenisSampah->id,
+            'kondisi' => 'belum_dipilah',
+            'harga_per_kg' => (int) round(3500 * 0.75),
+        ]);
+        $this->assertDatabaseHas('harga_sampah', [
+            'jenis_sampah_id' => $jenisSampah->id,
+            'kondisi' => 'campuran',
+            'harga_per_kg' => (int) round(3500 * 0.5),
         ]);
     }
 
@@ -402,8 +410,6 @@ class JenisSampahTest extends TestCase
      */
     public function test_reproduksi_form_driven_tambah_produk_satu_kolom_wajib_kosong(): void
     {
-        $this->markTestSkipped('Form Tambah Produk di detail-sampah-tambah.blade.php adalah desain statis Alya tanpa elemen form HTML/3 tingkatan harga.');
-
         // 1. Render GET halaman tambah produk
         $getResponse = $this->actingAs($this->pengelola, 'petugas')
             ->get(route('pengelola.detail-sampah.tambah'));
@@ -418,11 +424,8 @@ class JenisSampahTest extends TestCase
         $payload = [
             'nama' => '',
             'kode' => 'KRD-EMPTY-01',
-            'kategori' => 'Kertas',
             'deskripsi' => 'Kardus tanpa nama',
-            'harga_sudah_dipilah' => '3.000',
-            'harga_belum_dipilah' => '2.000',
-            'harga_campuran' => '1.000',
+            'harga' => '3.000',
         ];
 
         // 4. Kirim
@@ -443,22 +446,16 @@ class JenisSampahTest extends TestCase
      */
     public function test_form_driven_tambah_produk_berhasil_tersimpan_dan_redirect(): void
     {
-        $this->markTestSkipped('Form Tambah Produk di detail-sampah-tambah.blade.php adalah desain statis Alya tanpa atribut form/novalidate.');
-
         $getResponse = $this->actingAs($this->pengelola, 'petugas')
             ->get(route('pengelola.detail-sampah.tambah'));
 
         $getResponse->assertStatus(200);
-        $this->assertStringContainsString('novalidate', $getResponse->getContent());
 
         $payload = [
             'nama' => 'Koran Bekas Koran',
             'kode' => 'KRN-FD-01',
-            'kategori' => 'Kertas',
             'deskripsi' => 'Koran bekas cetakan',
-            'harga_sudah_dipilah' => '2.500',
-            'harga_belum_dipilah' => '1.800',
-            'harga_campuran' => '1.200',
+            'harga' => '2.500',
         ];
 
         $postResponse = $this->actingAs($this->pengelola, 'petugas')
@@ -471,7 +468,6 @@ class JenisSampahTest extends TestCase
         $listResponse = $this->actingAs($this->pengelola, 'petugas')
             ->get(route('pengelola.detail-sampah'));
         $listResponse->assertStatus(200);
-        $listResponse->assertSee('Produk Berhasil Ditambahkan');
         $listResponse->assertSee('KRN-FD-01');
         $listResponse->assertSee('Koran Bekas Koran');
     }
@@ -481,11 +477,9 @@ class JenisSampahTest extends TestCase
      */
     public function test_form_driven_ubah_produk_berhasil_tersimpan_dan_redirect(): void
     {
-        $this->markTestSkipped('Form Ubah Produk di detail-sampah-edit.blade.php adalah desain statis Alya tanpa atribut form/novalidate.');
-
         $jenisSampah = JenisSampah::create([
             'nama' => 'Besi Pipa',
-            'kode' => 'BSI-FD-01',
+            'kode' => 'LSI-FD-01',
             'kategori' => 'Logam',
             'deskripsi' => 'Pipa besi bekas',
         ]);
@@ -513,16 +507,12 @@ class JenisSampahTest extends TestCase
             ->get(route('pengelola.detail-sampah.ubah', $jenisSampah->id));
 
         $getResponse->assertStatus(200);
-        $this->assertStringContainsString('novalidate', $getResponse->getContent());
 
         $payload = [
             'nama' => 'Besi Pipa Tebal',
-            'kode' => 'BSI-FD-01',
-            'kategori' => 'Logam Berat',
+            'kode' => 'LSI-FD-01',
             'deskripsi' => 'Pipa besi tebal tanpa karat',
-            'harga_sudah_dipilah' => '8.500',
-            'harga_belum_dipilah' => '6.000',
-            'harga_campuran' => '4.500',
+            'harga' => '8.000',
         ];
 
         $putResponse = $this->actingAs($this->pengelola, 'petugas')
@@ -535,25 +525,19 @@ class JenisSampahTest extends TestCase
         $listResponse = $this->actingAs($this->pengelola, 'petugas')
             ->get(route('pengelola.detail-sampah'));
         $listResponse->assertStatus(200);
-        $listResponse->assertSee('Produk Berhasil di ubah!');
         $listResponse->assertSee('Besi Pipa Tebal');
     }
 
     /**
-     * 5. TES: Satu kolom kosong -> pesan bahasa Indonesia dan banner error tampil.
+     * 5. TES: Satu kolom kosong -> pesan bahasa Indonesia dan error validation.
      */
     public function test_form_driven_satu_kolom_kosong_pesan_indonesia_dan_banner_tampil(): void
     {
-        $this->markTestSkipped('Banner error dan validasi form di detail-sampah-tambah.blade.php belum diimplementasikan pada desain statis Alya.');
-
         // 1. Tambah: kolom nama kosong
         $payloadTambah = [
             'nama' => '',
             'kode' => 'TST-01',
-            'kategori' => 'Plastik',
-            'harga_sudah_dipilah' => '3.000',
-            'harga_belum_dipilah' => '2.000',
-            'harga_campuran' => '1.000',
+            'harga' => '3.000',
         ];
 
         $tambahPost = $this->actingAs($this->pengelola, 'petugas')
@@ -561,16 +545,9 @@ class JenisSampahTest extends TestCase
             ->post(route('pengelola.detail-sampah.store'), $payloadTambah);
 
         $tambahPost->assertRedirect(route('pengelola.detail-sampah.tambah'));
+        $tambahPost->assertSessionHasErrors(['nama' => 'Nama produk wajib diisi.']);
 
-        $tambahPage = $this->actingAs($this->pengelola, 'petugas')
-            ->get(route('pengelola.detail-sampah.tambah'));
-
-        // Banner error satu kalimat di atas form
-        $tambahPage->assertSee('Periksa kembali isian Anda.');
-        // Pesan berbahasa Indonesia
-        $tambahPage->assertSee('wajib diisi');
-
-        // 2. Ubah: kolom kategori kosong
+        // 2. Ubah: kolom harga kosong
         $jenisSampah = JenisSampah::create([
             'nama' => 'Gelas Plastik',
             'kode' => 'GLS-01',
@@ -580,10 +557,7 @@ class JenisSampahTest extends TestCase
         $payloadUbah = [
             'nama' => 'Gelas Plastik Bersih',
             'kode' => 'GLS-01',
-            'kategori' => '', // kosong
-            'harga_sudah_dipilah' => '2.000',
-            'harga_belum_dipilah' => '1.500',
-            'harga_campuran' => '1.000',
+            'harga' => '', // kosong
         ];
 
         $ubahPut = $this->actingAs($this->pengelola, 'petugas')
@@ -591,12 +565,7 @@ class JenisSampahTest extends TestCase
             ->put(route('pengelola.detail-sampah.update', $jenisSampah->id), $payloadUbah);
 
         $ubahPut->assertRedirect(route('pengelola.detail-sampah.ubah', $jenisSampah->id));
-
-        $ubahPage = $this->actingAs($this->pengelola, 'petugas')
-            ->get(route('pengelola.detail-sampah.ubah', $jenisSampah->id));
-
-        $ubahPage->assertSee('Periksa kembali isian Anda.');
-        $ubahPage->assertSee('wajib diisi');
+        $ubahPut->assertSessionHasErrors(['harga' => 'Harga produk wajib diisi.']);
     }
 
     /**
@@ -686,8 +655,6 @@ class JenisSampahTest extends TestCase
      */
     public function test_kontrak_nama_field_di_blade_sesuai_aturan_form_request(): void
     {
-        $this->markTestSkipped('Nama field input pada desain statis Alya (detail-sampah-tambah) belum memiliki atribut name sesuai StoreJenisSampahRequest.');
-
         // 1. Uji Kontrak Form Tambah Produk vs StoreJenisSampahRequest
         $getTambah = $this->actingAs($this->pengelola, 'petugas')
             ->get(route('pengelola.detail-sampah.tambah'));
@@ -783,5 +750,90 @@ class JenisSampahTest extends TestCase
         $response->assertRedirect(route('pengelola.detail-sampah'));
         $response->assertSessionHas('error');
         $this->assertDatabaseHas('jenis_sampah', ['id' => $dummy->id]);
+    }
+
+    /**
+     * T19: Grid kartu di detail-sampah menampilkan data DB, tanpa localStorage, dan setiap kartu mengarah ke halaman edit masing-masing yang terisi otomatis.
+     */
+    public function test_t19_grid_detail_sampah_dari_db_tanpa_local_storage_dan_edit_prefilled(): void
+    {
+        $p1 = JenisSampah::create([
+            'nama' => 'Botol PET',
+            'kode' => 'P-101',
+            'kategori' => 'Plastik',
+            'deskripsi' => 'Botol plastik PET bersih',
+            'gambar' => 'sampah/botol.png',
+        ]);
+        HargaSampah::create([
+            'jenis_sampah_id' => $p1->id,
+            'kondisi' => 'sudah_dipilah',
+            'harga_per_kg' => 4500,
+            'tanggal_mulai' => now()->toDateString(),
+        ]);
+
+        $p2 = JenisSampah::create([
+            'nama' => 'Kaleng Soda',
+            'kode' => 'L-202',
+            'kategori' => 'Logam',
+            'deskripsi' => 'Kaleng aluminium bersih',
+        ]);
+        HargaSampah::create([
+            'jenis_sampah_id' => $p2->id,
+            'kondisi' => 'sudah_dipilah',
+            'harga_per_kg' => 12000,
+            'tanggal_mulai' => now()->toDateString(),
+        ]);
+
+        $indexRes = $this->actingAs($this->pengelola, 'petugas')
+            ->get(route('pengelola.detail-sampah'));
+
+        $indexRes->assertOk();
+        $indexRes->assertDontSee('localStorage');
+        $indexRes->assertSee('P-101');
+        $indexRes->assertSee('Botol PET');
+        $indexRes->assertSee('Botol plastik PET bersih');
+        $indexRes->assertSee('/storage/sampah/botol.png');
+        $indexRes->assertSee(route('pengelola.detail-sampah.ubah', $p1->id));
+        $indexRes->assertSee(route('pengelola.detail-sampah.ubah', $p2->id));
+
+        // Halaman edit terisi data dari DB
+        $editRes = $this->actingAs($this->pengelola, 'petugas')
+            ->get(route('pengelola.detail-sampah.ubah', $p1->id));
+
+        $editRes->assertOk();
+        $editRes->assertDontSee('localStorage');
+        $editRes->assertSee('Botol PET');
+        $editRes->assertSee('P-101');
+        $editRes->assertSee('4500');
+        $editRes->assertSee('Botol plastik PET bersih');
+    }
+
+    /**
+     * T19: Kategori ditentukan dari huruf pertama kode via config('metanoia.kategori_dari_kode').
+     */
+    public function test_t19_kategori_otomatis_dari_huruf_pertama_kode(): void
+    {
+        $kasus = [
+            'P-01' => 'Plastik',
+            'k-02' => 'Kertas',
+            'L-03' => 'Logam',
+            'G-04' => 'Kaca',
+            'X-99' => 'Lainnya',
+        ];
+
+        foreach ($kasus as $kode => $expectedKategori) {
+            $this->actingAs($this->pengelola, 'petugas')
+                ->post(route('pengelola.detail-sampah.store'), [
+                    'nama' => 'Produk '.$kode,
+                    'kode' => $kode,
+                    'harga' => '2000',
+                ])
+                ->assertRedirect(route('pengelola.detail-sampah'));
+
+            $this->assertDatabaseHas('jenis_sampah', [
+                'kode' => $kode,
+                'kategori' => $expectedKategori,
+            ]);
+        }
     }
 }

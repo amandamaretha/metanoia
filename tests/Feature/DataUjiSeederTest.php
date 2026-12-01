@@ -80,11 +80,11 @@ class DataUjiSeederTest extends TestCase
         $this->assertDatabaseCount('nasabah', 3);
         $nasabahA = Nasabah::where('no_telp', '6281300000001')->firstOrFail();
         $this->assertSame('aktif', $nasabahA->status);
-        $this->assertSame(540000, (int) $nasabahA->saldo);
+        $this->assertSame(486000, (int) $nasabahA->saldo);
 
         $nasabahB = Nasabah::where('no_telp', '6281300000002')->firstOrFail();
         $this->assertSame('aktif', $nasabahB->status);
-        $this->assertSame(300000, (int) $nasabahB->saldo);
+        $this->assertSame(270000, (int) $nasabahB->saldo);
 
         $nasabahC = Nasabah::where('no_telp', '6281300000003')->firstOrFail();
         $this->assertSame('tidak_aktif', $nasabahC->status);
@@ -138,10 +138,10 @@ class DataUjiSeederTest extends TestCase
         $this->assertDatabaseCount('transaksi_keuangan', 8);
 
         $nasabahA = Nasabah::where('no_telp', '6281300000001')->firstOrFail();
-        $this->assertSame(540000, (int) $nasabahA->saldo);
+        $this->assertSame(486000, (int) $nasabahA->saldo);
 
         $nasabahB = Nasabah::where('no_telp', '6281300000002')->firstOrFail();
-        $this->assertSame(300000, (int) $nasabahB->saldo);
+        $this->assertSame(270000, (int) $nasabahB->saldo);
     }
 
     public function test_login_petugas_web_dan_nasabah_api(): void

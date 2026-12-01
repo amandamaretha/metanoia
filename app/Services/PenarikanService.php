@@ -31,7 +31,17 @@ class PenarikanService
             throw new InvalidArgumentException('Akun nasabah tidak aktif. Pengajuan penarikan tidak dapat diproses.');
         }
 
-        // 3. Periksa kecukupan saldo saat pengajuan
+        // 3. Periksa masa aktif akun (periode penarikan minimal sejak pendaftaran)
+        $periodeBulan = (int) config('metanoia.penarikan.periode_bulan', 6);
+        if ($periodeBulan > 0 && $nasabah->created_at) {
+            $earliestDate = $nasabah->created_at->copy()->addMonthsNoOverflow($periodeBulan);
+            if (now()->lt($earliestDate)) {
+                $tanggalFormat = $earliestDate->translatedFormat('d F Y');
+                throw new InvalidArgumentException("Penarikan belum dapat diajukan. Penarikan saldo baru dapat dilakukan paling cepat pada tanggal {$tanggalFormat} (minimal {$periodeBulan} bulan sejak pendaftaran).");
+            }
+        }
+
+        // 4. Periksa kecukupan saldo saat pengajuan
         if ($nominal > $nasabah->saldo) {
             throw new InvalidArgumentException('Saldo tabungan Anda tidak mencukupi untuk melakukan penarikan nominal ini.');
         }

@@ -82,6 +82,11 @@ class SetoranService
             throw new InvalidArgumentException('Nilai setoran terlalu kecil.');
         }
 
+        // Hitung pembagian nilai setoran (90% nasabah dibulatkan ke bawah kelipatan Rp100, sisanya BSSE)
+        $persen = (int) config('metanoia.setoran.bagian_nasabah_persen', 90);
+        $bagianNasabah = intdiv($totalNilai * $persen, 10000) * 100;
+        $bagianBsse = $totalNilai - $bagianNasabah;
+
         return DB::transaction(function () use (
             $nasabahId,
             $petugasId,
@@ -91,7 +96,9 @@ class SetoranService
             $hargaPerKg,
             $nilaiSebelumPembulatan,
             $pembulatan,
-            $totalNilai
+            $totalNilai,
+            $bagianNasabah,
+            $bagianBsse
         ) {
             /** @var Nasabah $nasabah */
             $nasabah = Nasabah::where('id', $nasabahId)->lockForUpdate()->firstOrFail();
@@ -110,18 +117,20 @@ class SetoranService
                 'nilai_sebelum_pembulatan' => $nilaiSebelumPembulatan,
                 'pembulatan' => $pembulatan,
                 'total_nilai' => $totalNilai,
+                'bagian_nasabah' => $bagianNasabah,
+                'bagian_bsse' => $bagianBsse,
                 'tanggal' => now(),
             ]);
 
-            // Tambah saldo nasabah memakai total_nilai terbulatkan
-            $nasabah->saldo += $totalNilai;
+            // Tambah saldo nasabah memakai bagian_nasabah (bukan total_nilai)
+            $nasabah->saldo += $bagianNasabah;
             $nasabah->save();
 
-            // Tulis mutasi saldo
+            // Tulis mutasi saldo memakai bagian_nasabah
             $mutasi = MutasiSaldo::create([
                 'nasabah_id' => $nasabah->id,
                 'jenis' => 'setoran',
-                'jumlah' => $totalNilai,
+                'jumlah' => $bagianNasabah,
                 'saldo_sesudah' => $nasabah->saldo,
                 'referensi_tipe' => Setoran::class,
                 'referensi_id' => $setoran->id,

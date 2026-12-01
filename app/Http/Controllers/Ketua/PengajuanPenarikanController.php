@@ -75,16 +75,6 @@ class PengajuanPenarikanController extends Controller
     }
 
     /**
-     * Tampilkan detail satu pengajuan penarikan (NIK tampil sebagian).
-     */
-    public function show(Penarikan $penarikan): View
-    {
-        $penarikan->load(['nasabah', 'petugas']);
-
-        return view('ketua.detail-penarikan', compact('penarikan'));
-    }
-
-    /**
      * Setujui pengajuan penarikan oleh Ketua atau Bendahara.
      */
     public function setujui(Request $request, Penarikan $penarikan): RedirectResponse|JsonResponse
@@ -108,7 +98,7 @@ class PengajuanPenarikanController extends Controller
                 }
 
                 // Saldo tidak mencukupi saat disetujui: tolak persetujuan, status tetap "menunggu"
-                return redirect()->route('ketua.pengajuan-penarikan.show', $penarikan)
+                return redirect()->route('ketua.pengajuan-penarikan')
                     ->with('error', $result['message']);
             }
 
@@ -119,7 +109,7 @@ class PengajuanPenarikanController extends Controller
                 ]);
             }
 
-            return redirect()->route('ketua.pengajuan-penarikan.show', $penarikan)
+            return redirect()->route('ketua.pengajuan-penarikan')
                 ->with('success', 'Pengajuan Berhasil Disetujui!');
         } catch (InvalidArgumentException $e) {
             if ($request->expectsJson()) {
@@ -129,7 +119,7 @@ class PengajuanPenarikanController extends Controller
                 ], 422);
             }
 
-            return redirect()->route('ketua.pengajuan-penarikan.show', $penarikan)
+            return redirect()->route('ketua.pengajuan-penarikan')
                 ->with('error', $e->getMessage());
         }
     }
@@ -158,7 +148,7 @@ class PengajuanPenarikanController extends Controller
                 ]);
             }
 
-            return redirect()->route('ketua.pengajuan-penarikan.show', $penarikan)
+            return redirect()->route('ketua.pengajuan-penarikan')
                 ->with('warning', 'Mohon Maaf Pengajuan ditolak!');
         } catch (InvalidArgumentException $e) {
             if ($request->expectsJson()) {
@@ -168,7 +158,7 @@ class PengajuanPenarikanController extends Controller
                 ], 422);
             }
 
-            return redirect()->route('ketua.pengajuan-penarikan.show', $penarikan)
+            return redirect()->route('ketua.pengajuan-penarikan')
                 ->with('error', $e->getMessage());
         }
     }

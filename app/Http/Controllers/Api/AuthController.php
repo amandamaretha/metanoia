@@ -8,6 +8,7 @@ use App\Models\Nasabah;
 use App\Services\OtpService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
@@ -82,7 +83,7 @@ class AuthController extends Controller
      * Otentikasi login nasabah via API.
      * Mengembalikan Bearer token dan data profil tanpa nik/alamat.
      * Rate limit 5 percobaan per menit per nomor+IP.
-     * Nasabah berstatus non-aktif tetap diizinkan login.
+     * Bila kredensial valid dan nasabah berstatus tidak_aktif, status diaktifkan menjadi 'aktif' sebelum token dibuat.
      *
      * @throws ValidationException
      */
@@ -141,12 +142,27 @@ class AuthController extends Controller
 
         RateLimiter::clear($throttleKey);
 
-        $token = $nasabah->createToken('nasabah-mobile')->plainTextToken;
+        $result = DB::transaction(function () use ($nasabah) {
+            /** @var Nasabah $locked */
+            $locked = Nasabah::where('id', $nasabah->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status === 'tidak_aktif') {
+                $locked->status = 'aktif';
+                $locked->save();
+            }
+
+            $token = $locked->createToken('nasabah-mobile')->plainTextToken;
+
+            return [
+                'nasabah' => $locked,
+                'token' => $token,
+            ];
+        });
 
         return response()->json([
-            'token' => $token,
+            'token' => $result['token'],
             'token_type' => 'Bearer',
-            'nasabah' => new NasabahResource($nasabah, false),
+            'nasabah' => new NasabahResource($result['nasabah'], false),
         ], 200);
     }
 

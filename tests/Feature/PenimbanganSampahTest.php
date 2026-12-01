@@ -252,19 +252,21 @@ class PenimbanganSampahTest extends TestCase
         $this->assertInstanceOf(Nota::class, $nota);
         $this->assertInstanceOf(MutasiSaldo::class, $mutasi);
 
-        // Verifikasi setoran tersimpan dengan snapshot harga
+        // Verifikasi setoran tersimpan dengan snapshot harga & pembagian 90/10 dibulatkan ke bawah kelipatan 100
         $this->assertSame(4000, $setoran->harga_per_kg);
         $this->assertSame(9600, $setoran->total_nilai);
+        $this->assertSame(8600, $setoran->bagian_nasabah);
+        $this->assertSame(1000, $setoran->bagian_bsse);
         $this->assertSame('2.40', (string) $setoran->berat);
 
-        // Verifikasi saldo nasabah bertambah: 50.000 + 9.600 = 59.600
-        $this->assertSame(59600, $nasabah->saldo);
-        $this->assertSame(59600, $this->nasabahAktif->fresh()->saldo);
+        // Verifikasi saldo nasabah bertambah 90% dibulatkan ke bawah kelipatan 100: 50.000 + 8.600 = 58.600
+        $this->assertSame(58600, $nasabah->saldo);
+        $this->assertSame(58600, $this->nasabahAktif->fresh()->saldo);
 
-        // Verifikasi mutasi saldo
+        // Verifikasi mutasi saldo memakai bagian_nasabah
         $this->assertSame('setoran', $mutasi->jenis);
-        $this->assertSame(9600, $mutasi->jumlah);
-        $this->assertSame(59600, $mutasi->saldo_sesudah);
+        $this->assertSame(8600, $mutasi->jumlah);
+        $this->assertSame(58600, $mutasi->saldo_sesudah);
 
         // INVARIAN MUTLAK: Saldo nasabah == saldo_sesudah mutasi terakhir
         $latestMutasi = MutasiSaldo::where('nasabah_id', $this->nasabahAktif->id)->latest('id')->first();
@@ -313,7 +315,7 @@ class PenimbanganSampahTest extends TestCase
     {
         $service = app(SetoranService::class);
 
-        // Setoran 1: 1.0 kg x 4.000 = 4.000 -> Saldo: 50.000 + 4.000 = 54.000
+        // Setoran 1: 1.0 kg x 4.000 = 4.000 (90% = 3.600) -> Saldo: 50.000 + 3.600 = 53.600
         $res1 = $service->processSetoran(
             $this->nasabahAktif->id,
             $this->petugasPengelola->id,
@@ -322,7 +324,7 @@ class PenimbanganSampahTest extends TestCase
             1.0
         );
 
-        // Setoran 2: 2.5 kg x 4.000 = 10.000 -> Saldo: 54.000 + 10.000 = 64.000
+        // Setoran 2: 2.5 kg x 4.000 = 10.000 (90% = 9.000) -> Saldo: 53.600 + 9.000 = 62.600
         $res2 = $service->processSetoran(
             $this->nasabahAktif->id,
             $this->petugasPengelola->id,
@@ -332,7 +334,7 @@ class PenimbanganSampahTest extends TestCase
         );
 
         $freshSaldo = $this->nasabahAktif->fresh()->saldo;
-        $this->assertSame(64000, $freshSaldo);
+        $this->assertSame(62600, $freshSaldo);
 
         // Nomor nota kedua setoran harus berbeda (unik)
         $this->assertNotSame($res1['nota']->nomor, $res2['nota']->nomor);
@@ -340,8 +342,8 @@ class PenimbanganSampahTest extends TestCase
         // Invarian mutasi saldo
         $mutasiList = MutasiSaldo::where('nasabah_id', $this->nasabahAktif->id)->orderBy('id')->get();
         $this->assertCount(2, $mutasiList);
-        $this->assertSame(54000, $mutasiList[0]->saldo_sesudah);
-        $this->assertSame(64000, $mutasiList[1]->saldo_sesudah);
+        $this->assertSame(53600, $mutasiList[0]->saldo_sesudah);
+        $this->assertSame(62600, $mutasiList[1]->saldo_sesudah);
     }
 
     /**
@@ -384,15 +386,11 @@ class PenimbanganSampahTest extends TestCase
         $session = $qrService->createSession($this->petugasPengelola->id);
         $token = $session['token'];
 
-        // Nasabah login memindai QR via endpoint
-        $response = $this->actingAs($this->nasabahAktif, 'nasabah')
-            ->postJson(route('nasabah.scan-qr'), ['token' => $token]);
+        // Nasabah login memindai QR via service
+        $result = $qrService->claimSession($token, $this->nasabahAktif);
 
-        $response->assertStatus(200)
-            ->assertJson([
-                'success' => true,
-                'message' => 'QR Code berhasil dipindai.',
-            ]);
+        $this->assertTrue($result['success']);
+        $this->assertSame('QR Code berhasil dipindai.', $result['message']);
 
         // Sisi petugas membaca status sesi: harus 'claimed' dan menampilkan nasabah
         $checkPetugas = $qrService->checkSession($token, $this->petugasPengelola->id);
@@ -400,14 +398,10 @@ class PenimbanganSampahTest extends TestCase
         $this->assertSame($this->nasabahAktif->id, $checkPetugas['nasabah']['id']);
 
         // Uji SEKALI PAKAI: Pemindaian kedua dengan token yang sama harus ditolak
-        $responseKedua = $this->actingAs($this->nasabahAktif, 'nasabah')
-            ->postJson(route('nasabah.scan-qr'), ['token' => $token]);
+        $resultKedua = $qrService->claimSession($token, $this->nasabahAktif);
 
-        $responseKedua->assertStatus(422)
-            ->assertJson([
-                'success' => false,
-                'message' => 'Token QR sudah digunakan (sekali pakai).',
-            ]);
+        $this->assertFalse($resultKedua['success']);
+        $this->assertSame('Token QR sudah digunakan (sekali pakai).', $resultKedua['message']);
     }
 
     /**
@@ -415,14 +409,11 @@ class PenimbanganSampahTest extends TestCase
      */
     public function test_qr_session_token_invalid_atau_expired_ditolak(): void
     {
-        $response = $this->actingAs($this->nasabahAktif, 'nasabah')
-            ->postJson(route('nasabah.scan-qr'), ['token' => 'token_palsu_tidak_ada']);
+        $qrService = app(QrSessionService::class);
+        $result = $qrService->claimSession('token_palsu_tidak_ada', $this->nasabahAktif);
 
-        $response->assertStatus(422)
-            ->assertJson([
-                'success' => false,
-                'message' => 'Token QR tidak valid atau sudah kedaluwarsa.',
-            ]);
+        $this->assertFalse($result['success']);
+        $this->assertSame('Token QR tidak valid atau sudah kedaluwarsa.', $result['message']);
     }
 
     /**
@@ -434,14 +425,10 @@ class PenimbanganSampahTest extends TestCase
         $session = $qrService->createSession($this->petugasPengelola->id);
         $token = $session['token'];
 
-        $response = $this->actingAs($this->nasabahTidakAktif, 'nasabah')
-            ->postJson(route('nasabah.scan-qr'), ['token' => $token]);
+        $result = $qrService->claimSession($token, $this->nasabahTidakAktif);
 
-        $response->assertStatus(422)
-            ->assertJson([
-                'success' => false,
-                'message' => 'Akun nasabah tidak aktif. Transaksi penimbangan tidak dapat dilanjutkan.',
-            ]);
+        $this->assertFalse($result['success']);
+        $this->assertSame('Akun nasabah tidak aktif. Transaksi penimbangan tidak dapat dilanjutkan.', $result['message']);
     }
 
     /**
@@ -503,6 +490,7 @@ class PenimbanganSampahTest extends TestCase
         $berat = 2.0;
         $hargaPerKg = 3500;
         $totalNilai = (int) ($berat * $hargaPerKg); // 7.000
+        $bagianNasabah = intdiv($totalNilai * 90, 100); // 6.300
 
         $token = 'test-idemp-'.Str::random(10);
         Cache::put("idempotency:setoran:{$token}", true, 60);
@@ -524,17 +512,17 @@ class PenimbanganSampahTest extends TestCase
                 'message' => 'Setoran Berhasil',
                 'data' => [
                     'total_nilai' => $totalNilai,
-                    'saldo_terbaru' => $saldoAwal + $totalNilai,
+                    'saldo_terbaru' => $saldoAwal + $bagianNasabah,
                 ],
             ]);
 
-        // Verifikasi saldo naik, mutasi saldo terbuat, nota terbuat
-        $this->assertSame($saldoAwal + $totalNilai, $this->nasabahAktif->fresh()->saldo);
+        // Verifikasi saldo naik 90%, mutasi saldo terbuat, nota terbuat
+        $this->assertSame($saldoAwal + $bagianNasabah, $this->nasabahAktif->fresh()->saldo);
         $this->assertDatabaseHas('mutasi_saldo', [
             'nasabah_id' => $this->nasabahAktif->id,
             'jenis' => 'setoran',
-            'jumlah' => $totalNilai,
-            'saldo_sesudah' => $saldoAwal + $totalNilai,
+            'jumlah' => $bagianNasabah,
+            'saldo_sesudah' => $saldoAwal + $bagianNasabah,
         ]);
         $nomorNota1 = $post1->json('data.nomor_nota');
         $this->assertDatabaseHas('nota', ['nomor' => $nomorNota1]);
@@ -556,7 +544,7 @@ class PenimbanganSampahTest extends TestCase
 
         // Saldo hanya naik satu kali dan hanya satu setoran dibuat
         $this->assertSame(1, $jumlahSetoran);
-        $this->assertSame($saldoAwal + $totalNilai, $this->nasabahAktif->fresh()->saldo);
+        $this->assertSame($saldoAwal + $bagianNasabah, $this->nasabahAktif->fresh()->saldo);
     }
 
     /**
@@ -571,6 +559,7 @@ class PenimbanganSampahTest extends TestCase
         $berat = 2.0;
         $hargaPerKg = 4000;
         $totalNilai = TransactionCalculator::calculate($berat, $hargaPerKg); // 8.000
+        $bagianNasabah = intdiv($totalNilai * 90, 100); // 7.200
 
         $payload = [
             'nasabah_id' => $this->nasabahAktif->id,
@@ -606,7 +595,234 @@ class PenimbanganSampahTest extends TestCase
             ->count();
         $this->assertSame(1, $count);
 
-        // Saldo nasabah hanya naik sekali
-        $this->assertSame($saldoAwal + $totalNilai, $this->nasabahAktif->fresh()->saldo);
+        // Saldo nasabah hanya naik sekali (90%)
+        $this->assertSame($saldoAwal + $bagianNasabah, $this->nasabahAktif->fresh()->saldo);
+    }
+
+    /**
+     * 15. T18-A/B: Setoran menghitung 90% nasabah dan 10% BSSE, serta baris lama tanpa nilai memakai fallback.
+     */
+    public function test_pembagian_90_persen_nasabah_dan_fallback_baris_lama(): void
+    {
+        $service = app(SetoranService::class);
+        $saldoAwal = $this->nasabahAktif->saldo;
+
+        // 1. Setoran baru: 5.0 kg x 4.000 = 20.000 -> 90% = 18.000, 10% = 2.000
+        $res = $service->processSetoran(
+            $this->nasabahAktif->id,
+            $this->petugasPengelola->id,
+            $this->jenisSampah->id,
+            'sudah_dipilah',
+            5.0
+        );
+
+        $this->assertSame(20000, $res['setoran']->total_nilai);
+        $this->assertSame(18000, $res['setoran']->bagian_nasabah);
+        $this->assertSame(2000, $res['setoran']->bagian_bsse);
+        $this->assertSame(18000, $res['mutasi']->jumlah);
+        $this->assertSame($saldoAwal + 18000, $this->nasabahAktif->fresh()->saldo);
+
+        // 2. Baris lama (bagian_nasabah dan bagian_bsse NULL di DB) dengan contoh T23: 7200 -> 6400 / 800
+        $setoranLama = Setoran::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'petugas_id' => $this->petugasPengelola->id,
+            'jenis_sampah_id' => $this->jenisSampah->id,
+            'kondisi' => 'sudah_dipilah',
+            'berat' => 1.8,
+            'harga_per_kg' => 4000,
+            'total_nilai' => 7200,
+            'bagian_nasabah' => null,
+            'bagian_bsse' => null,
+            'tanggal' => now(),
+        ]);
+
+        $this->assertSame(6400, $setoranLama->bagian_nasabah);
+        $this->assertSame(800, $setoranLama->bagian_bsse);
+
+        // 3. Setoran baru 1.8 kg * 4000 = 7200 -> nasabah 6400, BSSE 800
+        $res7200 = $service->processSetoran(
+            $this->nasabahAktif->id,
+            $this->petugasPengelola->id,
+            $this->jenisSampah->id,
+            'sudah_dipilah',
+            1.8
+        );
+
+        $this->assertSame(7200, $res7200['setoran']->total_nilai);
+        $this->assertSame(6400, $res7200['setoran']->bagian_nasabah);
+        $this->assertSame(800, $res7200['setoran']->bagian_bsse);
+        $this->assertSame(6400, $res7200['mutasi']->jumlah);
+        $this->assertSame($saldoAwal + 18000 + 6400, $this->nasabahAktif->fresh()->saldo);
+    }
+
+    /**
+     * 16. T21: Multi-item keranjang (3 item) menyimpan 3 setoran, 3 nota, dan saldo naik sesuai total bagian_nasabah.
+     */
+    public function test_t21_keranjang_3_item_menyimpan_3_setoran_3_nota_dan_saldo_benar(): void
+    {
+        $saldoAwal = $this->nasabahAktif->saldo; // 50.000
+        $token = 'multi-3-'.Str::random(10);
+        Cache::put("idempotency:setoran:{$token}", true, 60);
+
+        // Item 1: 2.0 kg * 4.000 = 8.000 -> 90% = 7.200
+        // Item 2: 2.0 kg * 2.500 = 5.000 -> 90% = 4.500
+        // Item 3: 4.0 kg * 1.500 = 6.000 -> 90% = 5.400
+        // Total kenaikan saldo = 7.200 + 4.500 + 5.400 = 17.100 -> 67.100
+        $items = [
+            ['jenis_sampah_id' => $this->jenisSampah->id, 'kondisi' => 'sudah_dipilah', 'berat' => 2.0],
+            ['jenis_sampah_id' => $this->jenisSampah->id, 'kondisi' => 'belum_dipilah', 'berat' => 2.0],
+            ['jenis_sampah_id' => $this->jenisSampah->id, 'kondisi' => 'campuran', 'berat' => 4.0],
+        ];
+
+        $currentToken = $token;
+        foreach ($items as $item) {
+            $res = $this->actingAs($this->petugasPengelola, 'petugas')
+                ->postJson(route('pengelola.penimbangan.store'), [
+                    'nasabah_id' => $this->nasabahAktif->id,
+                    'jenis_sampah_id' => $item['jenis_sampah_id'],
+                    'kondisi' => $item['kondisi'],
+                    'berat' => $item['berat'],
+                    'idempotency_token' => $currentToken,
+                ]);
+
+            $res->assertOk()->assertJson(['success' => true]);
+            $currentToken = $res->json('data.next_idempotency_token');
+        }
+
+        $this->assertDatabaseCount('setoran', 3);
+        $this->assertDatabaseCount('nota', 3);
+        $this->assertDatabaseCount('mutasi_saldo', 3);
+        $this->assertSame($saldoAwal + 17100, $this->nasabahAktif->fresh()->saldo);
+
+        // Uji juga payload batch 'items' (3 item sekaligus)
+        $tokenBatch = 'batch-3-'.Str::random(10);
+        Cache::put("idempotency:setoran:{$tokenBatch}", true, 60);
+        $resBatch = $this->actingAs($this->petugasPengelola, 'petugas')
+            ->postJson(route('pengelola.penimbangan.store'), [
+                'nasabah_id' => $this->nasabahAktif->id,
+                'items' => $items,
+                'idempotency_token' => $tokenBatch,
+            ]);
+
+        $resBatch->assertOk()
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'count' => 3,
+                    'saldo_terbaru' => $saldoAwal + 17100 + 17100,
+                ],
+            ]);
+        $this->assertDatabaseCount('setoran', 6);
+        $this->assertDatabaseCount('nota', 6);
+    }
+
+    /**
+     * 17. T21: Kegagalan di item ke-2 menghentikan proses, tidak menduplikasi item 1, dan membiarkan sisa keranjang diproses ulang.
+     */
+    public function test_t21_kegagalan_di_item_ke_2_tidak_menggandakan_item_1(): void
+    {
+        $saldoAwal = $this->nasabahAktif->saldo; // 50.000
+
+        // Produk ke-2 hanya punya harga 'sudah_dipilah' (tidak punya harga 'campuran') -> item ke-2 gagal domain
+        $sampahTanpaCampuran = JenisSampah::create([
+            'kode' => 'KT-02',
+            'nama' => 'Kertas Koran',
+            'kategori' => 'Kertas',
+        ]);
+        HargaSampah::create([
+            'jenis_sampah_id' => $sampahTanpaCampuran->id,
+            'kondisi' => 'sudah_dipilah',
+            'harga_per_kg' => 3000,
+            'tanggal_mulai' => now()->subDays(2)->toDateString(),
+        ]);
+
+        // Simulasi alur JS keranjang 3 item:
+        // Item 1 valid (2.0 kg * 4.000 = 8.000 -> bagian_nasabah 7.200)
+        // Item 2 gagal ('campuran' pada KT-02 tidak ada harga)
+        // Item 3 valid (1.0 kg * 3.000 = 3.000 -> bagian_nasabah 2.700)
+        $token1 = 'fail-item2-'.Str::random(10);
+        Cache::put("idempotency:setoran:{$token1}", true, 60);
+
+        $res1 = $this->actingAs($this->petugasPengelola, 'petugas')
+            ->postJson(route('pengelola.penimbangan.store'), [
+                'nasabah_id' => $this->nasabahAktif->id,
+                'jenis_sampah_id' => $this->jenisSampah->id,
+                'kondisi' => 'sudah_dipilah',
+                'berat' => 2.0,
+                'idempotency_token' => $token1,
+            ]);
+        $res1->assertOk();
+        $token2 = $res1->json('data.next_idempotency_token');
+
+        // Item ke-2 gagal (422)
+        $res2 = $this->actingAs($this->petugasPengelola, 'petugas')
+            ->postJson(route('pengelola.penimbangan.store'), [
+                'nasabah_id' => $this->nasabahAktif->id,
+                'jenis_sampah_id' => $sampahTanpaCampuran->id,
+                'kondisi' => 'campuran',
+                'berat' => 2.0,
+                'idempotency_token' => $token2,
+            ]);
+        $res2->assertStatus(422)->assertJson(['success' => false]);
+
+        // Baru 1 setoran & 1 nota tersimpan
+        $this->assertDatabaseCount('setoran', 1);
+        $this->assertDatabaseCount('nota', 1);
+        $this->assertSame($saldoAwal + 7200, $this->nasabahAktif->fresh()->saldo);
+
+        // Token item 1 tidak dapat dipakai ulang (tidak menggandakan item 1)
+        $replayItem1 = $this->actingAs($this->petugasPengelola, 'petugas')
+            ->postJson(route('pengelola.penimbangan.store'), [
+                'nasabah_id' => $this->nasabahAktif->id,
+                'jenis_sampah_id' => $this->jenisSampah->id,
+                'kondisi' => 'sudah_dipilah',
+                'berat' => 2.0,
+                'idempotency_token' => $token1,
+            ]);
+        $replayItem1->assertStatus(422);
+        $this->assertDatabaseCount('setoran', 1);
+
+        // Setelah item 2 diperbaiki (kondisi 'sudah_dipilah'), lanjutkan sisa keranjang (item 2 & 3) memakai $token2
+        $res2Fixed = $this->actingAs($this->petugasPengelola, 'petugas')
+            ->postJson(route('pengelola.penimbangan.store'), [
+                'nasabah_id' => $this->nasabahAktif->id,
+                'jenis_sampah_id' => $sampahTanpaCampuran->id,
+                'kondisi' => 'sudah_dipilah',
+                'berat' => 2.0, // 6.000 -> 90% = 5.400
+                'idempotency_token' => $token2,
+            ]);
+        $res2Fixed->assertOk();
+        $token3 = $res2Fixed->json('data.next_idempotency_token');
+
+        $res3 = $this->actingAs($this->petugasPengelola, 'petugas')
+            ->postJson(route('pengelola.penimbangan.store'), [
+                'nasabah_id' => $this->nasabahAktif->id,
+                'jenis_sampah_id' => $sampahTanpaCampuran->id,
+                'kondisi' => 'sudah_dipilah',
+                'berat' => 1.0, // 3.000 -> 90% = 2.700
+                'idempotency_token' => $token3,
+            ]);
+        $res3->assertOk();
+
+        // Total 3 setoran (tanpa duplikasi item 1), 3 nota, saldo = 50.000 + 7.200 + 5.400 + 2.700 = 65.300
+        $this->assertDatabaseCount('setoran', 3);
+        $this->assertDatabaseCount('nota', 3);
+        $this->assertSame($saldoAwal + 7200 + 5400 + 2700, $this->nasabahAktif->fresh()->saldo);
+    }
+
+    /**
+     * 18. T21: Halaman penimbangan memuat guard nonaktif dan pembaruan saldo tanpa reload.
+     */
+    public function test_t21_view_penimbangan_memuat_sinkronisasi_saldo_dan_guard_nonaktif(): void
+    {
+        $res = $this->actingAs($this->petugasPengelola, 'petugas')
+            ->get(route('pengelola.penimbangan'));
+
+        $res->assertOk();
+        $res->assertSee('keranjangSetoran.shift()', false);
+        $res->assertSee('updateSaldoDaftarNasabah', false);
+        $res->assertSee('updateKartuNasabah(currentNasabah)', false);
+        $res->assertSee('/ 100 / 100) * 100', false);
+        $res->assertSee('Nonaktif');
     }
 }

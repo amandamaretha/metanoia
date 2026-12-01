@@ -44,20 +44,40 @@ class JenisSampahController extends Controller
             $gambarPath = $request->file('gambar')->store('sampah', 'public');
         }
 
-        DB::transaction(function () use ($request, $gambarPath) {
-            $jenisSampah = JenisSampah::create([
-                'kode' => $request->validated('kode'),
-                'nama' => $request->validated('nama'),
-                'deskripsi' => $request->validated('deskripsi'),
-                'kategori' => $request->validated('kategori'),
-                'gambar' => $gambarPath,
-            ]);
+        $kode = (string) $request->validated('kode');
+        $firstChar = strtoupper(substr(trim($kode), 0, 1));
+        $mapping = config('metanoia.kategori_dari_kode', []);
+        $kategori = $request->input('kategori') ?: ($mapping[$firstChar] ?? ($mapping['lainnya'] ?? 'Lainnya'));
 
+        $faktor = config('metanoia.harga.faktor_kondisi', [
+            'sudah_dipilah' => 1.0,
+            'belum_dipilah' => 0.75,
+            'campuran' => 0.5,
+        ]);
+
+        if ($request->filled('harga')) {
+            $hargaUtama = (int) $request->validated('harga');
+            $conditions = [
+                'sudah_dipilah' => (int) round($hargaUtama * ($faktor['sudah_dipilah'] ?? 1.0)),
+                'belum_dipilah' => (int) round($hargaUtama * ($faktor['belum_dipilah'] ?? 0.75)),
+                'campuran' => (int) round($hargaUtama * ($faktor['campuran'] ?? 0.5)),
+            ];
+        } else {
             $conditions = [
                 'sudah_dipilah' => (int) $request->validated('harga_sudah_dipilah'),
                 'belum_dipilah' => (int) $request->validated('harga_belum_dipilah'),
                 'campuran' => (int) $request->validated('harga_campuran'),
             ];
+        }
+
+        DB::transaction(function () use ($request, $kategori, $gambarPath, $conditions) {
+            $jenisSampah = JenisSampah::create([
+                'kode' => $request->validated('kode'),
+                'nama' => $request->validated('nama'),
+                'deskripsi' => $request->validated('deskripsi'),
+                'kategori' => $kategori,
+                'gambar' => $gambarPath,
+            ]);
 
             $today = now()->toDateString();
 
@@ -91,9 +111,38 @@ class JenisSampahController extends Controller
     /**
      * Perbarui data produk dan catat riwayat harga jika ada perubahan.
      */
-    public function update(UpdateJenisSampahRequest $request, JenisSampah $jenisSampah): RedirectResponse
+    public function update(UpdateJenisSampahRequest $request, $jenis_sampah): RedirectResponse
     {
-        DB::transaction(function () use ($request, $jenisSampah) {
+        $id = $jenis_sampah instanceof JenisSampah ? $jenis_sampah->id : $jenis_sampah;
+        $jenisSampah = JenisSampah::findOrFail($id);
+
+        $kode = (string) $request->validated('kode');
+        $firstChar = strtoupper(substr(trim($kode), 0, 1));
+        $mapping = config('metanoia.kategori_dari_kode', []);
+        $kategori = $request->input('kategori') ?: ($mapping[$firstChar] ?? ($mapping['lainnya'] ?? 'Lainnya'));
+
+        $faktor = config('metanoia.harga.faktor_kondisi', [
+            'sudah_dipilah' => 1.0,
+            'belum_dipilah' => 0.75,
+            'campuran' => 0.5,
+        ]);
+
+        if ($request->filled('harga')) {
+            $hargaUtama = (int) $request->validated('harga');
+            $newPrices = [
+                'sudah_dipilah' => (int) round($hargaUtama * ($faktor['sudah_dipilah'] ?? 1.0)),
+                'belum_dipilah' => (int) round($hargaUtama * ($faktor['belum_dipilah'] ?? 0.75)),
+                'campuran' => (int) round($hargaUtama * ($faktor['campuran'] ?? 0.5)),
+            ];
+        } else {
+            $newPrices = [
+                'sudah_dipilah' => (int) $request->validated('harga_sudah_dipilah'),
+                'belum_dipilah' => (int) $request->validated('harga_belum_dipilah'),
+                'campuran' => (int) $request->validated('harga_campuran'),
+            ];
+        }
+
+        DB::transaction(function () use ($request, $jenisSampah, $kategori, $newPrices) {
             if ($request->hasFile('gambar')) {
                 if ($jenisSampah->gambar && Storage::disk('public')->exists($jenisSampah->gambar)) {
                     Storage::disk('public')->delete($jenisSampah->gambar);
@@ -104,14 +153,8 @@ class JenisSampahController extends Controller
             $jenisSampah->nama = $request->validated('nama');
             $jenisSampah->kode = $request->validated('kode');
             $jenisSampah->deskripsi = $request->validated('deskripsi');
-            $jenisSampah->kategori = $request->validated('kategori');
+            $jenisSampah->kategori = $kategori;
             $jenisSampah->save();
-
-            $newPrices = [
-                'sudah_dipilah' => (int) $request->validated('harga_sudah_dipilah'),
-                'belum_dipilah' => (int) $request->validated('harga_belum_dipilah'),
-                'campuran' => (int) $request->validated('harga_campuran'),
-            ];
 
             $today = now()->toDateString();
 

@@ -23,6 +23,8 @@ class Setoran extends Model
         'nilai_sebelum_pembulatan',
         'pembulatan',
         'total_nilai',
+        'bagian_nasabah',
+        'bagian_bsse',
         'tanggal',
     ];
 
@@ -34,8 +36,30 @@ class Setoran extends Model
             'nilai_sebelum_pembulatan' => 'integer',
             'pembulatan' => 'integer',
             'total_nilai' => 'integer',
+            'bagian_nasabah' => 'integer',
+            'bagian_bsse' => 'integer',
             'tanggal' => 'datetime',
         ];
+    }
+
+    public function getBagianNasabahAttribute($value): int
+    {
+        if ($value !== null) {
+            return (int) $value;
+        }
+
+        $persen = (int) config('metanoia.setoran.bagian_nasabah_persen', 90);
+
+        return intdiv((int) $this->total_nilai * $persen, 10000) * 100;
+    }
+
+    public function getBagianBsseAttribute($value): int
+    {
+        if ($value !== null) {
+            return (int) $value;
+        }
+
+        return (int) $this->total_nilai - $this->bagian_nasabah;
     }
 
     public function nasabah(): BelongsTo

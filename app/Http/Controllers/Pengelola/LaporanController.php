@@ -24,14 +24,18 @@ class LaporanController extends Controller
         $endDate = $request->query('tanggal_selesai', now()->endOfMonth()->toDateString());
 
         // 1. Ringkasan Laporan Setoran
+        $persenNasabah = (int) config('metanoia.setoran.bagian_nasabah_persen', 90);
+        $fallbackNasabahExpr = DB::getDriverName() === 'sqlite'
+            ? "(CAST((setoran.total_nilai * {$persenNasabah}) / 10000 AS INTEGER) * 100)"
+            : "(FLOOR((setoran.total_nilai * {$persenNasabah}) / 10000) * 100)";
+
         $setoranQuery = Setoran::whereDate('tanggal', '>=', $startDate)
             ->whereDate('tanggal', '<=', $endDate);
 
         $jumlahTransaksi = $setoranQuery->count();
         $totalBerat = (float) $setoranQuery->sum('berat');
         $nilaiSetoran = (int) $setoranQuery->sum('total_nilai');
-        // KEPUTUSAN DEFAULT: "bagian nasabah" tampil "-" (tidak dijelaskan di dokumen)
-        $bagianNasabah = '-';
+        $bagianNasabah = (int) $setoranQuery->sum(DB::raw("COALESCE(setoran.bagian_nasabah, {$fallbackNasabahExpr})"));
 
         $ringkasan = [
             'jumlah_transaksi' => $jumlahTransaksi,
@@ -79,7 +83,9 @@ class LaporanController extends Controller
                 DB::raw('COUNT(setoran.id) as jumlah_transaksi'),
                 DB::raw('SUM(setoran.berat) as total_berat'),
                 DB::raw('ROUND(AVG(setoran.harga_per_kg)) as harga_per_kg'),
-                DB::raw('SUM(setoran.total_nilai) as nilai_setoran')
+                DB::raw('SUM(setoran.total_nilai) as nilai_setoran'),
+                DB::raw("SUM(COALESCE(setoran.bagian_nasabah, {$fallbackNasabahExpr})) as bagian_nasabah"),
+                DB::raw("SUM(COALESCE(setoran.bagian_bsse, setoran.total_nilai - {$fallbackNasabahExpr})) as bagian_bsse")
             )
             ->groupBy('jenis_sampah.id', 'jenis_sampah.kode', 'jenis_sampah.nama', 'jenis_sampah.kategori')
             ->orderBy('jenis_sampah.nama')
@@ -105,6 +111,10 @@ class LaporanController extends Controller
     {
         $startDate = $request->query('tanggal_mulai', now()->startOfMonth()->toDateString());
         $endDate = $request->query('tanggal_selesai', now()->endOfMonth()->toDateString());
+        $persenNasabah = (int) config('metanoia.setoran.bagian_nasabah_persen', 90);
+        $fallbackNasabahExpr = DB::getDriverName() === 'sqlite'
+            ? "(CAST((setoran.total_nilai * {$persenNasabah}) / 10000 AS INTEGER) * 100)"
+            : "(FLOOR((setoran.total_nilai * {$persenNasabah}) / 10000) * 100)";
 
         $rincianJenis = DB::table('setoran')
             ->join('jenis_sampah', 'setoran.jenis_sampah_id', '=', 'jenis_sampah.id')
@@ -117,7 +127,9 @@ class LaporanController extends Controller
                 DB::raw('COUNT(setoran.id) as jumlah_transaksi'),
                 DB::raw('SUM(setoran.berat) as total_berat'),
                 DB::raw('ROUND(AVG(setoran.harga_per_kg)) as harga_per_kg'),
-                DB::raw('SUM(setoran.total_nilai) as nilai_setoran')
+                DB::raw('SUM(setoran.total_nilai) as nilai_setoran'),
+                DB::raw("SUM(COALESCE(setoran.bagian_nasabah, {$fallbackNasabahExpr})) as bagian_nasabah"),
+                DB::raw("SUM(COALESCE(setoran.bagian_bsse, setoran.total_nilai - {$fallbackNasabahExpr})) as bagian_bsse")
             )
             ->groupBy('jenis_sampah.kode', 'jenis_sampah.nama', 'jenis_sampah.kategori')
             ->orderBy('jenis_sampah.nama')
@@ -160,8 +172,8 @@ class LaporanController extends Controller
                     $this->sanitizeCsvCell(number_format((float) $row->total_berat, 2, ',', '.')),
                     $this->sanitizeCsvCell(number_format((float) $row->harga_per_kg, 0, ',', '.')),
                     $this->sanitizeCsvCell(number_format((float) $row->nilai_setoran, 0, ',', '.')),
-                    $this->sanitizeCsvCell('-'), // KEPUTUSAN DEFAULT
-                    $this->sanitizeCsvCell('-'),
+                    $this->sanitizeCsvCell(number_format((float) $row->bagian_nasabah, 0, ',', '.')),
+                    $this->sanitizeCsvCell(number_format((float) $row->bagian_bsse, 0, ',', '.')),
                 ]);
             }
 

@@ -97,7 +97,7 @@ Respons sukses, 200:
 
 - Respons login **tidak** memuat `nik` dan `alamat`.
 - `saldo` bilangan bulat (Rupiah). `status` bernilai `aktif` atau `tidak_aktif`.
-- Nasabah `tidak_aktif` **tetap bisa login**. Transaksi diblokir di sisi backend (fitur transaksi belum tersedia di API).
+- Bila nasabah berstatus `tidak_aktif` melakukan login dengan kredensial valid, status akun otomatis diaktifkan menjadi `aktif` sebelum token dibuat.
 - `no_telp` dikembalikan dalam format `62xxxx`, bukan `08xxxx`. Sesuaikan tampilan jika perlu.
 
 Respons gagal: 422. Pesan tidak membedakan nomor tidak terdaftar dan password salah: `errors.no_telp: ["Nomor telepon atau password salah."]`. Saat melewati batas percobaan, 422 juga dengan pesan tentang terlalu banyak percobaan di `errors.no_telp`.
@@ -310,7 +310,9 @@ Respons sukses, 200:
           "pembulatan": 0
         }
       ],
-      "total_nilai": 31000,
+      "total_nilai": 27900,
+      "bagian_nasabah": 27900,
+      "bagian_bsse": 3100,
       "nota_id": 1
     }
   ],
@@ -334,6 +336,7 @@ Respons sukses, 200:
 - Diurutkan dari yang terbaru (tanggal setoran terbaru dan ID terbesar).
 - 20 data per halaman.
 - Satu baris setoran merupakan satu transaksi penimbangan yang berisi satu elemen pada array `items`.
+- `total_nilai` dan `bagian_nasabah` memuat jumlah bersih yang dikreditkan ke saldo nasabah (`floor(nilai_setoran * 90 / 100 / 100) * 100`, dibulatkan ke bawah kelipatan Rp100), sedangkan `bagian_bsse` adalah selisih (`nilai_setoran - bagian_nasabah`).
 - Nilai `pembulatan` (bilangan bulat) disertakan pada elemen item.
 - Respons tidak memuat identitas petugas pencatat demi keamanan dan privasi.
 
@@ -365,12 +368,15 @@ Respons sukses, 200:
         "pembulatan": 0
       }
     ],
-    "total_nilai": 31000
+    "total_nilai": 27900,
+    "bagian_nasabah": 27900,
+    "bagian_bsse": 3100
   }
 }
 ```
 
 - Hanya dapat diakses oleh nasabah pemilik setoran.
+- `total_nilai` dan `bagian_nasabah` menampilkan jumlah yang benar-benar dikreditkan ke saldo nasabah (`floor(nilai_setoran * 90 / 100 / 100) * 100`), dan `bagian_bsse` adalah bagian BSSE (`nilai_setoran - bagian_nasabah`).
 - Data milik orang lain akan menghasilkan status 404.
 - Tidak memuat NIK, alamat, atau data petugas.
 

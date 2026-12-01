@@ -193,7 +193,7 @@ class LaporanPenjualanTest extends TestCase
             return $ringkasan['jumlah_transaksi'] === 2
                 && $ringkasan['total_berat'] == 25.0
                 && $ringkasan['nilai_setoran'] === 60000
-                && $ringkasan['bagian_nasabah'] === '-';
+                && $ringkasan['bagian_nasabah'] === 54000;
         });
 
         $response->assertViewHas('kategoriLabels', function ($labels) {
@@ -591,6 +591,47 @@ class LaporanPenjualanTest extends TestCase
         $response->assertViewHas('endDate', '2026-05-31');
         $response->assertViewHas('riwayatPenjualan', function ($riwayat) use ($p1, $p2) {
             return $riwayat->contains('id', $p1->id) && ! $riwayat->contains('id', $p2->id);
+        });
+    }
+
+    /**
+     * T23-2: Baris setoran lama (bagian_nasabah = null) dengan total_nilai = 7200
+     * dihitung floor(7200 * 90 / 100 / 100) * 100 = 6400 untuk nasabah dan 800 untuk BSSE
+     * pada Laporan Pengelola dan Laporan Ketua.
+     */
+    public function test_t23_pembulatan_bagian_nasabah_kelipatan_100_pada_laporan_pengelola_dan_ketua(): void
+    {
+        Setoran::create([
+            'nasabah_id' => $this->nasabah->id,
+            'petugas_id' => $this->petugasPengelola->id,
+            'jenis_sampah_id' => $this->sampahKardus->id,
+            'kondisi' => 'sudah_dipilah',
+            'berat' => 3.6,
+            'harga_per_kg' => 2000,
+            'total_nilai' => 7200,
+            'bagian_nasabah' => null,
+            'bagian_bsse' => null,
+            'tanggal' => now(),
+        ]);
+
+        // Laporan Pengelola
+        $resPengelola = $this->actingAs($this->petugasPengelola, 'petugas')
+            ->get(route('pengelola.laporan'));
+        $resPengelola->assertOk();
+        $resPengelola->assertViewHas('ringkasan', fn ($r) => $r['bagian_nasabah'] === 6400);
+        $resPengelola->assertViewHas('rincianJenis', function ($rows) {
+            $first = $rows->first();
+
+            return (int) $first->bagian_nasabah === 6400 && (int) $first->bagian_bsse === 800;
+        });
+
+        // Laporan Ketua
+        $resKetua = $this->actingAs($this->petugasKetua, 'petugas')
+            ->get(route('ketua.laporan'));
+        $resKetua->assertOk();
+        $resKetua->assertViewHas('bagianNasabah', 6400);
+        $resKetua->assertViewHas('laporanSetoranJson', function ($rows) {
+            return $rows[0]['nasabah'] === '6.400' && $rows[0]['bsse'] === '800';
         });
     }
 }

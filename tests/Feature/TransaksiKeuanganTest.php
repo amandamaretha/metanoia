@@ -60,12 +60,12 @@ class TransaksiKeuanganTest extends TestCase
         $this->get(route('bendahara.riwayat'))->assertStatus(403);
         $this->get(route('bendahara.laporan-keuangan'))->assertStatus(403);
 
-        // Ketua -> 403 transaksi & riwayat, 200 untuk laporan-keuangan & cetak
+        // Ketua -> 403 transaksi & riwayat, 200 untuk laporan-keuangan, redirect untuk cetak
         $this->actingAs($this->ketua, 'petugas');
         $this->get(route('bendahara.transaksi'))->assertStatus(403);
         $this->get(route('bendahara.riwayat'))->assertStatus(403);
         $this->get(route('bendahara.laporan-keuangan'))->assertOk();
-        $this->get(route('bendahara.laporan-keuangan.cetak'))->assertOk();
+        $this->get(route('bendahara.laporan-keuangan.cetak'))->assertRedirect(route('bendahara.laporan'));
 
         // Bendahara -> 200
         $this->actingAs($this->bendahara, 'petugas');

@@ -37,7 +37,9 @@ class NotaResource extends JsonResource
                 : ($this->tanggal ? \Carbon\Carbon::parse($this->tanggal)->toIso8601String() : null),
             'nama_nasabah' => (string) ($setoran?->nasabah?->nama ?? ''),
             'items' => [$item],
-            'total_nilai' => (int) ($setoran?->total_nilai ?? 0),
+            'total_nilai' => (int) ($setoran?->bagian_nasabah ?? $setoran?->total_nilai ?? 0),
+            'bagian_nasabah' => (int) ($setoran?->bagian_nasabah ?? $setoran?->total_nilai ?? 0),
+            'bagian_bsse' => (int) ($setoran?->bagian_bsse ?? 0),
         ];
     }
 }

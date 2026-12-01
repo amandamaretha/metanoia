@@ -111,20 +111,6 @@ class LoginAuthTest extends TestCase
         $this->actingAs($ketua, 'petugas')->get(route('ketua.beranda'))->assertRedirect(route('ketua.pengajuan-penarikan'));
     }
 
-    public function test_login_nasabah_berhasil_dan_redirect_ke_nasabah_beranda(): void
-    {
-        $this->createNasabah('Nasabah D', '089876543210', 'password123');
-
-        $response = $this->post(route('login.attempt', 'nasabah'), [
-            'telepon' => '089876543210',
-            'password' => 'password123',
-        ]);
-
-        $response->assertRedirect(route('nasabah.beranda'));
-        $this->assertTrue(Auth::guard('nasabah')->check());
-        $this->assertSame('Nasabah D', Auth::guard('nasabah')->user()->nama);
-    }
-
     public function test_login_gagal_password_salah_menampilkan_pesan_generik(): void
     {
         $this->createPetugas('Pengelola A', '081234567890', 'pengelola', 'password123');
@@ -241,12 +227,6 @@ class LoginAuthTest extends TestCase
         $responsePenimbangan->assertRedirect(route('login.show', 'petugas'));
     }
 
-    public function test_akses_halaman_nasabah_tanpa_login_dialihkan_ke_login_nasabah(): void
-    {
-        $response = $this->get(route('nasabah.beranda'));
-        $response->assertRedirect(route('login.show', 'nasabah'));
-    }
-
     public function test_jabatan_salah_mengakses_halaman_menghasilkan_403(): void
     {
         $bendahara = $this->createPetugas('Bendahara X', '081234567890', 'bendahara');
@@ -261,10 +241,29 @@ class LoginAuthTest extends TestCase
         $responseNasabah = $this->get(route('pengelola.nasabah'));
         $responseNasabah->assertStatus(403);
 
-        // Pengelola mengakses transaksi (khusus bendahara) -> 403
+        // Pengelola mengakses transaksi bendahara (khusus bendahara) -> 403
         $this->actingAs($pengelola, 'petugas');
-        $responseTransaksi = $this->get(route('pengelola.transaksi'));
+        $responseTransaksi = $this->get(route('bendahara.transaksi'));
         $responseTransaksi->assertStatus(403);
+    }
+
+    public function test_t20_route_pengelola_transaksi_mengalihkan_sesuai_jabatan(): void
+    {
+        $pengelola = $this->createPetugas('Pengelola Redirect', '081211112223', 'pengelola');
+        $ketua = $this->createPetugas('Ketua Redirect', '081211112224', 'ketua');
+        $bendahara = $this->createPetugas('Bendahara Redirect', '081211112225', 'bendahara');
+
+        $this->actingAs($pengelola, 'petugas')
+            ->get(route('pengelola.transaksi'))
+            ->assertRedirect(route('pengelola.laporan'));
+
+        $this->actingAs($ketua, 'petugas')
+            ->get(route('pengelola.transaksi'))
+            ->assertRedirect(route('pengelola.laporan'));
+
+        $this->actingAs($bendahara, 'petugas')
+            ->get(route('pengelola.transaksi'))
+            ->assertRedirect(route('bendahara.transaksi'));
     }
 
     public function test_hanya_jabatan_pengelola_yang_bisa_mengakses_dashboard_pengelola(): void

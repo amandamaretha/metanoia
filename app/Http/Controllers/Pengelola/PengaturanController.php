@@ -289,15 +289,6 @@ class PengaturanController extends Controller
     }
 
     /**
-     * Formulir Tambah Akun Petugas (Judul: "Tambah Akun Pengelola").
-     * Khusus jabatan Pengelola.
-     */
-    public function tambahAkun(): View
-    {
-        return view('dashboard.tambah-akun-petugas');
-    }
-
-    /**
      * Simpan Petugas Baru (Pengelola atau Ketua).
      * Jabatan diisi via forceFill.
      */
@@ -404,33 +395,6 @@ class PengaturanController extends Controller
 
         return redirect()->route($redirectRoute)
             ->with('success', 'Anda berhasil menambahkan akun!');
-    }
-
-    /**
-     * Halaman Tabel Kelola Akun Petugas.
-     * Khusus jabatan Pengelola.
-     */
-    public function kelolaAkun(Request $request): View
-    {
-        $query = Petugas::query();
-
-        $search = $request->query('search');
-        if ($search) {
-            $query->where('nama', 'like', "%{$search}%");
-        }
-
-        $petugasList = $query->orderBy('nama')->paginate(10)->withQueryString();
-
-        return view('dashboard.kelola-akun-petugas', compact('petugasList', 'search'));
-    }
-
-    /**
-     * Halaman Detail Edit Akun Petugas.
-     * Khusus jabatan Pengelola.
-     */
-    public function editAkun(Petugas $petugas): View
-    {
-        return view('dashboard.edit-akun-petugas', compact('petugas'));
     }
 
     /**
@@ -549,7 +513,7 @@ class PengaturanController extends Controller
         $currentUser = Auth::guard('petugas')->user();
         $redirectRoute = ($currentUser && $currentUser->jabatan === 'ketua')
             ? 'ketua.data-petugas'
-            : 'pengelola.petugas.index';
+            : 'pengelola.pengaturan';
 
         return redirect()->route($redirectRoute)
             ->with('success', 'Akun petugas berhasil diperbarui!');
@@ -598,7 +562,7 @@ class PengaturanController extends Controller
         $currentUser = Auth::guard('petugas')->user();
         $redirectRoute = ($currentUser && $currentUser->jabatan === 'ketua')
             ? 'ketua.data-petugas'
-            : 'pengelola.petugas.index';
+            : 'pengelola.pengaturan';
 
         return redirect()->route($redirectRoute)
             ->with('success', "Akun '{$petugas->nama}' berhasil dihapus!");

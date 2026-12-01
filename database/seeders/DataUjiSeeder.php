@@ -74,6 +74,7 @@ class DataUjiSeeder extends Seeder
         $nasabahA->alamat = 'Jl. Mawar Indah No. 12, RT 01/RW 02';
         $nasabahA->password = $sandiUji;
         $nasabahA->status = 'aktif';
+        $nasabahA->created_at = now()->subMonths(7);
         $nasabahA->save();
 
         $nasabahB = Nasabah::firstOrNew(['no_telp' => '6281300000002']);
@@ -82,6 +83,7 @@ class DataUjiSeeder extends Seeder
         $nasabahB->alamat = 'Jl. Melati Asri No. 45, RT 03/RW 04';
         $nasabahB->password = $sandiUji;
         $nasabahB->status = 'aktif';
+        $nasabahB->created_at = now()->subMonths(7);
         $nasabahB->save();
 
         $nasabahC = Nasabah::firstOrNew(['no_telp' => '6281300000003']);
@@ -91,6 +93,7 @@ class DataUjiSeeder extends Seeder
         $nasabahC->password = $sandiUji;
         $nasabahC->status = 'tidak_aktif';
         $nasabahC->saldo = 0;
+        $nasabahC->created_at = now()->subMonths(7);
         $nasabahC->save();
 
         // 3. Jenis Sampah 6 beserta Harga 3 Kondisi

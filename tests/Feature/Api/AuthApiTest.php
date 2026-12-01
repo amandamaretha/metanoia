@@ -169,7 +169,7 @@ class AuthApiTest extends TestCase
     }
 
     /**
-     * 6. Nasabah berstatus non-aktif TETAP boleh login.
+     * 6. Nasabah berstatus tidak_aktif yang login dengan kredensial valid otomatis diaktifkan menjadi aktif sebelum token dibuat.
      */
     public function test_login_sukses_untuk_nasabah_non_aktif(): void
     {
@@ -190,22 +190,27 @@ class AuthApiTest extends TestCase
 
         $response->assertStatus(200)
             ->assertJsonFragment([
-                'status' => 'tidak_aktif',
+                'status' => 'aktif',
             ]);
+
+        $this->assertSame('aktif', $nasabah->fresh()->status);
+        $this->assertCount(1, $nasabah->fresh()->tokens);
     }
 
     /**
-     * 7. Login gagal jika nomor atau password salah.
+     * 7. Login gagal jika nomor atau password salah (dan tidak mengubah status nasabah tidak_aktif).
      */
     public function test_login_gagal_kredensial_salah(): void
     {
-        Nasabah::create([
+        $nasabah = Nasabah::create([
             'nama' => 'Nasabah Asli',
             'nik' => '3201010101017777',
             'no_telp' => '6281234567890',
             'alamat' => 'Jl. Mawar No. 3',
             'password' => Hash::make('secret123'),
         ]);
+        $nasabah->status = 'tidak_aktif';
+        $nasabah->save();
 
         $response = $this->postJson('/api/login', [
             'no_telp' => '6281234567890',
@@ -214,6 +219,9 @@ class AuthApiTest extends TestCase
 
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['no_telp']);
+
+        $this->assertSame('tidak_aktif', $nasabah->fresh()->status);
+        $this->assertCount(0, $nasabah->fresh()->tokens);
     }
 
     /**

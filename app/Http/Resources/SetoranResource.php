@@ -33,7 +33,9 @@ class SetoranResource extends JsonResource
                 ? $this->tanggal->toIso8601String()
                 : ($this->tanggal ? \Carbon\Carbon::parse($this->tanggal)->toIso8601String() : null),
             'items' => [$item],
-            'total_nilai' => (int) $this->total_nilai,
+            'total_nilai' => (int) ($this->bagian_nasabah ?? $this->total_nilai),
+            'bagian_nasabah' => (int) ($this->bagian_nasabah ?? $this->total_nilai),
+            'bagian_bsse' => (int) ($this->bagian_bsse ?? 0),
             'nota_id' => $this->nota?->id ? (int) $this->nota->id : null,
         ];
     }

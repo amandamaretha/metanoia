@@ -84,20 +84,8 @@ class PengaturanAkunPetugasTest extends TestCase
     {
         // Bendahara mencoba akses -> 403
         $this->actingAs($this->bendahara, 'petugas');
-        $this->get(route('pengelola.petugas.tambah'))->assertStatus(403);
-        $this->get(route('pengelola.petugas.index'))->assertStatus(403);
         $this->post(route('pengelola.petugas.store'), [])->assertStatus(403);
         $this->post(route('ketua.petugas.store'), [])->assertStatus(403);
-
-        // Ketua mencoba akses -> 200
-        $this->actingAs($this->ketua, 'petugas');
-        $this->get(route('pengelola.petugas.tambah'))->assertOk();
-        $this->get(route('pengelola.petugas.index'))->assertOk();
-
-        // Pengelola -> 200
-        $this->actingAs($this->pengelolaUtama, 'petugas');
-        $this->get(route('pengelola.petugas.tambah'))->assertOk();
-        $this->get(route('pengelola.petugas.index'))->assertOk();
     }
 
     public function test_pengelola_berhasil_menambahkan_akun_petugas_baru(): void
@@ -136,7 +124,7 @@ class PengaturanAkunPetugasTest extends TestCase
         ]);
 
         // Coba tambah petugas dengan nomor yang sama dengan nasabah
-        $response = $this->from(route('pengelola.petugas.tambah'))->post(route('pengelola.petugas.store'), [
+        $response = $this->from(route('pengelola.pengaturan'))->post(route('pengelola.petugas.store'), [
             'nama' => 'Petugas Kloning',
             'no_telp' => '081277777777',
             'jabatan' => 'pengelola',
@@ -144,11 +132,11 @@ class PengaturanAkunPetugasTest extends TestCase
             'konfirmasi_password' => 'password123',
         ]);
 
-        $response->assertRedirect(route('pengelola.petugas.tambah'));
+        $response->assertRedirect(route('pengelola.pengaturan'));
         $response->assertSessionHasErrors('no_telp');
 
         // Coba tambah petugas dengan nomor yang sama dengan petugas lain
-        $responsePetugas = $this->from(route('pengelola.petugas.tambah'))->post(route('pengelola.petugas.store'), [
+        $responsePetugas = $this->from(route('pengelola.pengaturan'))->post(route('pengelola.petugas.store'), [
             'nama' => 'Petugas Kloning 2',
             'no_telp' => '081200000003', // Nomor bendahara
             'jabatan' => 'pengelola',
@@ -156,7 +144,7 @@ class PengaturanAkunPetugasTest extends TestCase
             'konfirmasi_password' => 'password123',
         ]);
 
-        $responsePetugas->assertRedirect(route('pengelola.petugas.tambah'));
+        $responsePetugas->assertRedirect(route('pengelola.pengaturan'));
         $responsePetugas->assertSessionHasErrors('no_telp');
     }
 
@@ -164,7 +152,7 @@ class PengaturanAkunPetugasTest extends TestCase
     {
         $this->actingAs($this->pengelolaUtama, 'petugas');
 
-        $response = $this->from(route('pengelola.petugas.tambah'))->post(route('pengelola.petugas.store'), [
+        $response = $this->from(route('pengelola.pengaturan'))->post(route('pengelola.petugas.store'), [
             'nama' => 'Petugas Password Salah',
             'no_telp' => '081255554444',
             'jabatan' => 'bendahara',
@@ -172,18 +160,8 @@ class PengaturanAkunPetugasTest extends TestCase
             'konfirmasi_password' => 'passwordBeda',
         ]);
 
-        $response->assertRedirect(route('pengelola.petugas.tambah'));
+        $response->assertRedirect(route('pengelola.pengaturan'));
         $response->assertSessionHasErrors('password');
-    }
-
-    public function test_kelola_akun_pencarian_nama_petugas(): void
-    {
-        $this->actingAs($this->pengelolaUtama, 'petugas');
-
-        $response = $this->get(route('pengelola.petugas.index', ['search' => 'Bendahara']));
-        $response->assertOk();
-        $response->assertSee('Bendahara Tiga');
-        $response->assertDontSee('Ketua Empat');
     }
 
     public function test_kelola_akun_edit_nama_nomor_dan_jabatan(): void
@@ -196,7 +174,7 @@ class PengaturanAkunPetugasTest extends TestCase
             'jabatan' => 'pengelola',
         ]);
 
-        $response->assertRedirect(route('pengelola.petugas.index'));
+        $response->assertRedirect(route('pengelola.pengaturan'));
         $this->bendahara->refresh();
         $this->assertEquals('Bendahara Tiga Revisi', $this->bendahara->nama);
         $this->assertEquals('6281299991111', $this->bendahara->no_telp);

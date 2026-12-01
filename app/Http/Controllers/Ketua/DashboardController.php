@@ -187,16 +187,53 @@ class DashboardController extends Controller
 
         $setoranList = Setoran::with(['nasabah', 'jenisSampah'])->latest('tanggal')->latest('id')->get();
         $setoranJson = $setoranList->map(function ($s) {
+            $tgl = $s->tanggal ? Carbon::parse($s->tanggal) : null;
+
             return [
-                'tanggal' => $s->tanggal ? Carbon::parse($s->tanggal)->translatedFormat('l, d F Y') : '-',
+                'tanggal' => $tgl ? $tgl->translatedFormat('l, d F Y') : '-',
+                'tanggal_iso' => $tgl ? $tgl->toDateString() : '',
+                'timestamp' => $tgl ? $tgl->timestamp : 0,
                 'nama' => $s->nasabah->nama ?? '-',
                 'kode' => $s->jenisSampah->kode ?? '-',
+                'jenis_nama' => $s->jenisSampah->nama ?? '-',
                 'berat' => (float) $s->berat,
                 'kategori' => $s->jenisSampah->kategori ?? '-',
                 'harga' => 'Rp. '.number_format($s->harga_per_kg ?? 0, 0, ',', '.'),
                 'nilai' => 'Rp. '.number_format($s->total_nilai ?? 0, 0, ',', '.'),
+                'nilai_angka' => (int) ($s->total_nilai ?? 0),
             ];
         })->values();
+
+        // 5. Statistik keseluruhan untuk detail Sampah Masuk & Setoran
+        $totalSetoranSemua = $setoranList->count();
+        $totalBeratSemua = round((float) $setoranList->sum('berat'), 2);
+        $totalNilaiSemua = (int) $setoranList->sum('total_nilai');
+
+        $kategoriSemua = [
+            'Plastik' => 0.0,
+            'Kertas' => 0.0,
+            'Logam' => 0.0,
+            'Kaca' => 0.0,
+            'Lainnya' => 0.0,
+        ];
+        foreach ($setoranList as $s) {
+            $kat = $s->jenisSampah->kategori ?? 'Lainnya';
+            if (! in_array($kat, $known, true)) {
+                $kat = 'Lainnya';
+            }
+            $kategoriSemua[$kat] += (float) $s->berat;
+        }
+        foreach ($kategoriSemua as $kat => $val) {
+            $kategoriSemua[$kat] = round($val, 2);
+        }
+        $maxKategoriSemua = max(array_values($kategoriSemua)) ?: 100;
+
+        $jenisTerbanyak = $setoranList
+            ->groupBy(fn ($s) => $s->jenisSampah->nama ?? '-')
+            ->map(fn ($group) => $group->sum('berat'))
+            ->sortDesc()
+            ->keys()
+            ->first() ?? '-';
 
         return view('ketua.dashboard-ketua', compact(
             'totalNasabah',
@@ -211,7 +248,13 @@ class DashboardController extends Controller
             'aktivitasRingkas',
             'semuaAktivitas',
             'nasabahJson',
-            'setoranJson'
+            'setoranJson',
+            'totalSetoranSemua',
+            'totalBeratSemua',
+            'totalNilaiSemua',
+            'kategoriSemua',
+            'maxKategoriSemua',
+            'jenisTerbanyak'
         ));
     }
 }

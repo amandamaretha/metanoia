@@ -29,11 +29,17 @@ class UpdateJenisSampahRequest extends FormRequest
             return $val;
         };
 
-        $this->merge([
-            'harga_sudah_dipilah' => $parsePrice($this->harga_sudah_dipilah),
-            'harga_belum_dipilah' => $parsePrice($this->harga_belum_dipilah),
-            'harga_campuran' => $parsePrice($this->harga_campuran),
-        ]);
+        if ($this->has('harga_sudah_dipilah') || $this->has('harga_belum_dipilah') || $this->has('harga_campuran')) {
+            $this->merge([
+                'harga_sudah_dipilah' => $parsePrice($this->harga_sudah_dipilah),
+                'harga_belum_dipilah' => $parsePrice($this->harga_belum_dipilah),
+                'harga_campuran' => $parsePrice($this->harga_campuran),
+            ]);
+        } else {
+            $this->merge([
+                'harga' => $parsePrice($this->harga),
+            ]);
+        }
     }
 
     public function rules(): array
@@ -41,16 +47,22 @@ class UpdateJenisSampahRequest extends FormRequest
         $routeParam = $this->route('jenis_sampah');
         $id = $routeParam instanceof JenisSampah ? $routeParam->id : $routeParam;
 
-        return [
+        $rules = [
             'nama' => ['required', 'string', 'max:255'],
             'kode' => ['required', 'string', 'max:50', Rule::unique('jenis_sampah', 'kode')->ignore($id)],
             'deskripsi' => ['nullable', 'string'],
-            'kategori' => ['required', 'string', 'max:100'],
-            'harga_sudah_dipilah' => ['required', 'integer', 'min:1'],
-            'harga_belum_dipilah' => ['required', 'integer', 'min:1'],
-            'harga_campuran' => ['required', 'integer', 'min:1'],
+            'harga' => ['required', 'integer', 'min:1'],
             'gambar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
+
+        if ($this->has('harga_sudah_dipilah') || $this->has('harga_belum_dipilah') || $this->has('harga_campuran')) {
+            unset($rules['harga']);
+            $rules['harga_sudah_dipilah'] = ['required', 'integer', 'min:1'];
+            $rules['harga_belum_dipilah'] = ['required', 'integer', 'min:1'];
+            $rules['harga_campuran'] = ['required', 'integer', 'min:1'];
+        }
+
+        return $rules;
     }
 
     public function messages(): array
@@ -59,7 +71,9 @@ class UpdateJenisSampahRequest extends FormRequest
             'nama.required' => 'Nama produk wajib diisi.',
             'kode.required' => 'Kode produk wajib diisi.',
             'kode.unique' => 'Kode produk sudah dipakai.',
-            'kategori.required' => 'Kategori produk wajib diisi.',
+            'harga.required' => 'Harga produk wajib diisi.',
+            'harga.integer' => 'Harga produk harus berupa bilangan bulat.',
+            'harga.min' => 'Harga produk harus berupa bilangan bulat positif.',
             'harga_sudah_dipilah.required' => 'Harga kondisi sudah dipilah wajib diisi.',
             'harga_sudah_dipilah.min' => 'Harga kondisi sudah dipilah harus berupa bilangan bulat positif.',
             'harga_belum_dipilah.required' => 'Harga kondisi belum dipilah wajib diisi.',

@@ -126,10 +126,86 @@ class PenimbanganController extends Controller
     }
 
     /**
-     * Simpan setoran penimbangan sampah dan terbitkan nota.
+     * Simpan setoran penimbangan sampah (tunggal atau keranjang multi-item) dan terbitkan nota.
      */
     public function store(Request $request): JsonResponse
     {
+        $petugasId = (int) Auth::guard('petugas')->id();
+
+        if ($request->has('items')) {
+            $validated = $request->validate([
+                'nasabah_id' => ['required', 'integer', 'exists:nasabah,id'],
+                'items' => ['required', 'array', 'min:1'],
+                'items.*.jenis_sampah_id' => ['required', 'integer', 'exists:jenis_sampah,id'],
+                'items.*.kondisi' => ['required', 'string', 'in:sudah_dipilah,belum_dipilah,campuran'],
+                'items.*.berat' => ['required', 'numeric', 'gt:0'],
+            ], [
+                'items.required' => 'Keranjang setoran tidak boleh kosong.',
+                'items.*.jenis_sampah_id.exists' => 'Jenis sampah yang dipilih tidak valid.',
+                'items.*.kondisi.in' => 'Kondisi sampah tidak valid.',
+                'items.*.berat.gt' => 'Berat sampah harus lebih besar dari 0 kilogram.',
+            ]);
+
+            $idempotencyToken = $request->input('idempotency_token');
+            if (! $idempotencyToken || ! Cache::pull("idempotency:setoran:{$idempotencyToken}")) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Setoran ini sudah diproses.',
+                ], 422);
+            }
+
+            $savedItems = [];
+            $lastSaldo = null;
+
+            foreach ($validated['items'] as $index => $item) {
+                try {
+                    $result = $this->setoranService->processSetoran(
+                        (int) $validated['nasabah_id'],
+                        $petugasId,
+                        (int) $item['jenis_sampah_id'],
+                        $item['kondisi'],
+                        $item['berat']
+                    );
+
+                    $lastSaldo = $result['nasabah']->saldo;
+                    $savedItems[] = [
+                        'setoran_id' => $result['setoran']->id,
+                        'nomor_nota' => $result['nota']->nomor,
+                        'total_nilai' => $result['setoran']->total_nilai,
+                        'bagian_nasabah' => $result['setoran']->bagian_nasabah,
+                        'bagian_bsse' => $result['setoran']->bagian_bsse,
+                    ];
+                } catch (InvalidArgumentException $e) {
+                    $nextToken = (string) Str::uuid();
+                    Cache::put("idempotency:setoran:{$nextToken}", true, now()->addHours(2));
+
+                    return response()->json([
+                        'success' => false,
+                        'message' => $e->getMessage(),
+                        'failed_index' => $index,
+                        'saved_count' => count($savedItems),
+                        'saved_items' => $savedItems,
+                        'saldo_terbaru' => $lastSaldo,
+                        'next_idempotency_token' => $nextToken,
+                    ], 422);
+                }
+            }
+
+            $nextToken = (string) Str::uuid();
+            Cache::put("idempotency:setoran:{$nextToken}", true, now()->addHours(2));
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Setoran Berhasil',
+                'data' => [
+                    'count' => count($savedItems),
+                    'items' => $savedItems,
+                    'saldo_terbaru' => $lastSaldo,
+                    'next_idempotency_token' => $nextToken,
+                ],
+            ]);
+        }
+
         $validated = $request->validate([
             'nasabah_id' => ['required', 'integer', 'exists:nasabah,id'],
             'jenis_sampah_id' => ['required', 'integer', 'exists:jenis_sampah,id'],
@@ -149,8 +225,6 @@ class PenimbanganController extends Controller
                 'message' => 'Setoran ini sudah diproses.',
             ], 422);
         }
-
-        $petugasId = (int) Auth::guard('petugas')->id();
 
         try {
             $result = $this->setoranService->processSetoran(
@@ -172,6 +246,8 @@ class PenimbanganController extends Controller
                     'setoran_id' => $result['setoran']->id,
                     'nomor_nota' => $result['nota']->nomor,
                     'total_nilai' => $result['setoran']->total_nilai,
+                    'bagian_nasabah' => $result['setoran']->bagian_nasabah,
+                    'bagian_bsse' => $result['setoran']->bagian_bsse,
                     'saldo_terbaru' => $result['nasabah']->saldo,
                     'next_idempotency_token' => $nextToken,
                 ],

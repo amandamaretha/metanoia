@@ -27,6 +27,7 @@ class NasabahTransactionApiTest extends TestCase
         ]);
         $nasabah->saldo = $saldo;
         $nasabah->status = $status;
+        $nasabah->created_at = now()->subMonths(7);
         $nasabah->save();
 
         return $nasabah;
@@ -369,7 +370,7 @@ class NasabahTransactionApiTest extends TestCase
         $this->assertCount(1, $data);
         $this->assertSame($setoran1->id, $data[0]['id']);
         $this->assertSame($nota1->id, $data[0]['nota_id']);
-        $this->assertSame(31000, $data[0]['total_nilai']);
+        $this->assertSame(27900, $data[0]['total_nilai']);
         $this->assertIsArray($data[0]['items']);
         $this->assertSame('KDG-01', $data[0]['items'][0]['kode']);
         $this->assertSame(15.5, (float) $data[0]['items'][0]['berat']);
@@ -431,7 +432,7 @@ class NasabahTransactionApiTest extends TestCase
                     'id' => $nota1->id,
                     'nomor' => 'NOTA-202611-0002',
                     'nama_nasabah' => 'Lina',
-                    'total_nilai' => 40000,
+                    'total_nilai' => 36000,
                 ],
             ]);
         $this->assertIsArray($resSendiri->json('data.items'));

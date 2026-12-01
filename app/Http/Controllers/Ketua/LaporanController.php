@@ -17,9 +17,15 @@ class LaporanController extends Controller
     public function index(): View
     {
         // 1. Ringkasan Laporan Setoran
+        $persenNasabah = (int) config('metanoia.setoran.bagian_nasabah_persen', 90);
+        $fallbackNasabahExpr = DB::getDriverName() === 'sqlite'
+            ? "(CAST((setoran.total_nilai * {$persenNasabah}) / 10000 AS INTEGER) * 100)"
+            : "(FLOOR((setoran.total_nilai * {$persenNasabah}) / 10000) * 100)";
+
         $jumlahTransaksi = Setoran::count();
         $totalBerat = (float) Setoran::sum('berat');
         $nilaiSetoran = (int) Setoran::sum('total_nilai');
+        $bagianNasabah = (int) Setoran::sum(DB::raw("COALESCE(setoran.bagian_nasabah, {$fallbackNasabahExpr})"));
 
         // 2. Kategori Setoran: Nilai & Berat
         $kategoriAggregates = DB::table('setoran')
@@ -74,7 +80,9 @@ class LaporanController extends Controller
                 DB::raw('COUNT(setoran.id) as jumlah_transaksi'),
                 DB::raw('SUM(setoran.berat) as total_berat'),
                 DB::raw('ROUND(AVG(setoran.harga_per_kg)) as harga_per_kg'),
-                DB::raw('SUM(setoran.total_nilai) as nilai_setoran')
+                DB::raw('SUM(setoran.total_nilai) as nilai_setoran'),
+                DB::raw("SUM(COALESCE(setoran.bagian_nasabah, {$fallbackNasabahExpr})) as bagian_nasabah"),
+                DB::raw("SUM(COALESCE(setoran.bagian_bsse, setoran.total_nilai - {$fallbackNasabahExpr})) as bagian_bsse")
             )
             ->groupBy('jenis_sampah.id', 'jenis_sampah.kode', 'jenis_sampah.nama', 'jenis_sampah.kategori')
             ->orderBy('jenis_sampah.nama')
@@ -88,8 +96,8 @@ class LaporanController extends Controller
                 'berat' => number_format((float) $row->total_berat, 1, ',', '.'),
                 'harga' => number_format((float) $row->harga_per_kg, 0, ',', '.'),
                 'nilai' => number_format((float) $row->nilai_setoran, 0, ',', '.'),
-                'nasabah' => '-', // Sesuai aturan: pembagian 90%/10% belum diputuskan, tampilkan '-'
-                'bsse' => '-',
+                'nasabah' => number_format((float) $row->bagian_nasabah, 0, ',', '.'),
+                'bsse' => number_format((float) $row->bagian_bsse, 0, ',', '.'),
             ];
         })->values();
 
@@ -124,6 +132,7 @@ class LaporanController extends Controller
             'jumlahTransaksi',
             'totalBerat',
             'nilaiSetoran',
+            'bagianNasabah',
             'nilaiKategori',
             'maxNilaiKategori',
             'beratKategori',

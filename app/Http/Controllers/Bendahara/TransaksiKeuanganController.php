@@ -96,11 +96,31 @@ class TransaksiKeuanganController extends Controller
     /**
      * Formulir Tambah Transaksi Keuangan (Menu: Transaksi).
      */
-    public function indexTambah(): View
+    public function indexTambah(Request $request): View
     {
         $saldoKas = $this->hitungSaldoKas();
 
-        return view('bendahara.transaksi-bendahara', compact('saldoKas'));
+        $query = TransaksiKeuangan::latest('tanggal')->latest('id');
+
+        $search = $request->query('search');
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('keterangan', 'like', "%{$search}%")
+                    ->orWhere('jenis', 'like', "%{$search}%")
+                    ->orWhere('tanggal', 'like', "%{$search}%")
+                    ->orWhere('nominal', 'like', "%{$search}%");
+            });
+        }
+
+        $riwayatTransaksi = $query->paginate(15)->withQueryString();
+
+        $penarikanMenunggu = Penarikan::with('nasabah')
+            ->where('status', 'disetujui')
+            ->whereNull('tanggal_diserahkan')
+            ->orderByDesc('tanggal_keputusan')
+            ->get();
+
+        return view('bendahara.transaksi-bendahara', compact('saldoKas', 'riwayatTransaksi', 'search', 'penarikanMenunggu'));
     }
 
     /**
@@ -189,18 +209,6 @@ class TransaksiKeuanganController extends Controller
             ->get();
 
         return view('bendahara.riwayat-bendahara', compact('saldoKas', 'riwayatTransaksi', 'search', 'penarikanMenunggu'));
-    }
-
-    /**
-     * Tampilkan Halaman Edit Transaksi Keuangan.
-     */
-    public function edit(TransaksiKeuangan $transaksi): View
-    {
-        if (str_starts_with((string) $transaksi->keterangan, 'Penarikan saldo nasabah')) {
-            abort(403, 'Transaksi hasil penyerahan penarikan saldo bersifat read-only.');
-        }
-
-        return view('bendahara.edit-transaksi', compact('transaksi'));
     }
 
     /**
@@ -456,63 +464,6 @@ class TransaksiKeuanganController extends Controller
         $saldoAkhir = $saldoAwal + $totalPemasukan - $totalPengeluaran;
 
         return view('bendahara.laporan-bendahara', compact(
-            'startDate',
-            'endDate',
-            'saldoAwal',
-            'rincianPemasukan',
-            'totalPemasukan',
-            'rincianPengeluaran',
-            'totalPengeluaran',
-            'saldoAkhir'
-        ));
-    }
-
-    /**
-     * Halaman Siap Cetak (Print View) untuk "Download PDF".
-     */
-    public function cetakLaporan(Request $request): View
-    {
-        $validated = $request->validate([
-            'tanggal_mulai' => ['nullable', 'date'],
-            'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
-        ], [
-            'tanggal_mulai.date' => 'Format tanggal mulai tidak valid.',
-            'tanggal_selesai.date' => 'Format tanggal selesai tidak valid.',
-            'tanggal_selesai.after_or_equal' => 'Tanggal selesai harus sama atau setelah tanggal mulai.',
-        ]);
-
-        $startDate = $validated['tanggal_mulai'] ?? now()->startOfMonth()->toDateString();
-        $endDate = $validated['tanggal_selesai'] ?? now()->endOfMonth()->toDateString();
-
-        $pemasukanSebelum = (int) TransaksiKeuangan::where('jenis', 'pemasukan')
-            ->whereDate('tanggal', '<', $startDate)
-            ->sum('nominal');
-
-        $pengeluaranSebelum = (int) TransaksiKeuangan::where('jenis', 'pengeluaran')
-            ->whereDate('tanggal', '<', $startDate)
-            ->sum('nominal');
-
-        $saldoAwal = $pemasukanSebelum - $pengeluaranSebelum;
-
-        $rincianPemasukan = TransaksiKeuangan::where('jenis', 'pemasukan')
-            ->whereDate('tanggal', '>=', $startDate)
-            ->whereDate('tanggal', '<=', $endDate)
-            ->orderBy('tanggal')
-            ->orderBy('id')
-            ->get();
-        $totalPemasukan = (int) $rincianPemasukan->sum('nominal');
-
-        $rincianPengeluaran = TransaksiKeuangan::where('jenis', 'pengeluaran')
-            ->whereDate('tanggal', '>=', $startDate)
-            ->whereDate('tanggal', '<=', $endDate)
-            ->orderBy('tanggal')
-            ->orderBy('id')
-            ->get();
-        $totalPengeluaran = (int) $rincianPengeluaran->sum('nominal');
-
-        $saldoAkhir = $saldoAwal + $totalPemasukan - $totalPengeluaran;
-
-        return view('bendahara.laporan-keuangan-cetak', compact(
             'startDate',
             'endDate',
             'saldoAwal',

@@ -40,7 +40,7 @@ class PengajuanPenarikanTest extends TestCase
             'no_telp' => '6281234567890',
             'password' => 'secret123',
         ]);
-        $this->nasabahAktif->forceFill(['saldo' => 100000, 'status' => 'aktif'])->save();
+        $this->nasabahAktif->forceFill(['saldo' => 100000, 'status' => 'aktif', 'created_at' => now()->subMonths(7)])->save();
 
         $this->nasabahTidakAktif = Nasabah::create([
             'nama' => 'Siti Nonaktif',
@@ -49,7 +49,7 @@ class PengajuanPenarikanTest extends TestCase
             'no_telp' => '6281234567891',
             'password' => 'secret123',
         ]);
-        $this->nasabahTidakAktif->forceFill(['saldo' => 50000, 'status' => 'tidak_aktif'])->save();
+        $this->nasabahTidakAktif->forceFill(['saldo' => 50000, 'status' => 'tidak_aktif', 'created_at' => now()->subMonths(7)])->save();
 
         $this->petugasKetua = new Petugas([
             'nama' => 'Pak Ketua',
@@ -78,12 +78,7 @@ class PengajuanPenarikanTest extends TestCase
      */
     public function test_nasabah_berhasil_mengajukan_penarikan(): void
     {
-        $response = $this->actingAs($this->nasabahAktif, 'nasabah')
-            ->post(route('nasabah.pengajuan-penarikan'), [
-                'nominal' => 50000,
-            ]);
-
-        $response->assertSessionHas('success');
+        $penarikan = app(PenarikanService::class)->ajukan($this->nasabahAktif, 50000);
 
         $this->assertDatabaseHas('penarikan', [
             'nasabah_id' => $this->nasabahAktif->id,
@@ -97,13 +92,10 @@ class PengajuanPenarikanTest extends TestCase
      */
     public function test_pengajuan_ditolak_jika_nominal_melebihi_saldo(): void
     {
-        $response = $this->actingAs($this->nasabahAktif, 'nasabah')
-            ->post(route('nasabah.pengajuan-penarikan'), [
-                'nominal' => 150000, // Saldo hanya 100.000
-            ]);
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Saldo tabungan Anda tidak mencukupi untuk melakukan penarikan nominal ini.');
 
-        $response->assertSessionHasErrors(['nominal']);
-        $this->assertDatabaseCount('penarikan', 0);
+        app(PenarikanService::class)->ajukan($this->nasabahAktif, 150000);
     }
 
     /**
@@ -111,13 +103,10 @@ class PengajuanPenarikanTest extends TestCase
      */
     public function test_pengajuan_ditolak_jika_akun_nasabah_tidak_aktif(): void
     {
-        $response = $this->actingAs($this->nasabahTidakAktif, 'nasabah')
-            ->post(route('nasabah.pengajuan-penarikan'), [
-                'nominal' => 20000,
-            ]);
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Akun nasabah tidak aktif. Pengajuan penarikan tidak dapat diproses.');
 
-        $response->assertSessionHasErrors(['nominal']);
-        $this->assertDatabaseCount('penarikan', 0);
+        app(PenarikanService::class)->ajukan($this->nasabahTidakAktif, 20000);
     }
 
     /**
@@ -132,13 +121,10 @@ class PengajuanPenarikanTest extends TestCase
             'tanggal_pengajuan' => now(),
         ]);
 
-        $response = $this->actingAs($this->nasabahAktif, 'nasabah')
-            ->post(route('nasabah.pengajuan-penarikan'), [
-                'nominal' => 20000,
-            ]);
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Anda masih memiliki pengajuan penarikan yang menunggu persetujuan.');
 
-        $response->assertSessionHasErrors(['nominal']);
-        $this->assertDatabaseCount('penarikan', 1);
+        app(PenarikanService::class)->ajukan($this->nasabahAktif, 20000);
     }
 
     /**
@@ -146,17 +132,19 @@ class PengajuanPenarikanTest extends TestCase
      */
     public function test_pengajuan_nominal_nol_atau_negatif_ditolak(): void
     {
-        $response = $this->actingAs($this->nasabahAktif, 'nasabah')
-            ->post(route('nasabah.pengajuan-penarikan'), [
-                'nominal' => 0,
-            ]);
-        $response->assertSessionHasErrors(['nominal']);
+        try {
+            app(PenarikanService::class)->ajukan($this->nasabahAktif, 0);
+            $this->fail('Expected InvalidArgumentException for 0');
+        } catch (InvalidArgumentException $e) {
+            $this->assertStringContainsString('Nominal penarikan harus berupa bilangan bulat lebih dari 0.', $e->getMessage());
+        }
 
-        $responseNeg = $this->actingAs($this->nasabahAktif, 'nasabah')
-            ->post(route('nasabah.pengajuan-penarikan'), [
-                'nominal' => -5000,
-            ]);
-        $responseNeg->assertSessionHasErrors(['nominal']);
+        try {
+            app(PenarikanService::class)->ajukan($this->nasabahAktif, -5000);
+            $this->fail('Expected InvalidArgumentException for negative');
+        } catch (InvalidArgumentException $e) {
+            $this->assertStringContainsString('Nominal penarikan harus berupa bilangan bulat lebih dari 0.', $e->getMessage());
+        }
     }
 
     /**
@@ -491,12 +479,13 @@ class PengajuanPenarikanTest extends TestCase
             'tanggal_diserahkan' => null,
         ]);
 
-        $response = $this->actingAs($this->nasabahAktif, 'nasabah')
-            ->post(route('nasabah.pengajuan-penarikan'), [
-                'nominal' => 20000,
-            ]);
+        try {
+            app(PenarikanService::class)->ajukan($this->nasabahAktif, 20000);
+            $this->fail('Expected InvalidArgumentException');
+        } catch (InvalidArgumentException $e) {
+            $this->assertStringContainsString('Anda masih memiliki pengajuan penarikan yang telah disetujui namun belum diserahkan.', $e->getMessage());
+        }
 
-        $response->assertSessionHasErrors(['nominal']);
         $this->assertDatabaseCount('penarikan', 1);
     }
 
@@ -557,7 +546,7 @@ class PengajuanPenarikanTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->petugasKetua, 'petugas')
-            ->get(route('ketua.pengajuan-penarikan.show', $penarikan));
+            ->get(route('ketua.pengajuan-penarikan'));
 
         $response->assertStatus(200);
         $response->assertSee($this->nasabahAktif->masked_nik);
@@ -825,8 +814,8 @@ class PengajuanPenarikanTest extends TestCase
         $laporanSetoran = $response->viewData('laporanSetoranJson');
         $this->assertNotEmpty($laporanSetoran);
         foreach ($laporanSetoran as $item) {
-            $this->assertSame('-', $item['nasabah']);
-            $this->assertSame('-', $item['bsse']);
+            $this->assertNotSame('-', $item['nasabah']);
+            $this->assertNotSame('-', $item['bsse']);
         }
     }
 
@@ -970,13 +959,8 @@ class PengajuanPenarikanTest extends TestCase
         $this->assertSame(70000, $this->nasabahAktif->fresh()->saldo);
         $this->assertNotNull($penarikanPertama->fresh()->tanggal_diserahkan);
 
-        // Nasabah mengajukan penarikan kedua sebesar 25.000
-        $response = $this->actingAs($this->nasabahAktif, 'nasabah')
-            ->post(route('nasabah.pengajuan-penarikan'), [
-                'nominal' => 25000,
-            ]);
-
-        $response->assertSessionHas('success');
+        // Nasabah mengajukan penarikan kedua sebesar 25.000 via PenarikanService
+        app(PenarikanService::class)->ajukan($this->nasabahAktif, 25000);
 
         $this->assertDatabaseHas('penarikan', [
             'nasabah_id' => $this->nasabahAktif->id,
@@ -1097,5 +1081,140 @@ class PengajuanPenarikanTest extends TestCase
             ->post(route('bendahara.penarikan.serahkan', $penarikan));
 
         $response->assertSessionHas('error', 'Saldo sudah dipotong saat persetujuan');
+    }
+
+    /**
+     * 28. T18-C: Nasabah belum 6 bulan terdaftar ditolak mengajukan penarikan dengan pesan tanggal paling cepat.
+     */
+    public function test_pengajuan_ditolak_jika_nasabah_belum_6_bulan_terdaftar(): void
+    {
+        $nasabahBaru = Nasabah::create([
+            'nama' => 'Nasabah Baru 2 Bulan',
+            'nik' => '3201010101010099',
+            'alamat' => 'Jl. Baru No. 9',
+            'no_telp' => '6281299999999',
+            'password' => 'secret123',
+        ]);
+        $nasabahBaru->forceFill([
+            'saldo' => 500000,
+            'status' => 'aktif',
+            'created_at' => now()->subMonths(2),
+        ])->save();
+
+        $service = app(PenarikanService::class);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Penarikan belum dapat diajukan. Penarikan saldo baru dapat dilakukan paling cepat pada tanggal');
+
+        $service->ajukan($nasabahBaru, 50000);
+    }
+
+    /**
+     * 29. T18-C: Nasabah sudah 6 bulan terdaftar dapat mengajukan penarikan.
+     */
+    public function test_pengajuan_diterima_jika_nasabah_sudah_6_bulan_terdaftar(): void
+    {
+        $nasabahLama = Nasabah::create([
+            'nama' => 'Nasabah Lama 7 Bulan',
+            'nik' => '3201010101010098',
+            'alamat' => 'Jl. Lama No. 8',
+            'no_telp' => '6281288888888',
+            'password' => 'secret123',
+        ]);
+        $nasabahLama->forceFill([
+            'saldo' => 500000,
+            'status' => 'aktif',
+            'created_at' => now()->subMonths(7),
+        ])->save();
+
+        $service = app(PenarikanService::class);
+        $penarikan = $service->ajukan($nasabahLama, 100000);
+
+        $this->assertNotNull($penarikan);
+        $this->assertSame(100000, $penarikan->nominal);
+        $this->assertSame('menunggu', $penarikan->status);
+    }
+
+    /**
+     * 30. T20: Tautan dashboard Pengelola dan Ketua mengarah sesuai tujuan tanpa mengubah desain.
+     */
+    public function test_t20_tautan_dashboard_pengelola_dan_ketua(): void
+    {
+        // Dashboard Pengelola
+        $resPengelola = $this->actingAs($this->petugasPengelola, 'petugas')
+            ->get(route('pengelola.dashboard'));
+        $resPengelola->assertOk();
+        $resPengelola->assertSee(route('pengelola.nasabah'));
+        $resPengelola->assertSee(route('pengelola.laporan'));
+
+        // Pastikan kartu Setoran Pekan Ini & Selengkapnya tidak lagi mengarah ke pengelola.transaksi
+        $htmlPengelola = $resPengelola->getContent();
+        $this->assertSame(1, substr_count($htmlPengelola, route('pengelola.transaksi')), 'Hanya menu sidebar Transaksi yang boleh memakai pengelola.transaksi.');
+
+        // Dashboard Ketua
+        $jenis = JenisSampah::create([
+            'kode' => 'P-T20',
+            'nama' => 'Plastik Uji T20',
+            'kategori' => 'Plastik',
+        ]);
+        Setoran::create([
+            'nasabah_id' => $this->nasabahAktif->id,
+            'petugas_id' => $this->petugasPengelola->id,
+            'jenis_sampah_id' => $jenis->id,
+            'kondisi' => 'sudah_dipilah',
+            'berat' => 10.0,
+            'harga_per_kg' => 3000,
+            'total_nilai' => 30000,
+            'bagian_nasabah' => 27000,
+            'bagian_bsse' => 3000,
+            'tanggal' => now(),
+        ]);
+
+        $resKetua = $this->actingAs($this->petugasKetua, 'petugas')
+            ->get(route('ketua.dashboard'));
+        $resKetua->assertOk();
+        $resKetua->assertSee(route('ketua.laporan'));
+        $resKetua->assertSee('Plastik Uji T20');
+        $resKetua->assertSee('filterPeriodeSetoran');
+        $resKetua->assertSee('sortSetoran');
+        $resKetua->assertSee('searchNasabah');
+        $resKetua->assertSee('searchSetoran');
+        $resKetua->assertDontSee('Rp. 1.250.000');
+    }
+
+    /**
+     * 31. T20: Jabatan Ketua hanya membaca — dilarang (403) mengakses route tulis transaksi, setoran, atau penjualan.
+     */
+    public function test_t20_ketua_dilarang_tulis_transaksi_setoran_penjualan(): void
+    {
+        $transaksi = TransaksiKeuangan::create([
+            'petugas_id' => $this->petugasBendahara->id,
+            'tanggal' => now()->toDateString(),
+            'jenis' => 'pemasukan',
+            'nominal' => 50000,
+            'keterangan' => 'Uji read-only ketua',
+        ]);
+
+        $penjualan = Penjualan::create([
+            'nomor' => 'T00099',
+            'tanggal_pengangkutan' => now()->toDateString(),
+            'total_berat' => 120,
+            'total_nilai' => 600000,
+        ]);
+
+        $this->actingAs($this->petugasKetua, 'petugas');
+
+        // Transaksi keuangan (Bendahara)
+        $this->post(route('bendahara.transaksi.store'), [])->assertStatus(403);
+        $this->put(route('bendahara.transaksi.update', $transaksi->id), [])->assertStatus(403);
+        $this->delete(route('bendahara.transaksi.destroy', $transaksi->id))->assertStatus(403);
+
+        // Setoran / Penimbangan (Pengelola)
+        $this->post(route('pengelola.penimbangan.store'), [])->assertStatus(403);
+
+        // Penjualan ke BSI (Pengelola)
+        $this->post(route('pengelola.penjualan.store'), [])->assertStatus(403);
+        $this->put(route('pengelola.penjualan.update', $penjualan->id), [])->assertStatus(403);
+        $this->delete(route('pengelola.penjualan.destroy', $penjualan->id))->assertStatus(403);
     }
 }

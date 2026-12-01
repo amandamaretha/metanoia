@@ -120,7 +120,7 @@ class LoginController extends Controller
             };
         }
 
-        return redirect()->intended(route('nasabah.beranda'));
+        return redirect()->intended('/');
     }
 
     /**
