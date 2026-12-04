@@ -249,21 +249,21 @@ class LoginAuthTest extends TestCase
 
     public function test_t20_route_pengelola_transaksi_mengalihkan_sesuai_jabatan(): void
     {
-        $pengelola = $this->createPetugas('Pengelola Redirect', '081211112223', 'pengelola');
-        $ketua = $this->createPetugas('Ketua Redirect', '081211112224', 'ketua');
-        $bendahara = $this->createPetugas('Bendahara Redirect', '081211112225', 'bendahara');
+        $pengelola = $this->createPetugas('Pengelola Transaksi', '081211112223', 'pengelola');
+        $ketua = $this->createPetugas('Ketua Transaksi', '081211112224', 'ketua');
+        $bendahara = $this->createPetugas('Bendahara Transaksi', '081211112225', 'bendahara');
 
         $this->actingAs($pengelola, 'petugas')
             ->get(route('pengelola.transaksi'))
-            ->assertRedirect(route('pengelola.laporan'));
+            ->assertStatus(200);
 
         $this->actingAs($ketua, 'petugas')
             ->get(route('pengelola.transaksi'))
-            ->assertRedirect(route('pengelola.laporan'));
+            ->assertStatus(403);
 
         $this->actingAs($bendahara, 'petugas')
             ->get(route('pengelola.transaksi'))
-            ->assertRedirect(route('bendahara.transaksi'));
+            ->assertStatus(403);
     }
 
     public function test_hanya_jabatan_pengelola_yang_bisa_mengakses_dashboard_pengelola(): void

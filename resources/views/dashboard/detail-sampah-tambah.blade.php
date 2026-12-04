@@ -84,7 +84,7 @@
 
                             <!-- Nama Produk -->
                             <label class="text-gray-500 font-bold text-[15px] pt-3">Nama Produk</label>
-                            <input type="text" id="inputNama" name="nama" value="{{ old('nama') }}" required class="w-full border-2 border-gray-300 rounded-md px-4 py-2.5 focus:outline-none focus:border-[#5C8A8A] text-gray-700 font-medium shadow-sm">
+                            <input type="text" id="inputNama" name="nama" value="{{ old('nama') }}" class="w-full border-2 border-gray-300 rounded-md px-4 py-2.5 focus:outline-none focus:border-[#5C8A8A] text-gray-700 font-medium shadow-sm">
 
                             <!-- Deskripsi Produk -->
                             <label class="text-gray-500 font-bold text-[15px] pt-3">Deskripsi Produk</label>
@@ -93,17 +93,17 @@
                             <!-- Harga & Kode Produk -->
                             <label class="text-gray-500 font-bold text-[15px] pt-3">Harga Produk</label>
                             <div class="flex items-center justify-between gap-6">
-                                <input type="number" id="inputHarga" name="harga" value="{{ old('harga') }}" required min="1" class="w-1/2 border-2 border-gray-300 rounded-md px-4 py-2.5 focus:outline-none focus:border-[#5C8A8A] text-gray-700 font-medium shadow-sm">
+                                <input type="number" id="inputHarga" name="harga" value="{{ old('harga') }}" class="w-1/2 border-2 border-gray-300 rounded-md px-4 py-2.5 focus:outline-none focus:border-[#5C8A8A] text-gray-700 font-medium shadow-sm">
 
                                 <label class="text-gray-500 font-bold text-[15px] whitespace-nowrap">Kode Produk</label>
-                                <input type="text" id="inputKode" name="kode" value="{{ old('kode') }}" required class="w-1/2 border-2 border-gray-300 rounded-md px-4 py-2.5 focus:outline-none focus:border-[#5C8A8A] text-gray-700 font-medium shadow-sm">
+                                <input type="text" id="inputKode" name="kode" value="{{ old('kode') }}" class="w-1/2 border-2 border-gray-300 rounded-md px-4 py-2.5 focus:outline-none focus:border-[#5C8A8A] text-gray-700 font-medium shadow-sm">
                             </div>
 
                             <!-- Area Upload Gambar (Garis Putus-putus) -->
                             <div class="col-span-2 flex justify-center mt-6">
                                 <div class="w-[85%] h-48 border-[3px] border-dashed border-[#5C8A8A] bg-[#eef4f4] rounded-lg flex flex-col items-center justify-center cursor-pointer hover:bg-[#e4ecec] transition-colors relative">
                                     <!-- Input File tersembunyi -->
-                                    <input type="file" id="inputFile" name="gambar" accept="image/png,image/jpeg,image/webp" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                                    <input type="file" id="inputFile" name="gambar" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
 
                                     <div class="relative">
                                         <i class="fa-regular fa-image text-6xl text-[#5C8A8A]"></i>
@@ -135,5 +135,37 @@
 
         </main>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            @if ($errors->any())
+                alert(@json($errors->first()));
+            @endif
+
+            const inputFile = document.getElementById('inputFile');
+            if (inputFile) {
+                inputFile.addEventListener('change', function () {
+                    const file = this.files && this.files[0];
+                    if (!file) return;
+                    const dropzone = this.parentElement;
+                    const reader = new FileReader();
+                    reader.onload = function (e) {
+                        const existingImg = dropzone.querySelector('img.preview-upload');
+                        if (existingImg) {
+                            existingImg.src = e.target.result;
+                        } else {
+                            dropzone.querySelectorAll('div, span').forEach(el => el.classList.add('hidden'));
+                            const img = document.createElement('img');
+                            img.src = e.target.result;
+                            img.alt = file.name;
+                            img.className = 'preview-upload max-h-44 max-w-full object-contain rounded';
+                            dropzone.appendChild(img);
+                        }
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+        });
+    </script>
 </body>
 </html>

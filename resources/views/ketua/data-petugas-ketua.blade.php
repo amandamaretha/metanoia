@@ -406,7 +406,7 @@
             document.getElementById('displayJabatanPetugas').innerText = draftPetugas.jabatan;
             document.getElementById('displayPasswordPetugas').innerText = '••••••••';
             document.getElementById('editAvatarPetugas').src =
-                `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(draftPetugas.nama)}&backgroundColor=1f2937`;
+                `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(draftPetugas.id || draftPetugas.nama)}&backgroundColor=1f2937`;
         }
 
         function bukaModalEditField(field) {

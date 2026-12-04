@@ -3,9 +3,8 @@
 namespace App\Http\Controllers\Pengelola;
 
 use App\Http\Controllers\Controller;
-use App\Models\HargaSampah;
-use App\Models\JenisSampah;
 use App\Models\Nasabah;
+use App\Services\KatalogSampah;
 use App\Services\QrSessionService;
 use App\Services\SetoranService;
 use Illuminate\Http\JsonResponse;
@@ -20,42 +19,21 @@ class PenimbanganController extends Controller
 {
     public function __construct(
         protected SetoranService $setoranService,
-        protected QrSessionService $qrSessionService
-    ) {}
+        protected QrSessionService $qrSessionService,
+        protected ?KatalogSampah $katalogSampah = null
+    ) {
+        $this->katalogSampah = $katalogSampah ?? app(KatalogSampah::class);
+    }
 
     /**
      * Tampilkan halaman utama penimbangan (Cari Nasabah, Pilih Jenis, Timbang).
      */
     public function index(): View
     {
-        $today = now()->toDateString();
-
         $nasabahList = Nasabah::orderBy('nama')->get(['id', 'nama', 'nik', 'alamat', 'no_telp', 'saldo', 'status']);
 
-        $jenisSampahList = JenisSampah::with(['hargaSampah' => function ($q) use ($today) {
-            $q->where('tanggal_mulai', '<=', $today)
-                ->where(function ($sub) use ($today) {
-                    $sub->whereNull('tanggal_berakhir')
-                        ->orWhere('tanggal_berakhir', '>=', $today);
-                })
-                ->orderByDesc('tanggal_mulai')
-                ->orderByDesc('id');
-        }])->get();
-
-        $jenisSampahData = $jenisSampahList->map(function ($item) {
-            return [
-                'id' => $item->id,
-                'kode' => $item->kode,
-                'nama' => $item->nama,
-                'deskripsi' => $item->deskripsi ?? '',
-                'gambar' => $item->gambar,
-                'harga' => [
-                    'sudah_dipilah' => (int) ($item->hargaSampah->firstWhere('kondisi', 'sudah_dipilah')?->harga_per_kg ?? 0),
-                    'belum_dipilah' => (int) ($item->hargaSampah->firstWhere('kondisi', 'belum_dipilah')?->harga_per_kg ?? 0),
-                    'campuran' => (int) ($item->hargaSampah->firstWhere('kondisi', 'campuran')?->harga_per_kg ?? 0),
-                ],
-            ];
-        });
+        $jenisSampahList = $this->katalogSampah->daftarProduk();
+        $jenisSampahData = $this->katalogSampah->dataUntukPenimbangan();
 
         // Token idempotensi sekali pakai untuk form penimbangan
         $idempotencyToken = (string) Str::uuid();
@@ -69,13 +47,6 @@ class PenimbanganController extends Controller
      */
     public function checkNasabah(Nasabah $nasabah): JsonResponse
     {
-        if ($nasabah->status !== 'aktif') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Akun nasabah tidak aktif. Transaksi penimbangan tidak dapat dilanjutkan.',
-            ], 422);
-        }
-
         return response()->json([
             'success' => true,
             'nasabah' => [
@@ -100,28 +71,21 @@ class PenimbanganController extends Controller
             'kondisi' => ['required', 'string', 'in:sudah_dipilah,belum_dipilah,campuran'],
         ]);
 
-        $today = now()->toDateString();
-        $harga = HargaSampah::where('jenis_sampah_id', $request->input('jenis_sampah_id'))
-            ->where('kondisi', $request->input('kondisi'))
-            ->where('tanggal_mulai', '<=', $today)
-            ->where(function ($query) use ($today) {
-                $query->whereNull('tanggal_berakhir')
-                    ->orWhere('tanggal_berakhir', '>=', $today);
-            })
-            ->orderByDesc('tanggal_mulai')
-            ->orderByDesc('id')
-            ->first();
-
-        if (! $harga) {
+        try {
+            $hargaPerKg = $this->katalogSampah->hargaAktif(
+                (int) $request->input('jenis_sampah_id'),
+                (string) $request->input('kondisi')
+            );
+        } catch (InvalidArgumentException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Harga aktif tidak ditemukan untuk jenis dan kondisi sampah ini.',
-            ], 404);
+                'message' => $e->getMessage(),
+            ], 422);
         }
 
         return response()->json([
             'success' => true,
-            'harga_per_kg' => $harga->harga_per_kg,
+            'harga_per_kg' => $hargaPerKg,
         ]);
     }
 
@@ -156,6 +120,7 @@ class PenimbanganController extends Controller
 
             $savedItems = [];
             $lastSaldo = null;
+            $lastStatus = null;
 
             foreach ($validated['items'] as $index => $item) {
                 try {
@@ -168,6 +133,7 @@ class PenimbanganController extends Controller
                     );
 
                     $lastSaldo = $result['nasabah']->saldo;
+                    $lastStatus = $result['nasabah']->status;
                     $savedItems[] = [
                         'setoran_id' => $result['setoran']->id,
                         'nomor_nota' => $result['nota']->nomor,
@@ -186,6 +152,7 @@ class PenimbanganController extends Controller
                         'saved_count' => count($savedItems),
                         'saved_items' => $savedItems,
                         'saldo_terbaru' => $lastSaldo,
+                        'status_nasabah' => $lastStatus,
                         'next_idempotency_token' => $nextToken,
                     ], 422);
                 }
@@ -201,6 +168,7 @@ class PenimbanganController extends Controller
                     'count' => count($savedItems),
                     'items' => $savedItems,
                     'saldo_terbaru' => $lastSaldo,
+                    'status_nasabah' => $lastStatus,
                     'next_idempotency_token' => $nextToken,
                 ],
             ]);
@@ -249,6 +217,7 @@ class PenimbanganController extends Controller
                     'bagian_nasabah' => $result['setoran']->bagian_nasabah,
                     'bagian_bsse' => $result['setoran']->bagian_bsse,
                     'saldo_terbaru' => $result['nasabah']->saldo,
+                    'status_nasabah' => $result['nasabah']->status,
                     'next_idempotency_token' => $nextToken,
                 ],
             ]);

@@ -75,12 +75,12 @@
                 <!-- Pembungkus Kartu Putih Utama -->
                 <div class="bg-white rounded-xl shadow-md p-10 w-full min-h-[500px] border border-gray-200 flex justify-center items-center">
 
-                    <form action="{{ route('pengelola.detail-sampah.update', $jenisSampah) }}" method="POST" enctype="multipart/form-data" class="w-full max-w-3xl">
+                    <form id="formUbahProduk" action="{{ route('pengelola.detail-sampah.update', $jenisSampah) }}" method="POST" enctype="multipart/form-data" class="w-full max-w-3xl">
                         @csrf
                         @method('PUT')
 
                         <!-- Kartu Hijau Form Edit -->
-                        <div class="bg-[#C2DCD6] border-2 border-[#a7c5be] rounded-[20px] p-8 w-full shadow-lg flex gap-8 relative pb-20">
+                        <div class="bg-[#C2DCD6] border-2 border-[#a7c5be] rounded-[20px] p-8 w-full max-w-3xl shadow-lg flex gap-8 relative pb-20">
 
                             <!-- Sisi Kiri: Gambar Produk -->
                             <div class="w-[220px] h-[220px] bg-white rounded-xl flex-shrink-0 flex items-center justify-center overflow-hidden border border-gray-300 shadow-sm p-2 relative">
@@ -92,7 +92,7 @@
                                         <span class="text-xs font-bold text-center">Gambar Produk</span>
                                     </div>
                                 @endif
-                                <input type="file" id="editGambar" name="gambar" accept="image/png,image/jpeg,image/webp" class="absolute inset-0 opacity-0 cursor-pointer">
+                                <input type="file" id="editGambar" name="gambar" class="absolute inset-0 opacity-0 cursor-pointer">
                             </div>
 
                             <!-- Sisi Kanan: Form Input -->
@@ -102,7 +102,7 @@
                                 <div class="flex items-center gap-4">
                                     <label class="w-24 text-gray-500 font-bold text-[13px] leading-tight">Nama<br>Produk</label>
                                     <div class="input-icon-wrapper">
-                                        <input type="text" id="editNama" name="nama" value="{{ old('nama', $jenisSampah->nama) }}" required class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:border-[#5C8A8A] text-gray-400 font-medium text-sm shadow-sm">
+                                        <input type="text" id="editNama" name="nama" value="{{ old('nama', $jenisSampah->nama) }}" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:border-[#5C8A8A] text-gray-400 font-medium text-sm shadow-sm">
                                         <i class="fa-solid fa-pen"></i>
                                     </div>
                                 </div>
@@ -121,15 +121,15 @@
                                     <label class="w-24 text-gray-500 font-bold text-[13px] leading-tight">Harga<br>Produk</label>
                                     <div class="input-icon-wrapper w-32">
                                         @php
-                                            $hargaAktif = $jenisSampah->hargaTerbaru->firstWhere('kondisi', 'sudah_dipilah')?->harga_per_kg ?? 0;
+                                            $hargaAktif = $hargaAktif ?? app(\App\Services\KatalogSampah::class)->hargaSudahDipilah($jenisSampah);
                                         @endphp
-                                        <input type="number" id="editHarga" name="harga" value="{{ old('harga', $hargaAktif) }}" required min="1" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:border-[#5C8A8A] text-gray-400 font-medium text-sm shadow-sm">
+                                        <input type="text" id="editHarga" name="harga" value="{{ old('harga', $hargaAktif) }}" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:border-[#5C8A8A] text-gray-400 font-medium text-sm shadow-sm">
                                         <i class="fa-solid fa-pen"></i>
                                     </div>
 
                                     <label class="ml-2 w-16 text-gray-500 font-bold text-[13px] leading-tight text-center">Kode<br>Produk</label>
                                     <div class="input-icon-wrapper w-28">
-                                        <input type="text" id="editKode" name="kode" value="{{ old('kode', $jenisSampah->kode) }}" required class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:border-[#5C8A8A] text-gray-400 font-medium text-sm shadow-sm">
+                                        <input type="text" id="editKode" name="kode" value="{{ old('kode', $jenisSampah->kode) }}" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:border-[#5C8A8A] text-gray-400 font-medium text-sm shadow-sm">
                                         <i class="fa-solid fa-pen"></i>
                                     </div>
                                 </div>
@@ -188,6 +188,61 @@
     </div>
 
     <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            @if ($errors->any())
+                alert(@json($errors->first()));
+            @endif
+
+            const editGambar = document.getElementById('editGambar');
+            if (editGambar) {
+                editGambar.addEventListener('change', function () {
+                    const file = this.files && this.files[0];
+                    if (!file) return;
+                    const container = this.parentElement;
+                    const reader = new FileReader();
+                    reader.onload = function (e) {
+                        let img = container.querySelector('img');
+                        if (!img) {
+                            container.querySelectorAll('div').forEach(el => el.classList.add('hidden'));
+                            img = document.createElement('img');
+                            img.className = 'w-full h-full object-cover rounded-lg';
+                            container.insertBefore(img, editGambar);
+                        }
+                        img.src = e.target.result;
+                        img.alt = file.name;
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            const form = document.getElementById('formUbahProduk');
+            if (form) {
+                form.addEventListener('submit', async function (e) {
+                    e.preventDefault();
+                    const formData = new FormData(form);
+                    try {
+                        const res = await fetch(form.action, {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: formData
+                        });
+                        const data = await res.json();
+                        if (!res.ok) {
+                            const firstErr = data.errors ? Object.values(data.errors).flat()[0] : null;
+                            alert(firstErr || data.message || 'Gagal memperbarui produk.');
+                            return;
+                        }
+                        document.getElementById('modalSukses').classList.remove('hidden');
+                    } catch (err) {
+                        alert('Terjadi kesalahan jaringan saat menyimpan perubahan.');
+                    }
+                });
+            }
+        });
+
         function tutupModalSelesai() {
             document.getElementById('modalSukses').classList.add('hidden');
             window.location.href = "{{ route('pengelola.detail-sampah') }}";

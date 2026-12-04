@@ -93,6 +93,12 @@
     <!-- JAVASCRIPT LOGIKA INTERAKSI PRODUK -->
     <script>
         document.addEventListener("DOMContentLoaded", function() {
+            @if (session('success'))
+                alert(@json(session('success')));
+            @elseif (session('error'))
+                alert(@json(session('error')));
+            @endif
+
             let urlParams = new URLSearchParams(window.location.search);
             let editMode = urlParams.get('mode') === 'ubah';
             let btnUbah = document.getElementById("btnUbahProduk");

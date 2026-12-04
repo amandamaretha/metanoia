@@ -135,30 +135,32 @@ class PenimbanganSampahTest extends TestCase
     }
 
     /**
-     * 2. Nasabah tidak aktif ditolak saat dipilih dan transaksi tidak dapat dilanjutkan.
+     * 2. Nasabah tidak aktif tetap bisa ditimbang dan aktif otomatis saat setoran terkonfirmasi.
      */
-    public function test_nasabah_tidak_aktif_ditolak(): void
+    public function test_nasabah_tidak_aktif_bisa_ditimbang_dan_otomatis_aktif_saat_setoran(): void
     {
         $response = $this->actingAs($this->petugasPengelola, 'petugas')
             ->getJson(route('pengelola.penimbangan.check-nasabah', $this->nasabahTidakAktif));
 
-        $response->assertStatus(422)
+        $response->assertOk()
             ->assertJson([
-                'success' => false,
-                'message' => 'Akun nasabah tidak aktif. Transaksi penimbangan tidak dapat dilanjutkan.',
+                'success' => true,
             ]);
 
-        // Coba simpan setoran nasabah tidak aktif -> ditolak
+        Cache::put('idempotency:setoran:nonaktif-ok', true, now()->addHour());
+
         $responsePost = $this->actingAs($this->petugasPengelola, 'petugas')
             ->postJson(route('pengelola.penimbangan.store'), [
                 'nasabah_id' => $this->nasabahTidakAktif->id,
                 'jenis_sampah_id' => $this->jenisSampah->id,
                 'kondisi' => 'sudah_dipilah',
                 'berat' => 2.5,
+                'idempotency_token' => 'nonaktif-ok',
             ]);
 
-        $responsePost->assertStatus(422);
-        $this->assertDatabaseCount('setoran', 0);
+        $responsePost->assertOk();
+        $this->assertDatabaseCount('setoran', 1);
+        $this->assertSame('aktif', $this->nasabahTidakAktif->fresh()->status);
     }
 
     /**
@@ -417,9 +419,9 @@ class PenimbanganSampahTest extends TestCase
     }
 
     /**
-     * 11. QrSessionService: Nasabah tidak aktif ditolak saat memindai token QR.
+     * 11. QrSessionService: Nasabah tidak aktif tetap diizinkan memindai token QR.
      */
-    public function test_nasabah_tidak_aktif_memindai_qr_ditolak(): void
+    public function test_nasabah_tidak_aktif_memindai_qr_diizinkan(): void
     {
         $qrService = app(QrSessionService::class);
         $session = $qrService->createSession($this->petugasPengelola->id);
@@ -427,8 +429,8 @@ class PenimbanganSampahTest extends TestCase
 
         $result = $qrService->claimSession($token, $this->nasabahTidakAktif);
 
-        $this->assertFalse($result['success']);
-        $this->assertSame('Akun nasabah tidak aktif. Transaksi penimbangan tidak dapat dilanjutkan.', $result['message']);
+        $this->assertTrue($result['success']);
+        $this->assertSame($this->nasabahTidakAktif->id, $result['nasabah']['id']);
     }
 
     /**
@@ -824,5 +826,66 @@ class PenimbanganSampahTest extends TestCase
         $res->assertSee('updateKartuNasabah(currentNasabah)', false);
         $res->assertSee('/ 100 / 100) * 100', false);
         $res->assertSee('Nonaktif');
+    }
+
+    public function test_view_penimbangan_tersambung_ke_route_qr_tanpa_simulasi_dummy(): void
+    {
+        $res = $this->actingAs($this->petugasPengelola, 'petugas')
+            ->get(route('pengelola.penimbangan'));
+
+        $res->assertOk();
+        $res->assertDontSee('Mensimulasikan pemindaian QR Code', false);
+        $res->assertSee(route('pengelola.penimbangan.qr.create'), false);
+        $res->assertSee(route('pengelola.penimbangan.qr.refresh'), false);
+        $res->assertSee(route('pengelola.penimbangan.qr.status'), false);
+        $res->assertSee(route('pengelola.penimbangan.qr.cancel'), false);
+
+        // Verifikasi siklus HTTP create -> refresh -> claim -> check status -> cancel
+        $createRes = $this->actingAs($this->petugasPengelola, 'petugas')
+            ->postJson(route('pengelola.penimbangan.qr.create'));
+        $createRes->assertOk()->assertJsonStructure(['token', 'expires_in']);
+        $token1 = $createRes->json('token');
+
+        $refreshRes = $this->actingAs($this->petugasPengelola, 'petugas')
+            ->postJson(route('pengelola.penimbangan.qr.refresh'));
+        $refreshRes->assertOk()->assertJsonStructure(['token', 'expires_in']);
+        $token2 = $refreshRes->json('token');
+        $this->assertNotSame($token1, $token2);
+
+        // Token lama sudah mati, token baru pending
+        $this->actingAs($this->petugasPengelola, 'petugas')
+            ->getJson(route('pengelola.penimbangan.qr.status', ['token' => $token1]))
+            ->assertOk()
+            ->assertJsonPath('status', 'expired');
+
+        $this->actingAs($this->petugasPengelola, 'petugas')
+            ->getJson(route('pengelola.penimbangan.qr.status', ['token' => $token2]))
+            ->assertOk()
+            ->assertJsonPath('status', 'pending');
+
+        // Klaim oleh nasabah -> check status mengembalikan data nasabah untuk masuk keranjang/pilih sampah
+        app(\App\Services\QrSessionService::class)->claimSession($token2, $this->nasabahAktif);
+
+        $this->actingAs($this->petugasPengelola, 'petugas')
+            ->getJson(route('pengelola.penimbangan.qr.status', ['token' => $token2]))
+            ->assertOk()
+            ->assertJsonPath('status', 'claimed')
+            ->assertJsonPath('nasabah.id', $this->nasabahAktif->id)
+            ->assertJsonPath('nasabah.status', 'aktif');
+
+        // Batal sesi QR baru
+        $createRes2 = $this->actingAs($this->petugasPengelola, 'petugas')
+            ->postJson(route('pengelola.penimbangan.qr.create'));
+        $token3 = $createRes2->json('token');
+
+        $this->actingAs($this->petugasPengelola, 'petugas')
+            ->postJson(route('pengelola.penimbangan.qr.cancel'), ['token' => $token3])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->actingAs($this->petugasPengelola, 'petugas')
+            ->getJson(route('pengelola.penimbangan.qr.status', ['token' => $token3]))
+            ->assertOk()
+            ->assertJsonPath('status', 'expired');
     }
 }

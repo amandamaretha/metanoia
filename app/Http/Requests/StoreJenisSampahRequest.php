@@ -28,6 +28,10 @@ class StoreJenisSampahRequest extends FormRequest
             return $val;
         };
 
+        if (is_string($this->kode)) {
+            $this->merge(['kode' => trim($this->kode)]);
+        }
+
         if ($this->has('harga_sudah_dipilah') || $this->has('harga_belum_dipilah') || $this->has('harga_campuran')) {
             $this->merge([
                 'harga_sudah_dipilah' => $parsePrice($this->harga_sudah_dipilah),

@@ -96,13 +96,28 @@
                 </div>
 
                 <!-- 4 KARTU STATISTIK (Grid) -->
+                @php
+                    $pTransaksi = $perbandingan['jumlah_transaksi'] ?? ['status' => 'tanpa_pembanding', 'persen' => null, 'teks' => '–'];
+                    $pBerat = $perbandingan['total_berat'] ?? ['status' => 'tanpa_pembanding', 'persen' => null, 'teks' => '–'];
+                    $pNilai = $perbandingan['nilai_setoran'] ?? ['status' => 'tanpa_pembanding', 'persen' => null, 'teks' => '–'];
+                    $pBagian = $perbandingan['bagian_nasabah'] ?? ['status' => 'tanpa_pembanding', 'persen' => null, 'teks' => '–'];
+                @endphp
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
                     <!-- Stat 1: Jumlah Transaksi -->
                     <div class="bg-[#EAF5E5] border border-[#d2e8cb] rounded-lg p-4 flex items-center justify-between shadow-sm">
                         <div class="flex flex-col">
                             <span class="text-gray-700 text-sm font-semibold mb-1">Jumlah Transaksi</span>
                             <span class="text-3xl font-extrabold text-black">{{ number_format($ringkasan['jumlah_transaksi'] ?? 0, 0, ',', '.') }}</span>
-                            <span class="text-[10px] text-gray-500 mt-2"><span class="text-green-600 font-bold"><i class="fa-solid fa-chevron-up"></i> 12%</span><br>Dari Pekan Sebelumnya</span>
+                            <span class="text-[10px] text-gray-500 mt-2">
+                                @if ($pTransaksi['status'] === 'naik')
+                                    <span class="text-green-600 font-bold"><i class="fa-solid fa-chevron-up"></i> {{ $pTransaksi['teks'] }}</span>
+                                @elseif ($pTransaksi['status'] === 'turun')
+                                    <span class="text-red-600 font-bold"><i class="fa-solid fa-chevron-down"></i> {{ $pTransaksi['teks'] }}</span>
+                                @else
+                                    <span class="text-gray-500 font-bold">{{ $pTransaksi['teks'] }}</span>
+                                @endif
+                                <br>Dari Pekan Sebelumnya
+                            </span>
                         </div>
                         <i class="fa-regular fa-file-lines text-[#A5D6A7] text-5xl opacity-50 mr-2"></i>
                     </div>
@@ -112,7 +127,16 @@
                         <div class="flex flex-col">
                             <span class="text-gray-700 text-sm font-semibold mb-1">Total Berat Sampah</span>
                             <span class="text-2xl font-extrabold text-black">{{ number_format($ringkasan['total_berat'] ?? 0, 1, ',', '.') }} Kg</span>
-                            <span class="text-[10px] text-gray-500 mt-2"><span class="text-green-600 font-bold"><i class="fa-solid fa-chevron-up"></i> 8%</span><br>Dari Pekan Sebelumnya</span>
+                            <span class="text-[10px] text-gray-500 mt-2">
+                                @if ($pBerat['status'] === 'naik')
+                                    <span class="text-green-600 font-bold"><i class="fa-solid fa-chevron-up"></i> {{ $pBerat['teks'] }}</span>
+                                @elseif ($pBerat['status'] === 'turun')
+                                    <span class="text-red-600 font-bold"><i class="fa-solid fa-chevron-down"></i> {{ $pBerat['teks'] }}</span>
+                                @else
+                                    <span class="text-gray-500 font-bold">{{ $pBerat['teks'] }}</span>
+                                @endif
+                                <br>Dari Pekan Sebelumnya
+                            </span>
                         </div>
                     </div>
 
@@ -121,7 +145,16 @@
                         <div class="flex flex-col">
                             <span class="text-gray-700 text-sm font-semibold mb-1">Nilai Setoran (100%)</span>
                             <span class="text-xl font-extrabold text-black mt-1">Rp. {{ number_format($ringkasan['nilai_setoran'] ?? 0, 0, ',', '.') }}</span>
-                            <span class="text-[10px] text-gray-500 mt-2"><span class="text-green-600 font-bold"><i class="fa-solid fa-chevron-up"></i> 15%</span><br>Dari Pekan Sebelumnya</span>
+                            <span class="text-[10px] text-gray-500 mt-2">
+                                @if ($pNilai['status'] === 'naik')
+                                    <span class="text-green-600 font-bold"><i class="fa-solid fa-chevron-up"></i> {{ $pNilai['teks'] }}</span>
+                                @elseif ($pNilai['status'] === 'turun')
+                                    <span class="text-red-600 font-bold"><i class="fa-solid fa-chevron-down"></i> {{ $pNilai['teks'] }}</span>
+                                @else
+                                    <span class="text-gray-500 font-bold">{{ $pNilai['teks'] }}</span>
+                                @endif
+                                <br>Dari Pekan Sebelumnya
+                            </span>
                         </div>
                     </div>
 
@@ -130,7 +163,16 @@
                         <div class="flex flex-col">
                             <span class="text-gray-700 text-sm font-semibold mb-1">Bagian Nasabah (90%)</span>
                             <span class="text-xl font-extrabold text-black mt-1">Rp. {{ number_format($ringkasan['bagian_nasabah'] ?? 0, 0, ',', '.') }}</span>
-                            <span class="text-[10px] text-gray-500 mt-2"><span class="text-green-600 font-bold"><i class="fa-solid fa-chevron-up"></i> 15%</span><br>Dari Pekan Sebelumnya</span>
+                            <span class="text-[10px] text-gray-500 mt-2">
+                                @if ($pBagian['status'] === 'naik')
+                                    <span class="text-green-600 font-bold"><i class="fa-solid fa-chevron-up"></i> {{ $pBagian['teks'] }}</span>
+                                @elseif ($pBagian['status'] === 'turun')
+                                    <span class="text-red-600 font-bold"><i class="fa-solid fa-chevron-down"></i> {{ $pBagian['teks'] }}</span>
+                                @else
+                                    <span class="text-gray-500 font-bold">{{ $pBagian['teks'] }}</span>
+                                @endif
+                                <br>Dari Pekan Sebelumnya
+                            </span>
                         </div>
                         <i class="fa-regular fa-user text-[#ef9a9a] text-5xl opacity-50 mr-2"></i>
                     </div>

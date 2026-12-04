@@ -340,23 +340,23 @@
                         <div class="grid grid-cols-5 gap-2 text-center">
                             <div class="bg-[#DCE7F7] border border-blue-200 rounded-lg py-2.5 px-1">
                                 <p class="text-[10px] font-bold text-blue-900">Plastik</p>
-                                <p class="text-xs font-extrabold text-gray-900 mt-1">-</p>
+                                <p class="text-xs font-extrabold text-gray-900 mt-1">{{ number_format($rincianStok['Plastik'] ?? 0, 1, ',', '.') }} Kg</p>
                             </div>
                             <div class="bg-[#F6DFDF] border border-red-200 rounded-lg py-2.5 px-1">
                                 <p class="text-[10px] font-bold text-red-900">Kertas</p>
-                                <p class="text-xs font-extrabold text-gray-900 mt-1">-</p>
+                                <p class="text-xs font-extrabold text-gray-900 mt-1">{{ number_format($rincianStok['Kertas'] ?? 0, 1, ',', '.') }} Kg</p>
                             </div>
                             <div class="bg-[#D9EFEA] border border-teal-200 rounded-lg py-2.5 px-1">
                                 <p class="text-[10px] font-bold text-teal-900">Logam</p>
-                                <p class="text-xs font-extrabold text-gray-900 mt-1">-</p>
+                                <p class="text-xs font-extrabold text-gray-900 mt-1">{{ number_format($rincianStok['Logam'] ?? 0, 1, ',', '.') }} Kg</p>
                             </div>
                             <div class="bg-[#F5E9D6] border border-amber-200 rounded-lg py-2.5 px-1">
                                 <p class="text-[10px] font-bold text-amber-900">Kaca</p>
-                                <p class="text-xs font-extrabold text-gray-900 mt-1">-</p>
+                                <p class="text-xs font-extrabold text-gray-900 mt-1">{{ number_format($rincianStok['Kaca'] ?? 0, 1, ',', '.') }} Kg</p>
                             </div>
                             <div class="bg-[#E2E4F6] border border-indigo-200 rounded-lg py-2.5 px-1">
                                 <p class="text-[10px] font-bold text-indigo-900">Lainnya</p>
-                                <p class="text-xs font-extrabold text-gray-900 mt-1">-</p>
+                                <p class="text-xs font-extrabold text-gray-900 mt-1">{{ number_format($rincianStok['Lainnya'] ?? 0, 1, ',', '.') }} Kg</p>
                             </div>
                         </div>
                     </div>

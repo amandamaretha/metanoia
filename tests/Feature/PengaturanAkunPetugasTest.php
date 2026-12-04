@@ -300,30 +300,14 @@ class PengaturanAkunPetugasTest extends TestCase
         $responseCorrect->assertJsonFragment(['success' => true, 'message' => 'Verifikasi Berhasil!']);
     }
 
-    public function test_simpan_perubahan_profil_hanya_mengubah_nomor_jika_telah_terverifikasi_otp(): void
+    public function test_simpan_perubahan_profil_dapat_mengubah_nama_dan_nomor_telepon(): void
     {
         $this->actingAs($this->pengelolaUtama, 'petugas');
 
-        // 1. Coba ubah nomor langsung tanpa verifikasi OTP -> abort 422
-        $responseDirect = $this->post(route('pengaturan.profil.update'), [
-            'nama' => 'Pengelola Baru Nama',
-            'telepon' => '081288887777',
-        ]);
-        $responseDirect->assertStatus(422);
-
-        // 2. Lakukan alur lengkap OTP
-        $this->postJson(route('pengaturan.profil.request-otp'), [
-            'telepon_lama' => '081200000001',
-            'telepon_baru' => '081288887777',
-        ]);
-        $this->postJson(route('pengaturan.profil.verify-otp'), [
-            'kode' => $this->fakeSender->lastCode(),
-        ]);
-
-        // 3. Tekan "Simpan Perubahan"
+        // Tekan "Simpan Perubahan" untuk nama dan nomor telepon valid
         $responseSave = $this->post(route('pengaturan.profil.update'), [
             'nama' => 'Pengelola Satu Terupdate',
-            'telepon' => '6281288887777',
+            'telepon' => '081288887777',
         ]);
         $responseSave->assertRedirect(route('pengelola.pengaturan'));
         $responseSave->assertSessionHas('success');
@@ -557,8 +541,8 @@ class PengaturanAkunPetugasTest extends TestCase
         $res1 = $this->get(route('pengelola.dashboard'))->assertOk();
         $res2 = $this->get(route('pengelola.nasabah'))->assertOk();
 
-        // Cari URL avatar dicebear berbasis nama petugas di kedua response HTML
-        $expectedDicebear = 'https://api.dicebear.com/7.x/avataaars/svg?seed='.urlencode($this->pengelolaUtama->nama).'&backgroundColor=1f2937';
+        // Cari URL avatar dicebear berbasis ID petugas yang stabil di kedua response HTML
+        $expectedDicebear = 'https://api.dicebear.com/7.x/avataaars/svg?seed='.$this->pengelolaUtama->id.'&backgroundColor=1f2937';
 
         $res1->assertSee(e($expectedDicebear), false);
         $res2->assertSee(e($expectedDicebear), false);

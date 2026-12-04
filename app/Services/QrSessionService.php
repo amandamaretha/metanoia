@@ -75,13 +75,6 @@ class QrSessionService
      */
     public function claimSession(string $token, Nasabah $nasabah): array
     {
-        if ($nasabah->status !== 'aktif') {
-            return [
-                'success' => false,
-                'message' => 'Akun nasabah tidak aktif. Transaksi penimbangan tidak dapat dilanjutkan.',
-            ];
-        }
-
         $session = Cache::get("qr_session:{$token}");
 
         if (! $session) {

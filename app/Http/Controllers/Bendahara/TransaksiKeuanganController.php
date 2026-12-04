@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Bendahara;
 
 use App\Http\Controllers\Controller;
-use App\Models\Penarikan;
 use App\Models\TransaksiKeuangan;
+use App\Support\Periode;
+use App\Support\RekapSetoran;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,14 +21,55 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class TransaksiKeuanganController extends Controller
 {
     /**
+     * Hitung ringkasan kas & periode dalam satu query agregat dari tabel transaksi_keuangan.
+     */
+    public function ringkasanKeuangan(?string $startDate = null, ?string $endDate = null): array
+    {
+        if ($startDate !== null && $endDate !== null) {
+            $row = TransaksiKeuangan::query()
+                ->selectRaw("
+                    COALESCE(SUM(CASE WHEN DATE(tanggal) < ? THEN (CASE WHEN jenis = 'pemasukan' THEN nominal ELSE -nominal END) ELSE 0 END), 0) AS saldo_awal,
+                    COALESCE(SUM(CASE WHEN DATE(tanggal) >= ? AND DATE(tanggal) <= ? AND jenis = 'pemasukan' THEN nominal ELSE 0 END), 0) AS total_pemasukan,
+                    COALESCE(SUM(CASE WHEN DATE(tanggal) >= ? AND DATE(tanggal) <= ? AND jenis = 'pengeluaran' THEN nominal ELSE 0 END), 0) AS total_pengeluaran,
+                    COALESCE(SUM(CASE WHEN DATE(tanggal) >= ? AND DATE(tanggal) <= ? THEN 1 ELSE 0 END), 0) AS jumlah_transaksi,
+                    COALESCE(SUM(CASE WHEN jenis = 'pemasukan' THEN nominal ELSE -nominal END), 0) AS saldo_kas
+                ", [$startDate, $startDate, $endDate, $startDate, $endDate, $startDate, $endDate])
+                ->first();
+        } else {
+            $row = TransaksiKeuangan::query()
+                ->selectRaw("
+                    0 AS saldo_awal,
+                    COALESCE(SUM(CASE WHEN jenis = 'pemasukan' THEN nominal ELSE 0 END), 0) AS total_pemasukan,
+                    COALESCE(SUM(CASE WHEN jenis = 'pengeluaran' THEN nominal ELSE 0 END), 0) AS total_pengeluaran,
+                    COUNT(*) AS jumlah_transaksi,
+                    COALESCE(SUM(CASE WHEN jenis = 'pemasukan' THEN nominal ELSE -nominal END), 0) AS saldo_kas
+                ")
+                ->first();
+        }
+
+        $saldoAwal = (int) ($row->saldo_awal ?? 0);
+        $totalPemasukan = (int) ($row->total_pemasukan ?? 0);
+        $totalPengeluaran = (int) ($row->total_pengeluaran ?? 0);
+        $jumlahTransaksi = (int) ($row->jumlah_transaksi ?? 0);
+        $saldoKas = (int) ($row->saldo_kas ?? 0);
+        $saldoAkhir = $saldoAwal + $totalPemasukan - $totalPengeluaran;
+
+        return [
+            'saldo_kas' => $saldoKas,
+            'saldo_awal' => $saldoAwal,
+            'total_pemasukan' => $totalPemasukan,
+            'total_pengeluaran' => $totalPengeluaran,
+            'saldo_akhir' => $saldoAkhir,
+            'jumlah_transaksi' => $jumlahTransaksi,
+        ];
+    }
+
+    /**
      * Hitung saldo kas dinamis dari transaksi (total pemasukan dikurangi total pengeluaran).
      */
     public function hitungSaldoKas(): int
     {
-        $totalPemasukan = (int) TransaksiKeuangan::where('jenis', 'pemasukan')->sum('nominal');
-        $totalPengeluaran = (int) TransaksiKeuangan::where('jenis', 'pengeluaran')->sum('nominal');
-
-        return $totalPemasukan - $totalPengeluaran;
+        return $this->ringkasanKeuangan()['saldo_kas'];
     }
 
     /**
@@ -33,50 +77,53 @@ class TransaksiKeuanganController extends Controller
      */
     public function dashboard(): View
     {
-        $saldoKas = $this->hitungSaldoKas();
-        $totalPemasukan = (int) TransaksiKeuangan::where('jenis', 'pemasukan')->sum('nominal');
-        $totalPengeluaran = (int) TransaksiKeuangan::where('jenis', 'pengeluaran')->sum('nominal');
-        $jumlahTransaksi = TransaksiKeuangan::count();
+        $ringkasan = $this->ringkasanKeuangan();
+        $saldoKas = $ringkasan['saldo_kas'];
+        $totalPemasukan = $ringkasan['total_pemasukan'];
+        $totalPengeluaran = $ringkasan['total_pengeluaran'];
+        $jumlahTransaksi = $ringkasan['jumlah_transaksi'];
+        $saldoAwal = $ringkasan['saldo_awal'];
+        $saldoAkhir = $ringkasan['saldo_akhir'];
 
-        $transaksiTerbaru = TransaksiKeuangan::latest('tanggal')->latest('id')->take(8)->get();
-
-        // Saldo kas awal belum diputuskan di dokumen Hafidh/DFD; dihitung dari transaksi yang ada saja
-        $saldoAwal = 0;
-        $saldoAkhir = $saldoAwal + $totalPemasukan - $totalPengeluaran;
-
-        // Donut Chart: Pengelompokan pengeluaran per keterangan
-        $pengeluaranGroup = TransaksiKeuangan::where('jenis', 'pengeluaran')
-            ->select('keterangan', DB::raw('SUM(nominal) as total'))
-            ->groupBy('keterangan')
-            ->orderByDesc('total')
+        $transaksiTerbaru = TransaksiKeuangan::orderByDesc('tanggal')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->take(8)
             ->get();
 
-        $donutPalette = ['#4E89E8', '#E59838', '#A5A5A5', '#00995D', '#C83E3B', '#8E2828', '#6DC355', '#2B7DE9'];
+        // Donut Chart: Berat sampah per kategori pada bulan berjalan (Asia/Jakarta)
+        $bulan = Periode::bulanBerjalan();
+        $kategoriBulan = RekapSetoran::kategoriDalamRentang($bulan['start_date'], $bulan['end_date']);
+        $totalBeratBulanIni = round(array_sum($kategoriBulan['berat']), 2);
+
+        $kategoriColors = [
+            'Plastik' => '#4E89E8',
+            'Kertas' => '#E59838',
+            'Logam' => '#00995D',
+            'Kaca' => '#A5A5A5',
+            'Lainnya' => '#6DC355',
+        ];
+
         $donutLabels = [];
         $donutValues = [];
         $donutColors = [];
         $donutLegend = [];
 
-        if ($pengeluaranGroup->isEmpty()) {
-            $donutLabels = ['Belum ada pengeluaran'];
-            $donutValues = [0];
-            $donutColors = ['#A5A5A5'];
-            $donutLegend[] = [
-                'nama' => 'Belum ada pengeluaran',
-                'color' => '#A5A5A5',
-            ];
-        } else {
-            foreach ($pengeluaranGroup as $idx => $item) {
-                $color = $donutPalette[$idx % count($donutPalette)];
-                $donutLabels[] = $item->keterangan;
-                $donutValues[] = (int) $item->total;
+        foreach ($kategoriBulan['berat'] as $kat => $berat) {
+            if ($berat > 0) {
+                $color = $kategoriColors[$kat] ?? '#4E89E8';
+                $donutLabels[] = $kat;
+                $donutValues[] = (float) $berat;
                 $donutColors[] = $color;
                 $donutLegend[] = [
-                    'nama' => $item->keterangan,
+                    'nama' => $kat,
                     'color' => $color,
                 ];
             }
         }
+
+        $beratFormatted = rtrim(rtrim(number_format($totalBeratBulanIni, 2, ',', '.'), '0'), ',');
+        $donutCenterText = ($beratFormatted === '' ? '0' : $beratFormatted).' Kg';
 
         return view('bendahara.dashboard-bendahara', compact(
             'saldoKas',
@@ -89,38 +136,19 @@ class TransaksiKeuanganController extends Controller
             'donutLabels',
             'donutValues',
             'donutColors',
-            'donutLegend'
+            'donutLegend',
+            'donutCenterText'
         ));
     }
 
     /**
      * Formulir Tambah Transaksi Keuangan (Menu: Transaksi).
      */
-    public function indexTambah(Request $request): View
+    public function indexTambah(): View
     {
         $saldoKas = $this->hitungSaldoKas();
 
-        $query = TransaksiKeuangan::latest('tanggal')->latest('id');
-
-        $search = $request->query('search');
-        if ($search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('keterangan', 'like', "%{$search}%")
-                    ->orWhere('jenis', 'like', "%{$search}%")
-                    ->orWhere('tanggal', 'like', "%{$search}%")
-                    ->orWhere('nominal', 'like', "%{$search}%");
-            });
-        }
-
-        $riwayatTransaksi = $query->paginate(15)->withQueryString();
-
-        $penarikanMenunggu = Penarikan::with('nasabah')
-            ->where('status', 'disetujui')
-            ->whereNull('tanggal_diserahkan')
-            ->orderByDesc('tanggal_keputusan')
-            ->get();
-
-        return view('bendahara.transaksi-bendahara', compact('saldoKas', 'riwayatTransaksi', 'search', 'penarikanMenunggu'));
+        return view('bendahara.transaksi', compact('saldoKas'));
     }
 
     /**
@@ -187,28 +215,12 @@ class TransaksiKeuanganController extends Controller
     public function riwayat(Request $request): View
     {
         $saldoKas = $this->hitungSaldoKas();
+        $search = trim((string) $request->query('search', ''));
+        $riwayatTransaksi = $this->buildRiwayatQuery($search)
+            ->paginate(15)
+            ->withQueryString();
 
-        $query = TransaksiKeuangan::latest('tanggal')->latest('id');
-
-        $search = $request->query('search');
-        if ($search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('keterangan', 'like', "%{$search}%")
-                    ->orWhere('jenis', 'like', "%{$search}%")
-                    ->orWhere('tanggal', 'like', "%{$search}%")
-                    ->orWhere('nominal', 'like', "%{$search}%");
-            });
-        }
-
-        $riwayatTransaksi = $query->paginate(15)->withQueryString();
-
-        $penarikanMenunggu = Penarikan::with('nasabah')
-            ->where('status', 'disetujui')
-            ->whereNull('tanggal_diserahkan')
-            ->orderByDesc('tanggal_keputusan')
-            ->get();
-
-        return view('bendahara.riwayat-bendahara', compact('saldoKas', 'riwayatTransaksi', 'search', 'penarikanMenunggu'));
+        return view('bendahara.riwayat-bendahara', compact('saldoKas', 'riwayatTransaksi', 'search'));
     }
 
     /**
@@ -343,19 +355,8 @@ class TransaksiKeuanganController extends Controller
      */
     public function downloadCsv(Request $request): StreamedResponse
     {
-        $query = TransaksiKeuangan::with('petugas')->latest('tanggal')->latest('id');
-
-        $search = $request->query('search');
-        if ($search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('keterangan', 'like', "%{$search}%")
-                    ->orWhere('jenis', 'like', "%{$search}%")
-                    ->orWhere('tanggal', 'like', "%{$search}%")
-                    ->orWhere('nominal', 'like', "%{$search}%");
-            });
-        }
-
-        $transaksiList = $query->get();
+        $search = trim((string) $request->query('search', ''));
+        $transaksiList = $this->buildRiwayatQuery($search)->with('petugas')->get();
 
         $today = now()->toDateString();
         $headers = [
@@ -415,6 +416,44 @@ class TransaksiKeuanganController extends Controller
     }
 
     /**
+     * Query dasar riwayat transaksi dengan urutan tanggal desc, created_at desc, id desc dan filter pencarian.
+     */
+    private function buildRiwayatQuery(string $search): Builder
+    {
+        $query = TransaksiKeuangan::orderByDesc('tanggal')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
+
+        if ($search !== '') {
+            $tanggalIso = null;
+            if (preg_match('/^(\d{2})\/(\d{2})\/(\d{4})$/', $search, $m)) {
+                $tanggalIso = "{$m[3]}-{$m[2]}-{$m[1]}";
+            } elseif (preg_match('/^(\d{2})\/(\d{2})$/', $search, $m)) {
+                $tanggalIso = "-{$m[2]}-{$m[1]}";
+            }
+
+            $nominalDigits = preg_replace('/[^0-9]/', '', $search);
+
+            $query->where(function (Builder $q) use ($search, $tanggalIso, $nominalDigits) {
+                $q->where('keterangan', 'like', "%{$search}%")
+                    ->orWhere('jenis', 'like', "%{$search}%")
+                    ->orWhere('tanggal', 'like', "%{$search}%")
+                    ->orWhere('nominal', 'like', "%{$search}%");
+
+                if ($tanggalIso !== null) {
+                    $q->orWhere('tanggal', 'like', "%{$tanggalIso}%");
+                }
+
+                if ($nominalDigits !== '') {
+                    $q->orWhere('nominal', 'like', "%{$nominalDigits}%");
+                }
+            });
+        }
+
+        return $query;
+    }
+
+    /**
      * Halaman Laporan Keuangan (Menu: Laporan).
      */
     public function laporan(Request $request): View
@@ -428,40 +467,41 @@ class TransaksiKeuanganController extends Controller
             'tanggal_selesai.after_or_equal' => 'Tanggal selesai harus sama atau setelah tanggal mulai.',
         ]);
 
-        $startDate = $validated['tanggal_mulai'] ?? now()->startOfMonth()->toDateString();
-        $endDate = $validated['tanggal_selesai'] ?? now()->endOfMonth()->toDateString();
+        $minTanggal = TransaksiKeuangan::min('tanggal');
+        $defaultStart = $minTanggal
+            ? Carbon::parse($minTanggal)->toDateString()
+            : now()->startOfMonth()->toDateString();
+        $defaultEnd = now()->endOfMonth()->toDateString();
+        $maxTanggal = TransaksiKeuangan::max('tanggal');
+        if ($maxTanggal && Carbon::parse($maxTanggal)->toDateString() > $defaultEnd) {
+            $defaultEnd = Carbon::parse($maxTanggal)->toDateString();
+        }
 
-        // 1. Saldo Awal: Saldo sebelum tanggal awal
-        $pemasukanSebelum = (int) TransaksiKeuangan::where('jenis', 'pemasukan')
-            ->whereDate('tanggal', '<', $startDate)
-            ->sum('nominal');
+        $startDate = $validated['tanggal_mulai'] ?? $defaultStart;
+        $endDate = $validated['tanggal_selesai'] ?? $defaultEnd;
 
-        $pengeluaranSebelum = (int) TransaksiKeuangan::where('jenis', 'pengeluaran')
-            ->whereDate('tanggal', '<', $startDate)
-            ->sum('nominal');
+        $ringkasan = $this->ringkasanKeuangan($startDate, $endDate);
+        $saldoAwal = $ringkasan['saldo_awal'];
+        $totalPemasukan = $ringkasan['total_pemasukan'];
+        $totalPengeluaran = $ringkasan['total_pengeluaran'];
+        $saldoAkhir = $ringkasan['saldo_akhir'];
 
-        $saldoAwal = $pemasukanSebelum - $pengeluaranSebelum;
-
-        // 2. Rincian Pemasukan dalam Periode
+        // Rincian Pemasukan & Pengeluaran dalam Periode
         $rincianPemasukan = TransaksiKeuangan::where('jenis', 'pemasukan')
             ->whereDate('tanggal', '>=', $startDate)
             ->whereDate('tanggal', '<=', $endDate)
             ->orderBy('tanggal')
+            ->orderBy('created_at')
             ->orderBy('id')
             ->get();
-        $totalPemasukan = (int) $rincianPemasukan->sum('nominal');
 
-        // 3. Rincian Pengeluaran dalam Periode
         $rincianPengeluaran = TransaksiKeuangan::where('jenis', 'pengeluaran')
             ->whereDate('tanggal', '>=', $startDate)
             ->whereDate('tanggal', '<=', $endDate)
             ->orderBy('tanggal')
+            ->orderBy('created_at')
             ->orderBy('id')
             ->get();
-        $totalPengeluaran = (int) $rincianPengeluaran->sum('nominal');
-
-        // 4. Saldo Akhir
-        $saldoAkhir = $saldoAwal + $totalPemasukan - $totalPengeluaran;
 
         return view('bendahara.laporan-bendahara', compact(
             'startDate',

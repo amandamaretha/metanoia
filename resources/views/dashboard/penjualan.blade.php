@@ -116,23 +116,23 @@
                             <div class="grid grid-cols-5 gap-2 flex-1">
                                 <div class="bg-[#D3D4FA] rounded-md p-2 flex flex-col items-center justify-center text-center">
                                     <span class="text-xs text-gray-700 font-semibold mb-1">Plastik</span>
-                                    <span class="text-sm font-extrabold text-black">-</span>
+                                    <span class="text-sm font-extrabold text-black">{{ number_format($rincianStok['Plastik'] ?? 0, 1, ',', '.') }} Kg</span>
                                 </div>
                                 <div class="bg-[#D3EFE4] rounded-md p-2 flex flex-col items-center justify-center text-center">
                                     <span class="text-xs text-gray-700 font-semibold mb-1">Kertas</span>
-                                    <span class="text-sm font-extrabold text-black">-</span>
+                                    <span class="text-sm font-extrabold text-black">{{ number_format($rincianStok['Kertas'] ?? 0, 1, ',', '.') }} Kg</span>
                                 </div>
                                 <div class="bg-[#FCE6E6] rounded-md p-2 flex flex-col items-center justify-center text-center">
                                     <span class="text-xs text-gray-700 font-semibold mb-1">Logam</span>
-                                    <span class="text-sm font-extrabold text-black">-</span>
+                                    <span class="text-sm font-extrabold text-black">{{ number_format($rincianStok['Logam'] ?? 0, 1, ',', '.') }} Kg</span>
                                 </div>
                                 <div class="bg-[#D3F0F4] rounded-md p-2 flex flex-col items-center justify-center text-center">
                                     <span class="text-xs text-gray-700 font-semibold mb-1">Kaca</span>
-                                    <span class="text-sm font-extrabold text-black">-</span>
+                                    <span class="text-sm font-extrabold text-black">{{ number_format($rincianStok['Kaca'] ?? 0, 1, ',', '.') }} Kg</span>
                                 </div>
                                 <div class="bg-[#FDF1D9] rounded-md p-2 flex flex-col items-center justify-center text-center">
                                     <span class="text-xs text-gray-700 font-semibold mb-1">Lainnya</span>
-                                    <span class="text-sm font-extrabold text-black">-</span>
+                                    <span class="text-sm font-extrabold text-black">{{ number_format($rincianStok['Lainnya'] ?? 0, 1, ',', '.') }} Kg</span>
                                 </div>
                             </div>
                         </div>
@@ -228,7 +228,7 @@
                         <div class="flex items-center border-t border-gray-200 px-10 py-6">
                             <label class="w-1/3 text-gray-700 font-medium">Tanggal Pengangkutan</label>
                             <div class="w-2/3">
-                                <input type="date" name="tanggal_pengangkutan" id="detailTanggal" required class="border border-gray-300 rounded-md px-4 py-2.5 w-full max-w-sm focus:outline-none focus:border-[#5C8A8A]">
+                                <input type="text" name="tanggal_pengangkutan" id="detailTanggal" class="border border-gray-300 rounded-md px-4 py-2.5 w-full max-w-sm focus:outline-none focus:border-[#5C8A8A]">
                             </div>
                         </div>
 
@@ -236,7 +236,7 @@
                         <div class="flex items-center border-t border-gray-200 px-10 py-6">
                             <label class="w-1/3 text-gray-700 font-medium">Berat</label>
                             <div class="w-2/3 flex items-center gap-3">
-                                <input type="number" step="0.1" min="100" name="total_berat" id="detailBerat" required class="border border-gray-300 rounded-md px-4 py-2.5 w-32 focus:outline-none focus:border-[#5C8A8A]">
+                                <input type="text" name="total_berat" id="detailBerat" class="border border-gray-300 rounded-md px-4 py-2.5 w-32 focus:outline-none focus:border-[#5C8A8A]">
                                 <span class="text-gray-700 font-medium">Kg</span>
                             </div>
                         </div>
@@ -246,7 +246,7 @@
                             <label class="w-1/3 text-gray-700 font-medium">Total Nilai</label>
                             <div class="w-2/3 flex items-center gap-3">
                                 <span class="text-gray-700 font-medium">Rp</span>
-                                <input type="number" min="0" name="total_nilai" id="detailNilai" required class="border border-gray-300 rounded-md px-4 py-2.5 w-full max-w-[290px] focus:outline-none focus:border-[#5C8A8A]">
+                                <input type="text" name="total_nilai" id="detailNilai" class="border border-gray-300 rounded-md px-4 py-2.5 w-full max-w-[290px] focus:outline-none focus:border-[#5C8A8A]">
                             </div>
                         </div>
 
@@ -283,13 +283,13 @@
                             <div class="bg-gray-200 border border-gray-300 border-r-0 rounded-l-md px-4 flex items-center justify-center">
                                 <i class="fa-regular fa-calendar text-gray-600 text-lg"></i>
                             </div>
-                            <input type="date" name="tanggal_pengangkutan" id="inputTanggal" required class="w-full border border-gray-300 rounded-r-md px-3 text-gray-700 focus:outline-none focus:border-[#5C8A8A]">
+                            <input type="date" name="tanggal_pengangkutan" id="inputTanggal" class="w-full border border-gray-300 rounded-r-md px-3 text-gray-700 focus:outline-none focus:border-[#5C8A8A]">
                         </div>
                     </div>
                     <div class="flex items-center border-t border-gray-200 py-6">
                         <label class="w-1/2 text-gray-700 font-medium">Total Berat</label>
                         <div class="w-1/2 flex items-center gap-3">
-                            <input type="number" step="0.1" min="100" name="total_berat" id="inputBerat" required class="w-32 border border-gray-300 rounded-md px-3 py-2 h-11 focus:outline-none focus:border-[#5C8A8A]">
+                            <input type="number" name="total_berat" id="inputBerat" class="w-32 border border-gray-300 rounded-md px-3 py-2 h-11 focus:outline-none focus:border-[#5C8A8A]">
                             <span class="text-gray-700 font-medium">Kg</span>
                         </div>
                     </div>
@@ -297,7 +297,7 @@
                         <label class="w-1/2 text-gray-700 font-medium">Total Nilai</label>
                         <div class="w-1/2 flex items-center gap-3">
                             <span class="text-gray-700 font-medium">Rp</span>
-                            <input type="number" min="0" name="total_nilai" id="inputNilai" required class="w-full border border-gray-300 rounded-md px-3 py-2 h-11 focus:outline-none focus:border-[#5C8A8A]">
+                            <input type="text" name="total_nilai" id="inputNilai" class="w-full border border-gray-300 rounded-md px-3 py-2 h-11 focus:outline-none focus:border-[#5C8A8A]">
                         </div>
                     </div>
                     <div class="flex justify-center gap-6 mt-10">
@@ -367,13 +367,29 @@
         }
 
         // --- FITUR TAMBAH PENJUALAN ---
-        function openModalCatat() { document.getElementById('modalCatat').classList.remove('hidden'); }
+        function openModalCatat() {
+            document.getElementById('inputTanggal').value = '{{ now('Asia/Jakarta')->toDateString() }}';
+            document.getElementById('inputBerat').value = '';
+            document.getElementById('inputNilai').value = '';
+            document.getElementById('modalCatat').classList.remove('hidden');
+        }
         function closeModalCatat() {
             document.getElementById('modalCatat').classList.add('hidden');
             document.getElementById('inputTanggal').value = '';
             document.getElementById('inputBerat').value = '';
             document.getElementById('inputNilai').value = '';
         }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            document.getElementById('inputBerat')?.setAttribute('step', 'any');
+            document.getElementById('detailBerat')?.setAttribute('step', 'any');
+
+            @if (session('success'))
+                alert(@json(session('success')));
+            @elseif ($errors->any())
+                alert(@json($errors->first()));
+            @endif
+        });
 
         // --- FITUR DETAIL / UBAH DATA ---
         function openDetail(btn) {

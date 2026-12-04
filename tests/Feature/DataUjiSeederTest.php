@@ -197,4 +197,63 @@ class DataUjiSeederTest extends TestCase
         $this->assertSame('Bearer', $resNasabah->json('token_type'));
         $this->assertSame('Anisa Permata', $resNasabah->json('nasabah.nama'));
     }
+
+    public function test_tanggal_setoran_seeder_relatif_termasuk_senin_pekan_ini_pekan_lalu_dan_bulan_ini(): void
+    {
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::create(2026, 12, 7, 10, 0, 0, \App\Support\Periode::TIMEZONE));
+
+        try {
+            $this->app['env'] = 'local';
+            (new DataUjiSeeder)->run();
+            $this->app['env'] = 'testing';
+
+            $pekanIni = \App\Support\Periode::pekan(0);
+            $pekanLalu = \App\Support\Periode::pekan(-1);
+            $bulanIni = \App\Support\Periode::bulanBerjalan();
+
+            $setoranPekanIni = Setoran::terkonfirmasi()
+                ->dalamRentangTanggal($pekanIni['start_date'], $pekanIni['end_date'])
+                ->get();
+            $this->assertGreaterThanOrEqual(1, $setoranPekanIni->count());
+            $this->assertTrue(
+                $setoranPekanIni->contains(fn (Setoran $s) => \Carbon\Carbon::parse($s->tanggal)->toDateString() === $pekanIni['start_date']),
+                'Minimal satu setoran seeder harus jatuh pada hari Senin pekan ini.'
+            );
+
+            $setoranPekanLalu = Setoran::terkonfirmasi()
+                ->dalamRentangTanggal($pekanLalu['start_date'], $pekanLalu['end_date'])
+                ->count();
+            $this->assertGreaterThanOrEqual(1, $setoranPekanLalu);
+
+            $setoranBulanIni = Setoran::terkonfirmasi()
+                ->dalamRentangTanggal($bulanIni['start_date'], $bulanIni['end_date'])
+                ->count();
+            $this->assertGreaterThanOrEqual(1, $setoranBulanIni);
+        } finally {
+            \Carbon\Carbon::setTestNow();
+        }
+    }
+
+    public function test_foto_profil_petugas_tampil_dengan_fallback_dicebear(): void
+    {
+        $petugas = new Petugas([
+            'nama' => 'Foto Uji',
+            'no_telp' => '6281299990001',
+            'password' => 'secret123',
+            'foto' => null,
+        ]);
+        $petugas->forceFill(['jabatan' => 'pengelola'])->save();
+
+        $this->actingAs($petugas, 'petugas')
+            ->get(route('pengelola.dashboard'))
+            ->assertOk()
+            ->assertSee('api.dicebear.com');
+
+        $petugas->forceFill(['foto' => 'profil/pengelola.jpg'])->save();
+
+        $this->actingAs($petugas->fresh(), 'petugas')
+            ->get(route('pengelola.dashboard'))
+            ->assertOk()
+            ->assertSee('storage/profil/pengelola.jpg');
+    }
 }

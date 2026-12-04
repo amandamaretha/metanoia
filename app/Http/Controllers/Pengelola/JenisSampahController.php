@@ -7,6 +7,8 @@ use App\Http\Requests\StoreJenisSampahRequest;
 use App\Http\Requests\UpdateJenisSampahRequest;
 use App\Models\HargaSampah;
 use App\Models\JenisSampah;
+use App\Services\KatalogSampah;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,12 +17,18 @@ use Illuminate\View\View;
 
 class JenisSampahController extends Controller
 {
+    public function __construct(
+        protected ?KatalogSampah $katalog = null
+    ) {
+        $this->katalog = $katalog ?? app(KatalogSampah::class);
+    }
+
     /**
      * Tampilkan daftar produk sampah.
      */
     public function index(Request $request): View
     {
-        $jenisSampah = JenisSampah::with('hargaTerbaru')->orderBy('nama')->get();
+        $jenisSampah = $this->katalog->daftarProduk();
         $modeUbah = $request->query('mode') === 'ubah';
 
         return view('dashboard.detail-sampah', compact('jenisSampah', 'modeUbah'));
@@ -49,18 +57,9 @@ class JenisSampahController extends Controller
         $mapping = config('metanoia.kategori_dari_kode', []);
         $kategori = $request->input('kategori') ?: ($mapping[$firstChar] ?? ($mapping['lainnya'] ?? 'Lainnya'));
 
-        $faktor = config('metanoia.harga.faktor_kondisi', [
-            'sudah_dipilah' => 1.0,
-            'belum_dipilah' => 0.75,
-            'campuran' => 0.5,
-        ]);
-
         if ($request->filled('harga')) {
-            $hargaUtama = (int) $request->validated('harga');
             $conditions = [
-                'sudah_dipilah' => (int) round($hargaUtama * ($faktor['sudah_dipilah'] ?? 1.0)),
-                'belum_dipilah' => (int) round($hargaUtama * ($faktor['belum_dipilah'] ?? 0.75)),
-                'campuran' => (int) round($hargaUtama * ($faktor['campuran'] ?? 0.5)),
+                'sudah_dipilah' => (int) $request->validated('harga'),
             ];
         } else {
             $conditions = [
@@ -79,7 +78,7 @@ class JenisSampahController extends Controller
                 'gambar' => $gambarPath,
             ]);
 
-            $today = now()->toDateString();
+            $today = $this->katalog->hariIni();
 
             foreach ($conditions as $kondisi => $harga) {
                 HargaSampah::create([
@@ -103,15 +102,15 @@ class JenisSampahController extends Controller
     {
         $id = $jenis_sampah instanceof JenisSampah ? $jenis_sampah->id : $jenis_sampah;
         $jenisSampah = JenisSampah::findOrFail($id);
-        $jenisSampah->load('hargaTerbaru');
+        $hargaAktif = $this->katalog->hargaSudahDipilah($jenisSampah);
 
-        return view('dashboard.detail-sampah-edit', compact('jenisSampah'));
+        return view('dashboard.detail-sampah-edit', compact('jenisSampah', 'hargaAktif'));
     }
 
     /**
      * Perbarui data produk dan catat riwayat harga jika ada perubahan.
      */
-    public function update(UpdateJenisSampahRequest $request, $jenis_sampah): RedirectResponse
+    public function update(UpdateJenisSampahRequest $request, $jenis_sampah): RedirectResponse|JsonResponse
     {
         $id = $jenis_sampah instanceof JenisSampah ? $jenis_sampah->id : $jenis_sampah;
         $jenisSampah = JenisSampah::findOrFail($id);
@@ -121,18 +120,9 @@ class JenisSampahController extends Controller
         $mapping = config('metanoia.kategori_dari_kode', []);
         $kategori = $request->input('kategori') ?: ($mapping[$firstChar] ?? ($mapping['lainnya'] ?? 'Lainnya'));
 
-        $faktor = config('metanoia.harga.faktor_kondisi', [
-            'sudah_dipilah' => 1.0,
-            'belum_dipilah' => 0.75,
-            'campuran' => 0.5,
-        ]);
-
         if ($request->filled('harga')) {
-            $hargaUtama = (int) $request->validated('harga');
             $newPrices = [
-                'sudah_dipilah' => (int) round($hargaUtama * ($faktor['sudah_dipilah'] ?? 1.0)),
-                'belum_dipilah' => (int) round($hargaUtama * ($faktor['belum_dipilah'] ?? 0.75)),
-                'campuran' => (int) round($hargaUtama * ($faktor['campuran'] ?? 0.5)),
+                'sudah_dipilah' => (int) $request->validated('harga'),
             ];
         } else {
             $newPrices = [
@@ -156,13 +146,18 @@ class JenisSampahController extends Controller
             $jenisSampah->kategori = $kategori;
             $jenisSampah->save();
 
-            $today = now()->toDateString();
+            $today = $this->katalog->hariIni();
 
             foreach ($newPrices as $kondisi => $hargaBaru) {
                 $hargaAktif = HargaSampah::where('jenis_sampah_id', $jenisSampah->id)
                     ->where('kondisi', $kondisi)
-                    ->whereNull('tanggal_berakhir')
-                    ->latest('tanggal_mulai')
+                    ->whereDate('tanggal_mulai', '<=', $today)
+                    ->where(function ($query) use ($today) {
+                        $query->whereNull('tanggal_berakhir')
+                            ->orWhereDate('tanggal_berakhir', '>=', $today);
+                    })
+                    ->orderByDesc('tanggal_mulai')
+                    ->orderByDesc('id')
                     ->first();
 
                 if (! $hargaAktif) {
@@ -173,13 +168,16 @@ class JenisSampahController extends Controller
                         'tanggal_mulai' => $today,
                         'tanggal_berakhir' => null,
                     ]);
-                } elseif ($hargaAktif->harga_per_kg !== $hargaBaru) {
-                    // Tutup baris lama dengan mengisi tanggal_berakhir
+                } elseif ((int) $hargaAktif->harga_per_kg !== $hargaBaru) {
+                    $mulaiLama = $hargaAktif->tanggal_mulai?->toDateString();
+                    $tanggalTutup = ($mulaiLama && $mulaiLama < $today)
+                        ? now(KatalogSampah::TIMEZONE)->subDay()->toDateString()
+                        : $today;
+
                     $hargaAktif->update([
-                        'tanggal_berakhir' => $today,
+                        'tanggal_berakhir' => $tanggalTutup,
                     ]);
 
-                    // Buat baris baru untuk riwayat harga
                     HargaSampah::create([
                         'jenis_sampah_id' => $jenisSampah->id,
                         'kondisi' => $kondisi,
@@ -190,6 +188,13 @@ class JenisSampahController extends Controller
                 }
             }
         });
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Produk Berhasil di ubah!',
+            ]);
+        }
 
         return redirect()->route('pengelola.detail-sampah')
             ->with('success', 'Produk Berhasil di ubah!');

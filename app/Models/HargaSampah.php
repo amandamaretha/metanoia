@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,9 +25,23 @@ class HargaSampah extends Model
     {
         return [
             'harga_per_kg' => 'integer',
-            'tanggal_mulai' => 'date',
-            'tanggal_berakhir' => 'date',
+            'tanggal_mulai' => 'date:Y-m-d',
+            'tanggal_berakhir' => 'date:Y-m-d',
         ];
+    }
+
+    public function setTanggalMulaiAttribute(mixed $value): void
+    {
+        $this->attributes['tanggal_mulai'] = $value !== null && $value !== ''
+            ? Carbon::parse($value, 'Asia/Jakarta')->toDateString()
+            : null;
+    }
+
+    public function setTanggalBerakhirAttribute(mixed $value): void
+    {
+        $this->attributes['tanggal_berakhir'] = $value !== null && $value !== ''
+            ? Carbon::parse($value, 'Asia/Jakarta')->toDateString()
+            : null;
     }
 
     public function jenisSampah(): BelongsTo

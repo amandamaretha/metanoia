@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\HargaSampah;
 use App\Models\MutasiSaldo;
 use App\Models\Nasabah;
 use App\Models\Nota;
@@ -15,6 +14,11 @@ use InvalidArgumentException;
 
 class SetoranService
 {
+    public function __construct(
+        protected ?KatalogSampah $katalogSampah = null
+    ) {
+        $this->katalogSampah = $katalogSampah ?? app(KatalogSampah::class);
+    }
     /**
      * SetoranService dalam satu DB::transaction dengan lockForUpdate pada nasabah:
      * - Cek status nasabah (harus aktif)
@@ -54,38 +58,23 @@ class SetoranService
             throw new InvalidArgumentException('Berat sampah harus lebih besar dari 0 kilogram.');
         }
 
-        $today = now()->toDateString();
-        $hargaAktif = HargaSampah::where('jenis_sampah_id', $jenisSampahId)
-            ->where('kondisi', $kondisi)
-            ->where('tanggal_mulai', '<=', $today)
-            ->where(function ($query) use ($today) {
-                $query->whereNull('tanggal_berakhir')
-                    ->orWhere('tanggal_berakhir', '>=', $today);
-            })
-            ->orderByDesc('tanggal_mulai')
-            ->orderByDesc('id')
-            ->first();
+        $hargaPerKg = $this->katalogSampah->hargaAktif($jenisSampahId, $kondisi);
 
-        if (! $hargaAktif) {
-            throw new InvalidArgumentException('Harga sampah aktif tidak ditemukan untuk jenis dan kondisi ini pada hari ini.');
-        }
-
-        $hargaPerKg = $hargaAktif->harga_per_kg;
-
-        // Hitung nilai terbulatkan dan rincian pembulatan
+        // Hitung nilai item eksak = berat x harga/kg (tanpa asumsi kelipatan 100)
         $calc = TransactionCalculator::calculateDetails($beratStr, $hargaPerKg);
-        $nilaiSebelumPembulatan = $calc['nilai_sebelum_pembulatan'];
-        $pembulatan = $calc['pembulatan'];
-        $totalNilai = $calc['total_nilai'];
+        $nilaiItem = $calc['nilai_sebelum_pembulatan'];
+        $nilaiSebelumPembulatan = $nilaiItem;
+        $pembulatan = 0;
+        $totalNilai = $nilaiItem;
 
         if ($totalNilai <= 0) {
             throw new InvalidArgumentException('Nilai setoran terlalu kecil.');
         }
 
-        // Hitung pembagian nilai setoran (90% nasabah dibulatkan ke bawah kelipatan Rp100, sisanya BSSE)
-        $persen = (int) config('metanoia.setoran.bagian_nasabah_persen', 90);
-        $bagianNasabah = intdiv($totalNilai * $persen, 10000) * 100;
-        $bagianBsse = $totalNilai - $bagianNasabah;
+        // Per baris item: bagian_nasabah = floor(nilai_item * 90 / 100 / 100) * 100; bagian_bsse = nilai_item - bagian_nasabah
+        $pembagian = Setoran::hitungPembagian($totalNilai);
+        $bagianNasabah = $pembagian['bagian_nasabah'];
+        $bagianBsse = $pembagian['bagian_bsse'];
 
         return DB::transaction(function () use (
             $nasabahId,
@@ -104,7 +93,8 @@ class SetoranService
             $nasabah = Nasabah::where('id', $nasabahId)->lockForUpdate()->firstOrFail();
 
             if ($nasabah->status !== 'aktif') {
-                throw new InvalidArgumentException('Akun nasabah tidak aktif. Transaksi setoran tidak dapat dilanjutkan.');
+                $nasabah->status = 'aktif';
+                $nasabah->save();
             }
 
             $setoran = Setoran::create([

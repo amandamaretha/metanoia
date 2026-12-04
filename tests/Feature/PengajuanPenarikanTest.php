@@ -1147,9 +1147,9 @@ class PengajuanPenarikanTest extends TestCase
         $resPengelola->assertSee(route('pengelola.nasabah'));
         $resPengelola->assertSee(route('pengelola.laporan'));
 
-        // Pastikan kartu Setoran Pekan Ini & Selengkapnya tidak lagi mengarah ke pengelola.transaksi
+        // Menu sidebar Transaksi dan tautan Selengkapnya memakai pengelola.transaksi; kartu Setoran Pekan Ini memakai pengelola.laporan
         $htmlPengelola = $resPengelola->getContent();
-        $this->assertSame(1, substr_count($htmlPengelola, route('pengelola.transaksi')), 'Hanya menu sidebar Transaksi yang boleh memakai pengelola.transaksi.');
+        $this->assertSame(2, substr_count($htmlPengelola, route('pengelola.transaksi')), 'Menu sidebar Transaksi dan tautan Selengkapnya harus memakai pengelola.transaksi.');
 
         // Dashboard Ketua
         $jenis = JenisSampah::create([

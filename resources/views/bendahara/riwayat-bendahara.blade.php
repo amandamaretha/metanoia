@@ -80,16 +80,18 @@
                 <!-- Card Pencarian -->
                 <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-200 mb-6">
                     <label for="searchInput" class="block text-xs font-bold text-gray-800 mb-2.5">Cari Transaksi</label>
-                    <div class="relative max-w-md">
+                    <form action="{{ route('bendahara.riwayat') }}" method="GET" class="relative max-w-md">
                         <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400">
                             <i class="fa-solid fa-magnifying-glass text-xs"></i>
                         </span>
                         <input type="text"
                                id="searchInput"
+                               name="search"
+                               value="{{ $search ?? '' }}"
                                onkeyup="filterTabel()"
                                placeholder="Cari berdasarkan tanggal, nominal..."
                                class="w-full pl-9 pr-4 py-2 text-xs text-gray-700 border border-gray-300 rounded-md focus:outline-none focus:border-[#5C8A8A] focus:ring-1 focus:ring-[#5C8A8A]">
-                    </div>
+                    </form>
                 </div>
 
                 <!-- Card Tabel Riwayat -->
@@ -109,7 +111,7 @@
                             <tbody id="tbodyRiwayat" class="divide-y divide-gray-100 text-gray-700">
                                 @forelse ($riwayatTransaksi as $index => $t)
                                     <tr class="{{ $loop->iteration % 2 === 1 ? 'bg-gray-100' : 'bg-white' }}" data-id="{{ $t->id }}">
-                                        <td class="py-3 px-3 font-medium col-no">{{ $loop->iteration }}</td>
+                                        <td class="py-3 px-3 font-medium col-no">{{ ($riwayatTransaksi->firstItem() ?? 1) + $index }}</td>
                                         <td class="py-3 px-3 col-tanggal">{{ $t->tanggal->format('d/m/Y') }}</td>
                                         <td class="py-3 px-3 text-center col-jenis">
                                             @if ($t->jenis === 'pemasukan')
@@ -342,12 +344,14 @@
         // Fitur Cari Transaksi real-time
         function filterTabel() {
             const keyword = document.getElementById('searchInput').value.toLowerCase();
+            const normalizedKeyword = keyword.replace(/\./g, '');
             const rows = document.querySelectorAll('#tbodyRiwayat tr');
             let adaHasil = false;
 
             rows.forEach((row) => {
                 const text = row.innerText.toLowerCase();
-                if (text.includes(keyword)) {
+                const normalizedText = text.replace(/\./g, '');
+                if (text.includes(keyword) || (normalizedKeyword !== '' && normalizedText.includes(normalizedKeyword))) {
                     row.style.display = '';
                     adaHasil = true;
                 } else {
@@ -375,7 +379,7 @@
                 const id = barisDipilih.dataset.id;
                 if (id) {
                     try {
-                        const response = await fetch(`/bendahara/transaksi/${id}`, {
+                        const response = await fetch('{{ route('bendahara.transaksi.destroy', ['transaksi' => '__ID__']) }}'.replace('__ID__', id), {
                             method: 'DELETE',
                             headers: {
                                 'Content-Type': 'application/json',
@@ -473,7 +477,7 @@
 
                 if (id) {
                     try {
-                        const response = await fetch(`/bendahara/transaksi/${id}`, {
+                        const response = await fetch('{{ route('bendahara.transaksi.update', ['transaksi' => '__ID__']) }}'.replace('__ID__', id), {
                             method: 'PUT',
                             headers: {
                                 'Content-Type': 'application/json',

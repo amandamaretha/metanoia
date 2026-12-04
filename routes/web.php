@@ -14,6 +14,7 @@ use App\Http\Controllers\Pengelola\LaporanController;
 use App\Http\Controllers\Pengelola\NasabahController;
 use App\Http\Controllers\Pengelola\PengaturanController;
 use App\Http\Controllers\Pengelola\PenimbanganController;
+use App\Http\Controllers\Pengelola\TransaksiController;
 use Illuminate\Support\Facades\Route;
 
 // Halaman utama
@@ -59,6 +60,10 @@ Route::middleware('auth:petugas')->prefix('pengelola')->group(function () {
     // Pengelola: dashboard, nasabah, detail-sampah, aksi penjualan, penimbangan, tambah & kelola akun
     Route::middleware('jabatan:pengelola')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('pengelola.dashboard');
+        Route::post('/pengaturan/profil/foto', [PengaturanController::class, 'updateFotoProfil'])->name('pengelola.profil.foto');
+
+        Route::get('/transaksi', [TransaksiController::class, 'index'])->name('pengelola.transaksi');
+        Route::get('/transaksi/download', [TransaksiController::class, 'downloadCsv'])->name('pengelola.transaksi.download');
 
         Route::get('/nasabah', [NasabahController::class, 'index'])->name('pengelola.nasabah');
         Route::get('/nasabah/{nasabah}/edit', [NasabahController::class, 'edit'])->name('pengelola.nasabah.edit');
@@ -94,17 +99,6 @@ Route::middleware('auth:petugas')->prefix('pengelola')->group(function () {
         Route::put('/pengaturan/kelola-akun/{petugas}', [PengaturanController::class, 'updateAkun'])->name('pengelola.petugas.update');
         Route::delete('/pengaturan/kelola-akun/{petugas}', [PengaturanController::class, 'destroyAkun'])->name('pengelola.petugas.destroy');
     });
-
-    // Menu Transaksi sidebar Pengelola: pengelola/ketua diarahkan ke laporan, bendahara ke bendahara.transaksi
-    Route::get('/transaksi', function () {
-        if (auth('petugas')->user()?->jabatan === 'bendahara') {
-            return redirect()->route('bendahara.transaksi');
-        }
-
-        return redirect()->route('pengelola.laporan');
-    })
-        ->middleware('jabatan:pengelola,bendahara,ketua')
-        ->name('pengelola.transaksi');
 });
 
 // ==========================================
@@ -138,6 +132,8 @@ Route::middleware('auth:petugas')->prefix('bendahara')->group(function () {
 
         Route::get('/transaksi/{transaksi}/lampiran', [TransaksiKeuanganController::class, 'lampiran'])->name('bendahara.transaksi.lampiran');
 
+        Route::post('/profil/foto', [PengaturanController::class, 'updateFotoProfil'])->name('bendahara.profil.foto');
+
         // Penyerahan Uang Penarikan Saldo Nasabah
         Route::post('/penarikan/{penarikan}/serahkan', [PenyerahanPenarikanController::class, 'serahkan'])->name('bendahara.penarikan.serahkan');
     });
@@ -165,6 +161,8 @@ Route::middleware('auth:petugas')->prefix('ketua')->group(function () {
         Route::get('/pengaturan', function () {
             return view('ketua.pengaturan-ketua');
         })->name('ketua.pengaturan');
+
+        Route::post('/profil/foto', [PengaturanController::class, 'updateFotoProfil'])->name('ketua.profil.foto');
 
         // Kelola Akun Petugas oleh Ketua (DFD 1.4, 1.5)
         Route::post('/petugas', [PengaturanController::class, 'storeAkun'])->name('ketua.petugas.store');

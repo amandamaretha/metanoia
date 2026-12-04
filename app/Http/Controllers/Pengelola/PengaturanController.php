@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class PengaturanController extends Controller
@@ -169,7 +170,7 @@ class PengaturanController extends Controller
     }
 
     /**
-     * Simpan Perubahan Profil (Nama dan Nomor Telepon Terverifikasi).
+     * Simpan Perubahan Profil (Nama dan Nomor Telepon).
      */
     public function updateProfil(Request $request): JsonResponse|RedirectResponse
     {
@@ -178,55 +179,52 @@ class PengaturanController extends Controller
 
         $request->validate([
             'nama' => ['required', 'string', 'max:255'],
-            'telepon' => ['nullable', 'string'],
+            'telepon' => ['required', 'string'],
         ], [
             'nama.required' => 'Nama lengkap wajib diisi.',
+            'telepon.required' => 'Nomor telepon wajib diisi.',
         ]);
 
-        DB::transaction(function () use ($request, $currentUser) {
+        $inputTelepon = (string) $request->input('telepon');
+        $digitsOnly = preg_replace('/\D+/', '', $inputTelepon);
+        if (strlen($digitsOnly) < 9 || strlen($digitsOnly) > 15) {
+            return $this->errorResponse($request, 'Nomor telepon harus terdiri dari 9 sampai 15 digit.', 'telepon');
+        }
+
+        try {
+            $normalizedInput = OtpService::normalizePhoneNumber($inputTelepon);
+        } catch (\Throwable $e) {
+            return $this->errorResponse($request, 'Format nomor telepon tidak valid.', 'telepon');
+        }
+
+        $existsInPetugas = Petugas::where('no_telp', $normalizedInput)
+            ->where('id', '!=', $currentUser->id)
+            ->exists();
+        $existsInNasabah = Nasabah::where('no_telp', $normalizedInput)->exists();
+        if ($existsInPetugas || $existsInNasabah) {
+            return $this->errorResponse($request, 'Nomor telepon sudah terdaftar dalam sistem.', 'telepon');
+        }
+
+        $petugasUpdated = DB::transaction(function () use ($request, $currentUser, $normalizedInput) {
             /** @var Petugas $petugas */
             $petugas = Petugas::where('id', $currentUser->id)->lockForUpdate()->firstOrFail();
-            $petugas->nama = $request->input('nama');
-
-            $inputTelepon = $request->input('telepon');
-            if ($inputTelepon) {
-                try {
-                    $normalizedInput = OtpService::normalizePhoneNumber($inputTelepon);
-                } catch (\Throwable $e) {
-                    $normalizedInput = $inputTelepon;
-                }
-
-                // Jika nomor diubah dari nomor akun yang tersimpan
-                if ($normalizedInput !== OtpService::normalizePhoneNumber($petugas->no_telp)) {
-                    $pending = session('ganti_telepon_pending');
-                    if (
-                        ! is_array($pending) ||
-                        ($pending['petugas_id'] ?? null) !== $currentUser->id ||
-                        ($pending['verified'] ?? false) !== true ||
-                        ($pending['telepon_baru'] ?? null) !== $normalizedInput
-                    ) {
-                        abort(422, 'Perubahan nomor telepon harus diverifikasi melalui kode OTP terlebih dahulu.');
-                    }
-
-                    // Pastikan nomor masih belum dipakai akun lain
-                    $existsInPetugas = Petugas::where('no_telp', $normalizedInput)->where('id', '!=', $petugas->id)->exists();
-                    $existsInNasabah = Nasabah::where('no_telp', $normalizedInput)->exists();
-                    if ($existsInPetugas || $existsInNasabah) {
-                        abort(422, 'Nomor telepon baru sudah terdaftar dalam sistem.');
-                    }
-
-                    $petugas->no_telp = $normalizedInput;
-                    session()->forget('ganti_telepon_pending');
-                }
-            }
-
+            $petugas->nama = trim((string) $request->input('nama'));
+            $petugas->no_telp = $normalizedInput;
             $petugas->save();
+            session()->forget('ganti_telepon_pending');
+
+            return $petugas;
         });
+
+        $teleponTampil = preg_replace('/^62/', '0', (string) $petugasUpdated->no_telp);
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
                 'message' => 'Perubahan profil berhasil disimpan!',
+                'nama' => $petugasUpdated->nama,
+                'telepon' => $petugasUpdated->no_telp,
+                'telepon_tampil' => $teleponTampil,
             ]);
         }
 
@@ -286,6 +284,63 @@ class PengaturanController extends Controller
 
         return redirect()->route('pengelola.pengaturan')
             ->with('success', 'Password Anda berhasil diperbarui!');
+    }
+
+    /**
+     * Unggah & perbarui foto profil milik petugas yang sedang login (Bendahara / Ketua).
+     */
+    public function updateFotoProfil(Request $request): JsonResponse|RedirectResponse
+    {
+        /** @var Petugas $currentUser */
+        $currentUser = Auth::guard('petugas')->user();
+
+        $request->validate([
+            'foto' => [
+                'required',
+                'file',
+                'mimes:jpg,jpeg,png,webp',
+                'mimetypes:image/jpeg,image/png,image/webp',
+                'max:2048',
+            ],
+        ], [
+            'foto.required' => 'File foto profil wajib dipilih.',
+            'foto.file' => 'Foto profil harus berupa file yang valid.',
+            'foto.mimes' => 'Foto profil harus bertipe JPG, JPEG, PNG, atau WEBP.',
+            'foto.mimetypes' => 'Tipe konten foto profil harus berupa JPG, PNG, atau WEBP.',
+            'foto.max' => 'Ukuran foto profil maksimal 2 MB.',
+        ]);
+
+        $newPath = $request->file('foto')->store('foto-petugas', 'public');
+        $oldPath = null;
+
+        DB::transaction(function () use ($currentUser, $newPath, &$oldPath) {
+            /** @var Petugas $petugas */
+            $petugas = Petugas::where('id', $currentUser->id)->lockForUpdate()->firstOrFail();
+            $oldPath = $petugas->foto;
+            $petugas->foto = $newPath;
+            $petugas->save();
+        });
+
+        if ($oldPath && $oldPath !== $newPath && Storage::disk('public')->exists($oldPath)) {
+            Storage::disk('public')->delete($oldPath);
+        }
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Foto profil berhasil diperbarui!',
+                'foto_url' => asset('storage/' . $newPath),
+            ]);
+        }
+
+        $redirectRoute = match ($currentUser->jabatan) {
+            'ketua' => 'ketua.pengaturan',
+            'bendahara' => 'bendahara.pengaturan',
+            default => 'pengelola.pengaturan',
+        };
+
+        return redirect()->route($redirectRoute)
+            ->with('success', 'Foto profil berhasil diperbarui!');
     }
 
     /**

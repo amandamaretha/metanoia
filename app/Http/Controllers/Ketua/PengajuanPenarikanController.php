@@ -29,7 +29,11 @@ class PengajuanPenarikanController extends Controller
             'ditolak' => 'Ditolak',
         ];
 
-        $penarikanAll = Penarikan::with('nasabah')->latest('tanggal_pengajuan')->get();
+        $penarikanAll = Penarikan::with('nasabah')
+            ->orderByDesc('tanggal_pengajuan')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get();
 
         $pengajuanJson = $penarikanAll->map(function ($p) use ($statusMap) {
             return [
@@ -52,7 +56,10 @@ class PengajuanPenarikanController extends Controller
             'ditolak' => $penarikanAll->where('status', 'ditolak')->count(),
         ];
 
-        $query = Penarikan::with('nasabah')->latest('tanggal_pengajuan');
+        $query = Penarikan::with('nasabah')
+            ->orderByDesc('tanggal_pengajuan')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
 
         // Filter status
         $status = $request->query('status');

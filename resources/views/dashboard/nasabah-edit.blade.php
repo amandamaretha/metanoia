@@ -98,7 +98,7 @@
                     <div class="flex items-center border-t border-gray-200 px-8 py-4">
                         <label class="w-1/3 text-gray-700 font-medium">Nama Nasabah</label>
                         <div class="w-2/3">
-                            <input type="text" name="nama" value="{{ old('nama', $nasabah->nama) }}" required class="border border-gray-300 rounded-md px-3 py-2 w-full max-w-md focus:outline-none focus:border-[#5C8A8A]">
+                            <input type="text" name="nama" value="{{ old('nama', $nasabah->nama) }}" class="border border-gray-300 rounded-md px-3 py-2 w-full max-w-md focus:outline-none focus:border-[#5C8A8A]">
                         </div>
                     </div>
 
@@ -107,7 +107,7 @@
                         <label class="w-1/3 text-gray-700 font-medium">Saldo</label>
                         <div class="w-2/3 flex items-center gap-3">
                             <span class="text-gray-700 font-medium">Rp</span>
-                            <input type="text" id="mainSaldoInput" value="{{ number_format($nasabah->saldo ?? 0, 0, ',', '.') }}" readonly disabled class="border border-gray-300 bg-gray-50 rounded-md px-3 py-2 w-full max-w-sm focus:outline-none cursor-not-allowed">
+                            <input type="text" id="mainSaldoInput" value="{{ number_format($nasabah->saldo ?? 0, 0, ',', '.') }}" readonly class="border border-gray-300 bg-gray-50 rounded-md px-3 py-2 w-full max-w-sm focus:outline-none cursor-not-allowed">
                             <i onclick="openEditModal('saldo', 'Saldo')" class="fa-solid fa-pen text-gray-500 cursor-pointer hover:text-blue-500 transition-colors p-2"></i>
                         </div>
                     </div>
@@ -116,7 +116,7 @@
                     <div class="flex items-center border-t border-gray-200 px-8 py-4">
                         <label class="w-1/3 text-gray-700 font-medium">NIK</label>
                         <div class="w-2/3">
-                            <input type="text" value="{{ $nasabah->nik }}" readonly disabled class="border border-gray-300 bg-gray-50 text-gray-500 rounded-md px-3 py-2 w-full max-w-md focus:outline-none cursor-not-allowed">
+                            <input type="text" value="{{ $nasabah->nik }}" readonly class="border border-gray-300 rounded-md px-3 py-2 w-full max-w-md focus:outline-none focus:border-[#5C8A8A]">
                         </div>
                     </div>
 
@@ -124,7 +124,7 @@
                     <div class="flex items-center border-t border-gray-200 px-8 py-4">
                         <label class="w-1/3 text-gray-700 font-medium">No Telepon</label>
                         <div class="w-2/3 flex items-center gap-3">
-                            <input type="text" name="no_telp" id="mainTeleponInput" value="{{ old('no_telp', $nasabah->no_telp) }}" required class="border border-gray-300 rounded-md px-3 py-2 w-full max-w-md focus:outline-none focus:border-[#5C8A8A]">
+                            <input type="text" name="no_telp" id="mainTeleponInput" value="{{ old('no_telp', $nasabah->no_telp) }}" readonly class="border border-gray-300 bg-gray-50 rounded-md px-3 py-2 w-full max-w-md focus:outline-none cursor-not-allowed">
                             <i onclick="openEditModal('telepon', 'No Telepon')" class="fa-solid fa-pen text-gray-500 cursor-pointer hover:text-blue-500 transition-colors p-2"></i>
                         </div>
                     </div>
@@ -133,7 +133,7 @@
                     <div class="flex items-start border-t border-gray-200 px-8 py-4">
                         <label class="w-1/3 text-gray-700 font-medium pt-2">Alamat</label>
                         <div class="w-2/3">
-                            <textarea name="alamat" rows="3" required class="border border-gray-300 rounded-md px-3 py-2 w-full max-w-md focus:outline-none focus:border-[#5C8A8A]">{{ old('alamat', $nasabah->alamat) }}</textarea>
+                            <textarea name="alamat" rows="3" class="border border-gray-300 rounded-md px-3 py-2 w-full max-w-md focus:outline-none focus:border-[#5C8A8A]">{{ old('alamat', $nasabah->alamat) }}</textarea>
                         </div>
                     </div>
 
@@ -144,7 +144,7 @@
                     <div class="flex items-center border-t border-gray-200 px-8 py-4 rounded-b-lg">
                         <label class="w-1/3 text-gray-700 font-medium">Password</label>
                         <div class="w-2/3 flex items-center gap-3">
-                            <input type="password" id="mainPasswordInput" value="********" readonly class="border border-gray-300 bg-gray-50 rounded-md px-3 py-2 w-full max-w-md focus:outline-none cursor-not-allowed">
+                            <input type="text" id="mainPasswordInput" value="********" readonly class="border border-gray-300 bg-gray-50 rounded-md px-3 py-2 w-full max-w-md focus:outline-none cursor-not-allowed">
                             <i onclick="openEditModal('password', 'Password')" class="fa-solid fa-pen text-gray-500 cursor-pointer hover:text-blue-500 transition-colors p-2"></i>
                         </div>
                     </div>

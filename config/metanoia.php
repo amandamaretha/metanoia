@@ -125,9 +125,9 @@ return [
     */
     'harga' => [
         'faktor_kondisi' => [
-            'sudah_dipilah' => 1.0,
-            'belum_dipilah' => 0.75,
-            'campuran' => 0.5,
+            'sudah_dipilah' => 1,
+            'belum_dipilah' => null,
+            'campuran' => null,
         ],
     ],
 

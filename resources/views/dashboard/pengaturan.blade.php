@@ -22,11 +22,12 @@
         <!-- SIDEBAR SERAGAM -->
         <aside class="w-64 h-screen bg-sidebar flex flex-col text-white flex-shrink-0 relative z-10 overflow-y-auto">
             <div class="flex flex-col items-center mt-8 mb-8 px-4">
-                <div class="w-24 h-24 bg-blue-200 rounded-full flex items-center justify-center overflow-hidden border-4 border-sky-300/70 shadow-md">
+                <div onclick="pilihFotoProfil()" class="w-24 h-24 bg-blue-200 rounded-full flex items-center justify-center overflow-hidden border-4 border-sky-300/70 shadow-md cursor-pointer">
                     <img src="{{ $fotoPetugas }}" alt="Profile" class="w-full h-full object-cover">
                 </div>
                 <h2 id="displayNamaSidebar" class="mt-3 text-lg font-bold text-center">{{ $namaPetugas }}</h2>
             </div>
+            <input type="file" id="inputFotoProfil" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="unggahFotoProfil(this)">
 
             <nav class="px-5 space-y-2.5 pb-6">
                 <a href="{{ route('pengelola.dashboard') }}" class="flex items-center gap-3.5 px-4 py-3 hover:bg-white/10 rounded-lg text-[15px] font-semibold transition-colors">
@@ -71,7 +72,7 @@
 
                 <div class="bg-white rounded-xl shadow-md border border-gray-300 p-8 w-full max-w-5xl mx-auto min-h-[600px]">
                     <div class="bg-[#5C8A8A] rounded-xl p-8 flex items-center gap-6 shadow-sm mb-8">
-                        <div class="w-28 h-28 bg-blue-200 rounded-full flex items-center justify-center overflow-hidden border-4 border-white/30 shadow-md flex-shrink-0">
+                        <div onclick="pilihFotoProfil()" class="w-28 h-28 bg-blue-200 rounded-full flex items-center justify-center overflow-hidden border-4 border-white/30 shadow-md flex-shrink-0 cursor-pointer">
                             <img src="{{ $fotoPetugas }}" alt="Profile" class="w-full h-full object-cover">
                         </div>
 
@@ -129,7 +130,7 @@
 
                 <div class="bg-white rounded-xl shadow-md border border-gray-300 p-4 w-full flex flex-col md:flex-row min-h-[580px]">
                     <div class="w-full md:w-[45%] bg-[#5C8A8A] rounded-lg flex flex-col items-center justify-center p-8">
-                        <div class="w-56 h-56 bg-blue-200 rounded-full flex items-center justify-center overflow-hidden border-[6px] border-white/20 mb-8 shadow-lg">
+                        <div onclick="pilihFotoProfil()" class="w-56 h-56 bg-blue-200 rounded-full flex items-center justify-center overflow-hidden border-[6px] border-white/20 mb-8 shadow-lg cursor-pointer">
                             <img src="{{ $fotoPetugas }}" alt="Profile" class="w-full h-full object-cover">
                         </div>
 
@@ -533,6 +534,49 @@
         }
 
         // 1. PROFIL PENGELOLA
+        function pilihFotoProfil() {
+            const inputFoto = document.getElementById('inputFotoProfil');
+            if (inputFoto) {
+                inputFoto.click();
+            }
+        }
+
+        async function unggahFotoProfil(input) {
+            if (!input.files || input.files.length === 0) return;
+
+            const formData = new FormData();
+            formData.append('foto', input.files[0]);
+
+            try {
+                const response = await fetch('{{ route('pengelola.profil.foto') }}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json'
+                    },
+                    body: formData
+                });
+
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    alert(data.message || 'Gagal mengunggah foto profil.');
+                    return;
+                }
+
+                if (data.foto_url) {
+                    document.querySelectorAll('img[alt="Profile"]').forEach(img => {
+                        img.src = data.foto_url;
+                    });
+                }
+
+                alert(data.message || 'Foto profil berhasil diperbarui!');
+            } catch (err) {
+                alert('Terjadi kesalahan saat mengunggah foto profil.');
+            } finally {
+                input.value = '';
+            }
+        }
+
         function aktifkanEditNama() {
             const inputNama = document.getElementById('inputNamaLengkap');
             inputNama.removeAttribute('readonly');
@@ -542,7 +586,11 @@
         }
 
         function batalPerubahanProfil() {
-            document.getElementById('inputNamaLengkap').value = dataProfilTersimpan.namaLengkap;
+            const inputNama = document.getElementById('inputNamaLengkap');
+            inputNama.value = dataProfilTersimpan.namaLengkap;
+            inputNama.setAttribute('readonly', 'readonly');
+            inputNama.classList.remove('bg-white');
+            inputNama.classList.add('bg-gray-50');
             document.getElementById('inputNoHp').value = dataProfilTersimpan.noHp;
             tampilkanView('pengaturanView');
         }
@@ -576,9 +624,15 @@
                     return;
                 }
 
-                dataProfilTersimpan = { namaLengkap, noHp };
+                const teleponTampil = data.telepon_tampil || noHp;
+                dataProfilTersimpan = { namaLengkap, noHp: teleponTampil };
+                document.getElementById('inputNoHp').value = teleponTampil;
+                const inputNama = document.getElementById('inputNamaLengkap');
+                inputNama.setAttribute('readonly', 'readonly');
+                inputNama.classList.remove('bg-white');
+                inputNama.classList.add('bg-gray-50');
                 document.getElementById('displayNamaKiri').innerText = namaLengkap;
-                document.getElementById('displayNoHpKiri').innerText = noHp;
+                document.getElementById('displayNoHpKiri').innerText = teleponTampil;
                 document.getElementById('displayNamaUtama').innerText = namaLengkap;
                 document.getElementById('displayNamaSidebar').innerText = namaLengkap;
 

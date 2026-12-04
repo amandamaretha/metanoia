@@ -27,15 +27,31 @@ class JenisSampah extends Model
 
     public function hargaTerbaru(): HasMany
     {
+        $hariIni = now('Asia/Jakarta')->toDateString();
+
         return $this->hasMany(HargaSampah::class, 'jenis_sampah_id')
-            ->whereNull('tanggal_berakhir');
+            ->whereDate('tanggal_mulai', '<=', $hariIni)
+            ->where(function ($query) use ($hariIni) {
+                $query->whereNull('tanggal_berakhir')
+                    ->orWhereDate('tanggal_berakhir', '>=', $hariIni);
+            })
+            ->orderByDesc('tanggal_mulai')
+            ->orderByDesc('id');
     }
 
     public function getHarga(string $kondisi): ?HargaSampah
     {
-        return $this->hargaSampah
+        $hariIni = now('Asia/Jakarta')->toDateString();
+
+        return $this->hargaSampah()
             ->where('kondisi', $kondisi)
-            ->whereNull('tanggal_berakhir')
+            ->whereDate('tanggal_mulai', '<=', $hariIni)
+            ->where(function ($query) use ($hariIni) {
+                $query->whereNull('tanggal_berakhir')
+                    ->orWhereDate('tanggal_berakhir', '>=', $hariIni);
+            })
+            ->orderByDesc('tanggal_mulai')
+            ->orderByDesc('id')
             ->first();
     }
 

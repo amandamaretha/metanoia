@@ -64,11 +64,30 @@ Buat symbolic link agar gambar sampah yang diunggah tersaji di `public/storage`:
 php artisan storage:link
 ```
 
-## 5. Isi Jenis Sampah & Harga Melalui Menu Detail Sampah
+## 5. Isi Data `jenis_sampah` & `harga_sampah`
 
-1. Login ke portal petugas sebagai **Pengelola**.
-2. Buka menu **Detail Sampah** -> **Tambah Produk**.
-3. Masukkan Nama Produk, Deskripsi, Harga Produk (`Sudah Dipilah`), Kode Produk (huruf awal `P`=Plastik, `K`=Kertas, `L`=Logam, `G`=Kaca, lainnya=Lainnya), serta gambar produk. Harga kondisi `Belum Dipilah` (0.75) dan `Campuran` (0.5) otomatis dihitung dan dicatat ke riwayat harga.
+Data produk sampah dan harga aktif tiga kondisi harus tersedia di tabel `jenis_sampah` dan `harga_sampah`. Melalui menu web **Detail Sampah**, form tambah/ubah hanya mengelola harga kondisi `sudah_dipilah`, sehingga pengisian penuh ketiga kondisi dapat dilakukan langsung lewat database sesuai struktur berikut:
+
+- **Tabel `jenis_sampah`**:
+  - `kode` (string, unik per produk)
+  - `nama` (string, nama produk)
+  - `deskripsi` (text, opsional/nullable)
+  - `kategori` (string, hanya salah satu dari: `Plastik`, `Kertas`, `Logam`, `Kaca`, `Lainnya`)
+  - `gambar` (string path file pada disk `public`, opsional/nullable)
+- **Tabel `harga_sampah`**:
+  - `jenis_sampah_id` (foreign key mengacu ke `jenis_sampah.id`)
+  - `kondisi` (string, persis salah satu dari: `sudah_dipilah`, `belum_dipilah`, `campuran`)
+  - `harga_per_kg` (integer rupiah bulat `> 0`)
+  - `tanggal_mulai` (date format `Y-m-d`, zona waktu `Asia/Jakarta`)
+  - `tanggal_berakhir` (date format `Y-m-d` atau `NULL` bila masih berlaku)
+
+Untuk memeriksa kesiapan katalog tanpa mengubah data (mode baca saja), jalankan:
+
+```bash
+php artisan katalog:periksa
+```
+
+Perintah tersebut keluar dengan status `0` bila seluruh data bersih, atau non-nol jika ditemukan produk tanpa tiga harga aktif `> 0`, kode duplikat, kategori di luar daftar valid, `tanggal_mulai` di masa depan, atau nilai `kondisi` di luar tiga nilai di atas.
 
 ## 6. Input Data Nasabah dengan Tanggal Daftar Asli
 

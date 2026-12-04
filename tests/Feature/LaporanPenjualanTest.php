@@ -349,6 +349,17 @@ class LaporanPenjualanTest extends TestCase
      */
     public function test_catat_penjualan_manual_nomor_otomatis_atomik(): void
     {
+        Setoran::create([
+            'nasabah_id' => $this->nasabah->id,
+            'petugas_id' => $this->petugasPengelola->id,
+            'jenis_sampah_id' => $this->sampahKardus->id,
+            'kondisi' => 'sudah_dipilah',
+            'berat' => 250.0,
+            'harga_per_kg' => 2000,
+            'total_nilai' => 500000,
+            'tanggal' => now(),
+        ]);
+
         $response = $this->actingAs($this->petugasPengelola, 'petugas')
             ->post(route('pengelola.penjualan.store'), [
                 'tanggal_pengangkutan' => '2026-10-26',
@@ -383,6 +394,17 @@ class LaporanPenjualanTest extends TestCase
      */
     public function test_catat_penjualan_mencatat_transaksi_keuangan_pemasukan_otomatis(): void
     {
+        Setoran::create([
+            'nasabah_id' => $this->nasabah->id,
+            'petugas_id' => $this->petugasPengelola->id,
+            'jenis_sampah_id' => $this->sampahKardus->id,
+            'kondisi' => 'sudah_dipilah',
+            'berat' => 150.0,
+            'harga_per_kg' => 2000,
+            'total_nilai' => 300000,
+            'tanggal' => now(),
+        ]);
+
         $this->actingAs($this->petugasPengelola, 'petugas')
             ->post(route('pengelola.penjualan.store'), [
                 'tanggal_pengangkutan' => '2026-11-08',
@@ -434,6 +456,17 @@ class LaporanPenjualanTest extends TestCase
      */
     public function test_detail_penjualan_dapat_mengubah_tanggal_berat_dan_nilai(): void
     {
+        Setoran::create([
+            'nasabah_id' => $this->nasabah->id,
+            'petugas_id' => $this->petugasPengelola->id,
+            'jenis_sampah_id' => $this->sampahKardus->id,
+            'kondisi' => 'sudah_dipilah',
+            'berat' => 200.0,
+            'harga_per_kg' => 2000,
+            'total_nilai' => 400000,
+            'tanggal' => now(),
+        ]);
+
         $penjualan = Penjualan::create([
             'tanggal_pengangkutan' => '2026-10-20',
             'total_berat' => 100.0,
@@ -633,5 +666,23 @@ class LaporanPenjualanTest extends TestCase
         $resKetua->assertViewHas('laporanSetoranJson', function ($rows) {
             return $rows[0]['nasabah'] === '6.400' && $rows[0]['bsse'] === '800';
         });
+    }
+
+    public function test_tampilan_penjualan_modal_tanpa_min_100_default_tanggal_dan_form_tersambung(): void
+    {
+        $today = now('Asia/Jakarta')->toDateString();
+
+        $res = $this->actingAs($this->petugasPengelola, 'petugas')
+            ->get(route('pengelola.laporan.penjualan'));
+
+        $res->assertOk();
+        $res->assertDontSee('min="100"', false);
+        $res->assertSee(route('pengelola.penjualan.store'), false);
+        $res->assertSee(url('/pengelola/penjualan'), false);
+        $res->assertSee('formDetailPenjualan', false);
+        $res->assertSee('formHapusPenjualan', false);
+        $res->assertSee("document.getElementById('inputTanggal').value = '{$today}'", false);
+        $res->assertSee("document.getElementById('inputBerat').value = ''", false);
+        $res->assertSee("document.getElementById('inputNilai').value = ''", false);
     }
 }

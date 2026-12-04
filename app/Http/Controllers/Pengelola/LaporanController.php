@@ -6,10 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Penjualan;
 use App\Models\Setoran;
 use App\Models\TransaksiKeuangan;
+use App\Support\Periode;
+use App\Support\RekapSetoran;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -20,35 +24,38 @@ class LaporanController extends Controller
      */
     public function index(Request $request): View
     {
-        $startDate = $request->query('tanggal_mulai', now()->startOfMonth()->toDateString());
-        $endDate = $request->query('tanggal_selesai', now()->endOfMonth()->toDateString());
+        $pekanIni = Periode::pekan(0);
+        $startDate = $request->query('tanggal_mulai', $pekanIni['start_date']);
+        $endDate = $request->query('tanggal_selesai', $pekanIni['end_date']);
 
-        // 1. Ringkasan Laporan Setoran
-        $persenNasabah = (int) config('metanoia.setoran.bagian_nasabah_persen', 90);
-        $fallbackNasabahExpr = DB::getDriverName() === 'sqlite'
-            ? "(CAST((setoran.total_nilai * {$persenNasabah}) / 10000 AS INTEGER) * 100)"
-            : "(FLOOR((setoran.total_nilai * {$persenNasabah}) / 10000) * 100)";
+        if ($request->filled('tanggal_mulai') || $request->filled('tanggal_selesai')) {
+            $startCarbon = Carbon::parse($startDate, Periode::TIMEZONE)->startOfDay();
+            $endCarbon = Carbon::parse($endDate, Periode::TIMEZONE)->endOfDay();
+            $days = max(1, (int) $startCarbon->diffInDays($endCarbon) + 1);
+            $prevEndDate = $startCarbon->copy()->subDay()->toDateString();
+            $prevStartDate = $startCarbon->copy()->subDays($days)->toDateString();
+        } else {
+            $pekanLalu = Periode::pekan(-1);
+            $prevStartDate = $pekanLalu['start_date'];
+            $prevEndDate = $pekanLalu['end_date'];
+        }
 
-        $setoranQuery = Setoran::whereDate('tanggal', '>=', $startDate)
-            ->whereDate('tanggal', '<=', $endDate);
+        // 1. Ringkasan Laporan Setoran (pekan ini vs pekan lalu dari sumber tunggal RekapSetoran)
+        $ringkasan = RekapSetoran::ringkasanRentang($startDate, $endDate);
+        $ringkasanLalu = RekapSetoran::ringkasanRentang($prevStartDate, $prevEndDate);
+        $totalBerat = $ringkasan['total_berat'];
 
-        $jumlahTransaksi = $setoranQuery->count();
-        $totalBerat = (float) $setoranQuery->sum('berat');
-        $nilaiSetoran = (int) $setoranQuery->sum('total_nilai');
-        $bagianNasabah = (int) $setoranQuery->sum(DB::raw("COALESCE(setoran.bagian_nasabah, {$fallbackNasabahExpr})"));
-
-        $ringkasan = [
-            'jumlah_transaksi' => $jumlahTransaksi,
-            'total_berat' => $totalBerat,
-            'nilai_setoran' => $nilaiSetoran,
-            'bagian_nasabah' => $bagianNasabah,
+        $perbandingan = [
+            'jumlah_transaksi' => RekapSetoran::perbandingan($ringkasan['jumlah_transaksi'], $ringkasanLalu['jumlah_transaksi']),
+            'total_berat' => RekapSetoran::perbandingan($ringkasan['total_berat'], $ringkasanLalu['total_berat']),
+            'nilai_setoran' => RekapSetoran::perbandingan($ringkasan['nilai_setoran'], $ringkasanLalu['nilai_setoran']),
+            'bagian_nasabah' => RekapSetoran::perbandingan($ringkasan['bagian_nasabah'], $ringkasanLalu['bagian_nasabah']),
         ];
 
         // 2. Agregat per Kategori (Query, tanpa hitung di Blade)
-        $kategoriAggregates = DB::table('setoran')
+        $kategoriAggregates = Setoran::terkonfirmasi()
+            ->dalamRentangTanggal($startDate, $endDate)
             ->join('jenis_sampah', 'setoran.jenis_sampah_id', '=', 'jenis_sampah.id')
-            ->whereDate('setoran.tanggal', '>=', $startDate)
-            ->whereDate('setoran.tanggal', '<=', $endDate)
             ->select(
                 'jenis_sampah.kategori',
                 DB::raw('COUNT(setoran.id) as jumlah_transaksi'),
@@ -70,29 +77,12 @@ class LaporanController extends Controller
             $kategoriPersenBerat[] = $persen;
         }
 
-        // 3. Tabel Rincian per Jenis Sampah (Query, tanpa hitung di Blade)
-        $rincianJenis = DB::table('setoran')
-            ->join('jenis_sampah', 'setoran.jenis_sampah_id', '=', 'jenis_sampah.id')
-            ->whereDate('setoran.tanggal', '>=', $startDate)
-            ->whereDate('setoran.tanggal', '<=', $endDate)
-            ->select(
-                'jenis_sampah.id',
-                'jenis_sampah.kode',
-                'jenis_sampah.nama',
-                'jenis_sampah.kategori',
-                DB::raw('COUNT(setoran.id) as jumlah_transaksi'),
-                DB::raw('SUM(setoran.berat) as total_berat'),
-                DB::raw('ROUND(AVG(setoran.harga_per_kg)) as harga_per_kg'),
-                DB::raw('SUM(setoran.total_nilai) as nilai_setoran'),
-                DB::raw("SUM(COALESCE(setoran.bagian_nasabah, {$fallbackNasabahExpr})) as bagian_nasabah"),
-                DB::raw("SUM(COALESCE(setoran.bagian_bsse, setoran.total_nilai - {$fallbackNasabahExpr})) as bagian_bsse")
-            )
-            ->groupBy('jenis_sampah.id', 'jenis_sampah.kode', 'jenis_sampah.nama', 'jenis_sampah.kategori')
-            ->orderBy('jenis_sampah.nama')
-            ->get();
+        // 3. Tabel Rincian per Jenis Sampah (dapat dijumlahkan tepat ke ringkasan total)
+        $rincianJenis = RekapSetoran::rincianPerJenis($startDate, $endDate);
 
         return view('dashboard.laporan', compact(
             'ringkasan',
+            'perbandingan',
             'kategoriAggregates',
             'kategoriLabels',
             'kategoriNilai',
@@ -109,31 +99,11 @@ class LaporanController extends Controller
      */
     public function downloadCsv(Request $request): StreamedResponse
     {
-        $startDate = $request->query('tanggal_mulai', now()->startOfMonth()->toDateString());
-        $endDate = $request->query('tanggal_selesai', now()->endOfMonth()->toDateString());
-        $persenNasabah = (int) config('metanoia.setoran.bagian_nasabah_persen', 90);
-        $fallbackNasabahExpr = DB::getDriverName() === 'sqlite'
-            ? "(CAST((setoran.total_nilai * {$persenNasabah}) / 10000 AS INTEGER) * 100)"
-            : "(FLOOR((setoran.total_nilai * {$persenNasabah}) / 10000) * 100)";
+        $pekanIni = Periode::pekan(0);
+        $startDate = $request->query('tanggal_mulai', $pekanIni['start_date']);
+        $endDate = $request->query('tanggal_selesai', $pekanIni['end_date']);
 
-        $rincianJenis = DB::table('setoran')
-            ->join('jenis_sampah', 'setoran.jenis_sampah_id', '=', 'jenis_sampah.id')
-            ->whereDate('setoran.tanggal', '>=', $startDate)
-            ->whereDate('setoran.tanggal', '<=', $endDate)
-            ->select(
-                'jenis_sampah.kode',
-                'jenis_sampah.nama',
-                'jenis_sampah.kategori',
-                DB::raw('COUNT(setoran.id) as jumlah_transaksi'),
-                DB::raw('SUM(setoran.berat) as total_berat'),
-                DB::raw('ROUND(AVG(setoran.harga_per_kg)) as harga_per_kg'),
-                DB::raw('SUM(setoran.total_nilai) as nilai_setoran'),
-                DB::raw("SUM(COALESCE(setoran.bagian_nasabah, {$fallbackNasabahExpr})) as bagian_nasabah"),
-                DB::raw("SUM(COALESCE(setoran.bagian_bsse, setoran.total_nilai - {$fallbackNasabahExpr})) as bagian_bsse")
-            )
-            ->groupBy('jenis_sampah.kode', 'jenis_sampah.nama', 'jenis_sampah.kategori')
-            ->orderBy('jenis_sampah.nama')
-            ->get();
+        $rincianJenis = RekapSetoran::rincianPerJenis($startDate, $endDate);
 
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
@@ -204,22 +174,19 @@ class LaporanController extends Controller
         $startDate = $request->query('tanggal_mulai', now()->startOfMonth()->toDateString());
         $endDate = $request->query('tanggal_selesai', now()->endOfMonth()->toDateString());
 
-        $batasMinimumKg = (float) config('metanoia.penjualan.batas_minimum_kg', 100);
-
-        // KEPUTUSAN DEFAULT: Stok = total setoran dikurangi penjualan, ditampilkan sebagai total
-        $totalBeratSetoran = (float) Setoran::sum('berat');
-        $totalBeratPenjualan = (float) Penjualan::sum('total_berat');
-
-        $stokSaatIni = max(0.0, round($totalBeratSetoran - $totalBeratPenjualan, 2));
-
-        $progresPersen = $batasMinimumKg > 0 ? min(100.0, round(($stokSaatIni / $batasMinimumKg) * 100, 1)) : 0.0;
-        $kurangKg = max(0.0, round($batasMinimumKg - $stokSaatIni, 2));
+        $ringkasanStok = RekapSetoran::ringkasanStokGudang();
+        $stokSaatIni = $ringkasanStok['stokSaatIni'];
+        $batasMinimumKg = $ringkasanStok['batasMinimumKg'];
+        $progresPersen = $ringkasanStok['progresPersen'];
+        $kurangKg = $ringkasanStok['kurangKg'];
+        $rincianStok = $ringkasanStok['rincianStok'];
 
         // Query Riwayat Penjualan dengan Filter Periode & Pencarian
         $query = Penjualan::whereDate('tanggal_pengangkutan', '>=', $startDate)
             ->whereDate('tanggal_pengangkutan', '<=', $endDate)
-            ->latest('tanggal_pengangkutan')
-            ->latest('id');
+            ->orderByDesc('tanggal_pengangkutan')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
 
         $search = $request->query('search');
         if ($search) {
@@ -230,30 +197,6 @@ class LaporanController extends Controller
         }
 
         $riwayatPenjualan = $query->paginate(15)->withQueryString();
-
-        // Rincian stok berdasarkan kategori jenis sampah
-        $rincianStokRaw = DB::table('setoran')
-            ->join('jenis_sampah', 'setoran.jenis_sampah_id', '=', 'jenis_sampah.id')
-            ->select('jenis_sampah.kategori', DB::raw('SUM(setoran.berat) as total_berat'))
-            ->groupBy('jenis_sampah.kategori')
-            ->pluck('total_berat', 'jenis_sampah.kategori')
-            ->toArray();
-
-        $knownCategories = ['Plastik', 'Kertas', 'Logam', 'Kaca'];
-        $lainnyaBerat = 0.0;
-        foreach ($rincianStokRaw as $kat => $berat) {
-            if (! in_array($kat, $knownCategories, true)) {
-                $lainnyaBerat += (float) $berat;
-            }
-        }
-
-        $rincianStok = [
-            'Plastik' => (float) ($rincianStokRaw['Plastik'] ?? 0.0),
-            'Kertas' => (float) ($rincianStokRaw['Kertas'] ?? 0.0),
-            'Logam' => (float) ($rincianStokRaw['Logam'] ?? 0.0),
-            'Kaca' => (float) ($rincianStokRaw['Kaca'] ?? 0.0),
-            'Lainnya' => $lainnyaBerat,
-        ];
 
         return view('dashboard.penjualan', compact(
             'stokSaatIni',
@@ -274,21 +217,9 @@ class LaporanController extends Controller
      */
     public function storePenjualan(Request $request): RedirectResponse
     {
-        $batasMinimumKg = (float) config('metanoia.penjualan.batas_minimum_kg', 100);
+        $penjualan = DB::transaction(function () use ($request) {
+            $validated = $this->validasiPayloadPenjualan($request);
 
-        $validated = $request->validate([
-            'tanggal_pengangkutan' => ['required', 'date'],
-            'total_berat' => ['required', 'numeric', 'min:' . $batasMinimumKg],
-            'total_nilai' => ['required', 'integer', 'min:0'],
-        ], [
-            'tanggal_pengangkutan.required' => 'Tanggal pengangkutan wajib diisi.',
-            'total_berat.required' => 'Total berat sampah wajib diisi.',
-            'total_berat.min' => "Penjualan sampah ke BSI minimal {$batasMinimumKg} kg.",
-            'total_nilai.required' => 'Total nilai penjualan wajib diisi.',
-            'total_nilai.min' => 'Total nilai tidak boleh bernilai negatif.',
-        ]);
-
-        $penjualan = DB::transaction(function () use ($validated) {
             $penjualan = Penjualan::create([
                 'tanggal_pengangkutan' => $validated['tanggal_pengangkutan'],
                 'total_berat' => $validated['total_berat'],
@@ -316,29 +247,66 @@ class LaporanController extends Controller
      */
     public function updatePenjualan(Request $request, Penjualan $penjualan): RedirectResponse
     {
+        DB::transaction(function () use ($request, $penjualan) {
+            $validated = $this->validasiPayloadPenjualan($request, $penjualan);
+
+            // Perbarui hanya tanggal, berat, dan total nilai (nomor transaksi tidak bisa diubah)
+            $penjualan->update([
+                'tanggal_pengangkutan' => $validated['tanggal_pengangkutan'],
+                'total_berat' => $validated['total_berat'],
+                'total_nilai' => $validated['total_nilai'],
+            ]);
+        });
+
+        return redirect()->route('pengelola.laporan.penjualan')
+            ->with('success', "Data penjualan {$penjualan->nomor} berhasil diperbarui.");
+    }
+
+    /**
+     * Normalisasi koma ke titik dan validasi berat (maks 2 desimal, <= stok tersedia) serta nilai penjualan.
+     *
+     * @return array<string, mixed>
+     */
+    protected function validasiPayloadPenjualan(Request $request, ?Penjualan $penjualanSaatIni = null): array
+    {
+        $rawBerat = str_replace(',', '.', trim((string) $request->input('total_berat', '')));
+        $request->merge([
+            'total_berat' => $rawBerat,
+        ]);
+
         $batasMinimumKg = (float) config('metanoia.penjualan.batas_minimum_kg', 100);
 
         $validated = $request->validate([
             'tanggal_pengangkutan' => ['required', 'date'],
-            'total_berat' => ['required', 'numeric', 'min:' . $batasMinimumKg],
+            'total_berat' => ['required', 'numeric', 'regex:/^\d+(\.\d{1,2})?$/', 'min:' . $batasMinimumKg],
             'total_nilai' => ['required', 'integer', 'min:0'],
         ], [
             'tanggal_pengangkutan.required' => 'Tanggal pengangkutan wajib diisi.',
             'total_berat.required' => 'Total berat sampah wajib diisi.',
+            'total_berat.regex' => 'Total berat maksimal 2 angka di belakang koma.',
             'total_berat.min' => "Penjualan sampah ke BSI minimal {$batasMinimumKg} kg.",
             'total_nilai.required' => 'Total nilai penjualan wajib diisi.',
+            'total_nilai.integer' => 'Total nilai penjualan harus berupa bilangan bulat.',
             'total_nilai.min' => 'Total nilai tidak boleh bernilai negatif.',
         ]);
 
-        // Perbarui hanya tanggal, berat, dan total nilai (nomor transaksi tidak bisa diubah)
-        $penjualan->update([
-            'tanggal_pengangkutan' => $validated['tanggal_pengangkutan'],
-            'total_berat' => $validated['total_berat'],
-            'total_nilai' => $validated['total_nilai'],
-        ]);
+        $totalBeratMasuk = (float) Setoran::terkonfirmasi()->sum('berat');
+        $totalBeratTerjual = (float) Penjualan::when(
+            $penjualanSaatIni,
+            fn ($query) => $query->where('id', '!=', $penjualanSaatIni->id)
+        )->sum('total_berat');
+        $stokTersedia = max(0.0, round($totalBeratMasuk - $totalBeratTerjual, 2));
 
-        return redirect()->route('pengelola.laporan.penjualan')
-            ->with('success', "Data penjualan {$penjualan->nomor} berhasil diperbarui.");
+        $beratDimintaCenti = (int) round(((float) $validated['total_berat']) * 100);
+        $stokTersediaCenti = (int) round($stokTersedia * 100);
+
+        if ($beratDimintaCenti > $stokTersediaCenti) {
+            throw ValidationException::withMessages([
+                'total_berat' => 'Total berat penjualan melebihi stok tersedia (' . number_format($stokTersedia, 2, ',', '.') . ' Kg).',
+            ]);
+        }
+
+        return $validated;
     }
 
     /**

@@ -166,7 +166,7 @@ class DataUjiSeeder extends Seeder
             ],
         ];
 
-        $tanggalMulaiHarga = now()->subDays(30)->toDateString();
+        $tanggalMulaiHarga = now(\App\Support\Periode::TIMEZONE)->subDays(30)->toDateString();
         $modelSampah = [];
 
         foreach ($daftarSampah as $item) {
@@ -210,6 +210,14 @@ class DataUjiSeeder extends Seeder
             /** @var SetoranService $setoranService */
             $setoranService = app(SetoranService::class);
 
+            $tz = \App\Support\Periode::TIMEZONE;
+            $nowJkt = now($tz);
+            $pekanIni = \App\Support\Periode::pekan(0);
+            $pekanLalu = \App\Support\Periode::pekan(-1);
+            $seninIni = $pekanIni['start']->copy()->setTime(9, 0);
+            $seninLalu = $pekanLalu['start']->copy()->setTime(9, 0);
+            $hariIni = $nowJkt->copy()->startOfDay()->addHours(8);
+
             $skenarioSetoran = [
                 // Nasabah A (Total 540.000)
                 [
@@ -217,21 +225,21 @@ class DataUjiSeeder extends Seeder
                     'kode_sampah' => 'A3',
                     'kondisi' => 'sudah_dipilah', // 15.000 / kg
                     'berat' => 20, // 300.000
-                    'tanggal' => now()->subDays(6),
+                    'tanggal' => $seninIni->copy(),
                 ],
                 [
                     'nasabah' => $nasabahA,
                     'kode_sampah' => 'P06',
                     'kondisi' => 'sudah_dipilah', // 4.000 / kg
                     'berat' => 35, // 140.000
-                    'tanggal' => now()->subDays(4),
+                    'tanggal' => $hariIni->copy(),
                 ],
                 [
                     'nasabah' => $nasabahA,
                     'kode_sampah' => 'P07',
                     'kondisi' => 'belum_dipilah', // 2.500 / kg
                     'berat' => 40, // 100.000
-                    'tanggal' => now()->subDays(2),
+                    'tanggal' => $seninLalu->copy()->addDays(2),
                 ],
                 // Nasabah B (Total 300.000)
                 [
@@ -239,21 +247,21 @@ class DataUjiSeeder extends Seeder
                     'kode_sampah' => 'A3',
                     'kondisi' => 'belum_dipilah', // 12.000 / kg
                     'berat' => 10, // 120.000
-                    'tanggal' => now()->subDays(5),
+                    'tanggal' => $seninIni->copy()->addMinutes(30),
                 ],
                 [
                     'nasabah' => $nasabahB,
                     'kode_sampah' => 'POB',
                     'kondisi' => 'sudah_dipilah', // 2.500 / kg
                     'berat' => 40, // 100.000
-                    'tanggal' => now()->subDays(3),
+                    'tanggal' => $hariIni->copy()->addMinutes(30),
                 ],
                 [
                     'nasabah' => $nasabahB,
                     'kode_sampah' => '808',
                     'kondisi' => 'sudah_dipilah', // 1.000 / kg
                     'berat' => 80, // 80.000
-                    'tanggal' => now()->subDays(1),
+                    'tanggal' => $seninLalu->copy()->addDays(4),
                 ],
             ];
 

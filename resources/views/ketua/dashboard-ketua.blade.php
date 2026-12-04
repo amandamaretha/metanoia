@@ -799,7 +799,9 @@
             filtered = [...filtered].sort((a, b) => {
                 if (sortBy === 'berat_desc') return (b.berat || 0) - (a.berat || 0);
                 if (sortBy === 'nilai_desc') return (b.nilai_angka || 0) - (a.nilai_angka || 0);
-                return (b.timestamp || 0) - (a.timestamp || 0);
+                if ((b.timestamp || 0) !== (a.timestamp || 0)) return (b.timestamp || 0) - (a.timestamp || 0);
+                if ((b.created_ts || 0) !== (a.created_ts || 0)) return (b.created_ts || 0) - (a.created_ts || 0);
+                return (b.id || 0) - (a.id || 0);
             });
 
             const totalBerat = filtered.reduce((sum, x) => sum + Number(x.berat || 0), 0);

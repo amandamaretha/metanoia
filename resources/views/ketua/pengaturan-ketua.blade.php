@@ -25,7 +25,7 @@
                 <!-- Profile Section -->
                 <div class="flex flex-col items-center mt-8 mb-8">
                     <div class="w-24 h-24 bg-[#1F2937] rounded-full flex items-center justify-center overflow-hidden border-4 border-white/20 shadow-md">
-                        <img src="{{ $fotoPetugas }}" alt="Profile Ketua" class="w-full h-full object-cover">
+                        <img src="{{ $fotoPetugas }}" alt="Profile Ketua" data-avatar-petugas class="w-full h-full object-cover">
                     </div>
                     <h2 id="sidebarNamaKetua" class="mt-3 text-lg font-bold tracking-wide">{{ $namaPetugas }}</h2>
                 </div>
@@ -85,8 +85,8 @@
                 <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
                     <!-- Banner Profil Biru Gelap -->
                     <div class="bg-[#15294B] rounded-xl p-6 flex items-center gap-6 text-white shadow-sm mb-6">
-                        <div class="w-24 h-24 rounded-full bg-[#2E658A] flex items-center justify-center overflow-hidden border-2 border-white/25 flex-shrink-0">
-                            <img src="{{ $fotoPetugas }}" alt="Avatar" class="w-full h-full object-cover">
+                        <div onclick="pilihFotoProfil()" class="w-24 h-24 rounded-full bg-[#2E658A] flex items-center justify-center overflow-hidden border-2 border-white/25 flex-shrink-0 cursor-pointer">
+                            <img src="{{ $fotoPetugas }}" alt="Avatar" data-avatar-petugas class="w-full h-full object-cover">
                         </div>
 
                         <div>
@@ -137,8 +137,8 @@
                 <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-200 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
                     <!-- Kartu Biru Kiri -->
                     <div class="md:col-span-5 bg-gradient-to-b from-[#235784] to-[#5694C2] rounded-xl p-8 flex flex-col items-center justify-center text-center text-white min-h-[340px] shadow-sm">
-                        <div class="w-36 h-36 rounded-full bg-[#3A7CA5] flex items-center justify-center overflow-hidden border-4 border-white/25 shadow-md mb-5">
-                            <img src="{{ $fotoPetugas }}" alt="Foto Profil" class="w-full h-full object-cover">
+                        <div onclick="pilihFotoProfil()" class="w-36 h-36 rounded-full bg-[#3A7CA5] flex items-center justify-center overflow-hidden border-4 border-white/25 shadow-md mb-5 cursor-pointer">
+                            <img src="{{ $fotoPetugas }}" alt="Foto Profil" data-avatar-petugas class="w-full h-full object-cover">
                         </div>
                         <h2 id="cardProfileNama" class="text-xl font-extrabold tracking-tight">{{ $namaPetugas }}</h2>
                         <p class="text-xs text-blue-100 mt-1">{{ $jabatanPetugas }}</p>
@@ -648,6 +648,56 @@
         function tutupModal(id) {
             document.getElementById(id).classList.add('hidden');
         }
+
+        function pilihFotoProfil() {
+            const input = document.getElementById('inputFotoProfil');
+            if (input) input.click();
+        }
+
+        async function uploadFotoProfil(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+
+            const form = document.getElementById('formUploadFotoProfil');
+            const formData = new FormData(form);
+
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: formData
+                });
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    const msg = (result.errors && result.errors.foto && result.errors.foto[0]) || result.message || 'Gagal mengunggah foto profil.';
+                    alert(msg);
+                    input.value = '';
+                    return;
+                }
+
+                if (result.foto_url) {
+                    document.querySelectorAll('img[data-avatar-petugas]').forEach((img) => {
+                        img.src = result.foto_url;
+                    });
+                }
+
+                document.getElementById('teksSuksesUmum').innerText = result.message || 'Foto profil berhasil diperbarui!';
+                bukaModal('modalSuksesUmum');
+            } catch (err) {
+                alert('Terjadi kesalahan saat mengunggah foto profil.');
+            } finally {
+                input.value = '';
+            }
+        }
     </script>
+
+    <form id="formUploadFotoProfil" action="{{ route('ketua.profil.foto') }}" method="POST" enctype="multipart/form-data" class="hidden">
+        @csrf
+        <input type="file" id="inputFotoProfil" name="foto" accept=".jpg,.jpeg,.png,.webp" class="hidden" onchange="uploadFotoProfil(this)">
+    </form>
 </body>
 </html>

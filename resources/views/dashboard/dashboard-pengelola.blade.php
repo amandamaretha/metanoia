@@ -153,7 +153,7 @@
 
                     <!-- Chart Ringkasan Sampah -->
                     <div class="bg-white rounded-xl p-6 shadow-sm">
-                        <h4 class="text-gray-500 text-sm mb-4">Ringkasan Sampah Masuk Bulan {{ now()->translatedFormat('F') }}</h4>
+                        <h4 class="text-gray-500 text-sm mb-4">Ringkasan Sampah Masuk Bulan {{ $namaBulan ?? now()->locale('id')->translatedFormat('F') }}</h4>
                         <div class="h-64">
                             <canvas id="ringkasanChart"></canvas>
                         </div>
@@ -198,7 +198,7 @@
                     </div>
 
                     <div class="mt-4 text-right pt-4 border-t">
-                        <a href="{{ route('pengelola.laporan') }}" class="text-blue-500 text-sm hover:underline">Selengkapnya <i class="fa-solid fa-arrow-right"></i></a>
+                        <a href="{{ route('pengelola.transaksi') }}" class="text-blue-500 text-sm hover:underline">Selengkapnya <i class="fa-solid fa-arrow-right"></i></a>
                     </div>
                 </div>
 
@@ -252,11 +252,11 @@
         new Chart(ctxRingkasan, {
             type: 'bar',
             data: {
-                labels: @json($kategoriLabels),
+                labels: {{ \Illuminate\Support\Js::from($ringkasanBulanLabels ?? ['Pekan 1', 'Pekan 2', 'Pekan 3', 'Pekan 4', 'Pekan 5']) }},
                 datasets: [
                     {
                         label: 'Total Sampah (Kg)',
-                        data: @json($kategoriNilai),
+                        data: {{ \Illuminate\Support\Js::from($ringkasanBulanData ?? [0, 0, 0, 0, 0]) }},
                         backgroundColor: '#74D3B6',
                         barPercentage: 0.8,
                         categoryPercentage: 0.5

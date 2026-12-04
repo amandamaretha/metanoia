@@ -5,8 +5,9 @@ namespace App\Http\Controllers\Pengelola;
 use App\Http\Controllers\Controller;
 use App\Models\Nasabah;
 use App\Models\Setoran;
+use App\Support\Periode;
+use App\Support\RekapSetoran;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -16,53 +17,30 @@ class DashboardController extends Controller
     public function index(): View
     {
         $totalNasabah = Nasabah::count();
+        $pekan = Periode::pekan(0);
 
-        $startOfWeek = now()->startOfWeek();
-        $endOfWeek = now()->endOfWeek();
+        $ringkasan = RekapSetoran::ringkasanRentang($pekan['start_date'], $pekan['end_date']);
+        $totalSetoranPekanIni = $ringkasan['jumlah_transaksi'];
+        $totalBeratSampah = $ringkasan['total_berat'];
+        $totalNilaiSetoran = $ringkasan['nilai_setoran'];
 
-        $setoranPekanIni = Setoran::whereBetween('tanggal', [$startOfWeek, $endOfWeek]);
-        $totalSetoranPekanIni = (clone $setoranPekanIni)->count();
-        $totalBeratSampah = (float) ((clone $setoranPekanIni)->sum('berat') ?? 0);
-        $totalNilaiSetoran = (int) ((clone $setoranPekanIni)->sum('total_nilai') ?? 0);
+        // Grafik 1: Kategori Sampah Masuk Pekan Ini (sumber dan periode identik dengan Laporan)
+        $kategoriData = RekapSetoran::kategoriDalamRentang($pekan['start_date'], $pekan['end_date']);
+        $kategoriLabels = array_keys($kategoriData['berat']);
+        $kategoriNilai = array_values($kategoriData['berat']);
 
-        // Agregasi Kategori Sampah
-        $kategoriAggregates = DB::table('setoran')
-            ->join('jenis_sampah', 'setoran.jenis_sampah_id', '=', 'jenis_sampah.id')
-            ->whereBetween('setoran.tanggal', [$startOfWeek, $endOfWeek])
-            ->select(
-                'jenis_sampah.kategori',
-                DB::raw('SUM(setoran.berat) as total_berat'),
-                DB::raw('SUM(setoran.total_nilai) as total_nilai')
-            )
-            ->groupBy('jenis_sampah.kategori')
-            ->orderBy('jenis_sampah.kategori')
-            ->get();
+        // Grafik 2: Ringkasan Sampah Masuk Bulan Berjalan (locale id) per pekan
+        $bulanan = RekapSetoran::ringkasanBulananPerPekan();
+        $namaBulan = $bulanan['nama_bulan'];
+        $ringkasanBulanLabels = array_map(fn ($p) => "Pekan {$p}", array_keys($bulanan['total_per_pekan']));
+        $ringkasanBulanData = array_values($bulanan['total_per_pekan']);
 
-        if ($kategoriAggregates->isEmpty()) {
-            $kategoriAggregates = DB::table('setoran')
-                ->join('jenis_sampah', 'setoran.jenis_sampah_id', '=', 'jenis_sampah.id')
-                ->select(
-                    'jenis_sampah.kategori',
-                    DB::raw('SUM(setoran.berat) as total_berat'),
-                    DB::raw('SUM(setoran.total_nilai) as total_nilai')
-                )
-                ->groupBy('jenis_sampah.kategori')
-                ->orderBy('jenis_sampah.kategori')
-                ->get();
-        }
-
-        $kategoriLabels = $kategoriAggregates->pluck('kategori')->toArray();
-        $kategoriNilai = $kategoriAggregates->pluck('total_berat')->map(fn ($val) => (float) $val)->toArray();
-
-        if (empty($kategoriLabels)) {
-            $kategoriLabels = ['Plastik', 'Kertas', 'Logam', 'Kaca', 'Lainnya'];
-            $kategoriNilai = [0, 0, 0, 0, 0];
-        }
-
-        // Transaksi Terbaru
-        $transaksiTerbaru = Setoran::with(['nasabah', 'jenisSampah'])
-            ->latest('tanggal')
-            ->latest('id')
+        // Transaksi Terbaru: 5 baris setoran nyata terbaru (tanggal desc, created_at desc, id desc)
+        $transaksiTerbaru = Setoran::terkonfirmasi()
+            ->with(['nasabah', 'jenisSampah'])
+            ->orderByDesc('tanggal')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->take(5)
             ->get();
 
@@ -73,8 +51,10 @@ class DashboardController extends Controller
             'totalNilaiSetoran',
             'kategoriLabels',
             'kategoriNilai',
+            'namaBulan',
+            'ringkasanBulanLabels',
+            'ringkasanBulanData',
             'transaksiTerbaru'
         ));
     }
 }
-

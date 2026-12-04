@@ -7,9 +7,10 @@ use App\Models\Nasabah;
 use App\Models\Penarikan;
 use App\Models\Petugas;
 use App\Models\Setoran;
+use App\Support\Periode;
+use App\Support\RekapSetoran;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -19,94 +20,32 @@ class DashboardController extends Controller
     public function index(): View
     {
         $totalNasabah = Nasabah::count();
+        $pekan = Periode::pekan(0);
 
-        $startOfWeek = now()->startOfWeek();
-        $endOfWeek = now()->endOfWeek();
-
-        $setoranPekanIniQuery = Setoran::whereBetween('tanggal', [$startOfWeek, $endOfWeek]);
-        $totalSetoranPekanIni = (clone $setoranPekanIniQuery)->count();
-        $totalBeratSampah = (float) ((clone $setoranPekanIniQuery)->sum('berat') ?? 0);
-        $totalNilaiSetoran = (int) ((clone $setoranPekanIniQuery)->sum('total_nilai') ?? 0);
+        $ringkasan = RekapSetoran::ringkasanRentang($pekan['start_date'], $pekan['end_date']);
+        $totalSetoranPekanIni = $ringkasan['jumlah_transaksi'];
+        $totalBeratSampah = $ringkasan['total_berat'];
+        $totalNilaiSetoran = $ringkasan['nilai_setoran'];
 
         // 1. Kategori Sampah Masuk Pekan Ini (Horizontal Bar Chart)
-        $categories = ['Plastik', 'Kertas', 'Logam', 'Kaca', 'Lainnya'];
-        $kategoriPekanIni = DB::table('setoran')
-            ->join('jenis_sampah', 'setoran.jenis_sampah_id', '=', 'jenis_sampah.id')
-            ->whereBetween('setoran.tanggal', [$startOfWeek, $endOfWeek])
-            ->select('jenis_sampah.kategori', DB::raw('SUM(setoran.berat) as total_berat'))
-            ->groupBy('jenis_sampah.kategori')
-            ->pluck('total_berat', 'jenis_sampah.kategori')
-            ->toArray();
-
-        $known = ['Plastik', 'Kertas', 'Logam', 'Kaca'];
-        $lainnyaBerat = 0.0;
-        foreach ($kategoriPekanIni as $kat => $val) {
-            if (! in_array($kat, $known, true)) {
-                $lainnyaBerat += (float) $val;
-            }
-        }
-
-        $kategoriData = [
-            'Plastik' => (float) ($kategoriPekanIni['Plastik'] ?? 0),
-            'Kertas' => (float) ($kategoriPekanIni['Kertas'] ?? 0),
-            'Logam' => (float) ($kategoriPekanIni['Logam'] ?? 0),
-            'Kaca' => (float) ($kategoriPekanIni['Kaca'] ?? 0),
-            'Lainnya' => $lainnyaBerat,
-        ];
-        $maxKategori = max(array_values($kategoriData)) ?: 100;
+        $kategori = RekapSetoran::kategoriDalamRentang($pekan['start_date'], $pekan['end_date']);
+        $kategoriData = $kategori['berat'];
+        $maxKategori = $kategori['max_berat'];
 
         // 2. Ringkasan Sampah Masuk Bulan Berjalan (Vertical Bar Chart Pekan 1 - 5)
-        $namaBulan = now()->translatedFormat('F');
-        $startOfMonth = now()->startOfMonth();
-        $endOfMonth = now()->endOfMonth();
-
-        $ringkasanBulanan = [];
-        $maxBulanan = 0;
-        for ($pekan = 1; $pekan <= 5; $pekan++) {
-            $pekanStart = (clone $startOfMonth)->addDays(($pekan - 1) * 7);
-            $pekanEnd = (clone $startOfMonth)->addDays($pekan * 7 - 1);
-            if ($pekanEnd->greaterThan($endOfMonth)) {
-                $pekanEnd = clone $endOfMonth;
-            }
-
-            if ($pekanStart->greaterThan($endOfMonth)) {
-                $ringkasanBulanan[$pekan] = ['Plastik' => 0, 'Kertas' => 0, 'Logam' => 0, 'Kaca' => 0, 'Lainnya' => 0];
-                continue;
-            }
-
-            $pekanData = DB::table('setoran')
-                ->join('jenis_sampah', 'setoran.jenis_sampah_id', '=', 'jenis_sampah.id')
-                ->whereBetween('setoran.tanggal', [$pekanStart->toDateString(), $pekanEnd->toDateString()])
-                ->select('jenis_sampah.kategori', DB::raw('SUM(setoran.berat) as total_berat'))
-                ->groupBy('jenis_sampah.kategori')
-                ->pluck('total_berat', 'jenis_sampah.kategori')
-                ->toArray();
-
-            $pLainnya = 0.0;
-            foreach ($pekanData as $k => $v) {
-                if (! in_array($k, $known, true)) {
-                    $pLainnya += (float) $v;
-                }
-            }
-
-            $rowPekan = [
-                'Plastik' => (float) ($pekanData['Plastik'] ?? 0),
-                'Kertas' => (float) ($pekanData['Kertas'] ?? 0),
-                'Logam' => (float) ($pekanData['Logam'] ?? 0),
-                'Kaca' => (float) ($pekanData['Kaca'] ?? 0),
-                'Lainnya' => $pLainnya,
-            ];
-            $ringkasanBulanan[$pekan] = $rowPekan;
-            $maxBulanan = max($maxBulanan, max(array_values($rowPekan)));
-        }
-        $maxBulanan = $maxBulanan ?: 100;
+        $bulanan = RekapSetoran::ringkasanBulananPerPekan();
+        $namaBulan = $bulanan['nama_bulan'];
+        $ringkasanBulanan = $bulanan['per_pekan'];
+        $maxBulanan = $bulanan['max_bulanan'];
 
         // 3. Aktivitas Terbaru (Setoran, Penarikan, Perubahan Petugas)
         $aktivitas = collect();
 
-        $setoranTerbaru = Setoran::with(['nasabah', 'jenisSampah'])
-            ->latest('tanggal')
-            ->latest('id')
+        $setoranTerbaru = Setoran::terkonfirmasi()
+            ->with(['nasabah', 'jenisSampah'])
+            ->orderByDesc('tanggal')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->take(10)
             ->get();
 
@@ -117,20 +56,22 @@ class DashboardController extends Controller
             $berat = (float) $s->berat;
             $nilai = number_format($s->total_nilai ?? 0, 0, ',', '.');
             $tglStr = $s->tanggal ? Carbon::parse($s->tanggal)->translatedFormat('l, d F Y') : '-';
-            $ts = $s->created_at ? $s->created_at->timestamp : ($s->tanggal ? Carbon::parse($s->tanggal)->timestamp : 0);
+            $tglSort = $s->tanggal ? Carbon::parse($s->tanggal)->format('Y-m-d') : '0000-00-00';
+            $createdSort = $s->created_at ? $s->created_at->format('Y-m-d H:i:s') : '0000-00-00 00:00:00';
 
             $aktivitas->push([
                 'icon' => 'fa-circle-plus',
                 'color' => 'bg-green-100 text-green-600',
                 'text' => "Setoran baru dari {$nama} sebesar <strong class=\"font-bold text-gray-900\">Rp{$nilai} ({$berat} kg · {$kode}- {$jenis})</strong>",
                 'tanggal' => $tglStr,
-                'timestamp' => $ts,
+                'sort_key' => sprintf('%s|%s|%010d', $tglSort, $createdSort, $s->id),
             ]);
         }
 
         $penarikanTerbaru = Penarikan::with('nasabah')
-            ->latest('tanggal_pengajuan')
-            ->latest('id')
+            ->orderByDesc('tanggal_pengajuan')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->take(10)
             ->get();
 
@@ -138,32 +79,34 @@ class DashboardController extends Controller
             $nama = e($p->nasabah->nama ?? '-');
             $nominal = number_format($p->nominal, 0, ',', '.');
             $tglStr = $p->tanggal_pengajuan ? Carbon::parse($p->tanggal_pengajuan)->translatedFormat('l, d F Y') : '-';
-            $ts = $p->created_at ? $p->created_at->timestamp : ($p->tanggal_pengajuan ? Carbon::parse($p->tanggal_pengajuan)->timestamp : 0);
+            $tglSort = $p->tanggal_pengajuan ? Carbon::parse($p->tanggal_pengajuan)->format('Y-m-d') : '0000-00-00';
+            $createdSort = $p->created_at ? $p->created_at->format('Y-m-d H:i:s') : '0000-00-00 00:00:00';
 
             $aktivitas->push([
                 'icon' => 'fa-wallet',
                 'color' => 'bg-amber-100 text-amber-600',
                 'text' => "Pengajuan penarikan saldo dari <strong class=\"font-bold text-gray-900\">{$nama}</strong> sebesar <strong class=\"font-bold text-gray-900\">Rp. {$nominal}</strong>",
                 'tanggal' => $tglStr,
-                'timestamp' => $ts,
+                'sort_key' => sprintf('%s|%s|%010d', $tglSort, $createdSort, $p->id),
             ]);
         }
 
-        $petugasTerbaru = Petugas::latest('updated_at')->take(5)->get();
+        $petugasTerbaru = Petugas::orderByDesc('updated_at')->orderByDesc('id')->take(5)->get();
         foreach ($petugasTerbaru as $pt) {
             $tglStr = $pt->updated_at ? Carbon::parse($pt->updated_at)->translatedFormat('l, d F Y') : '-';
-            $ts = $pt->updated_at ? $pt->updated_at->timestamp : 0;
+            $tglSort = $pt->updated_at ? Carbon::parse($pt->updated_at)->format('Y-m-d') : '0000-00-00';
+            $createdSort = $pt->updated_at ? $pt->updated_at->format('Y-m-d H:i:s') : '0000-00-00 00:00:00';
 
             $aktivitas->push([
                 'icon' => 'fa-users',
                 'color' => 'bg-blue-100 text-blue-600',
                 'text' => "Pembaharuan data petugas <strong class=\"font-bold text-gray-900\">".e($pt->nama).'</strong>',
                 'tanggal' => $tglStr,
-                'timestamp' => $ts,
+                'sort_key' => sprintf('%s|%s|%010d', $tglSort, $createdSort, $pt->id),
             ]);
         }
 
-        $semuaAktivitas = $aktivitas->sortByDesc('timestamp')->values();
+        $semuaAktivitas = $aktivitas->sortByDesc('sort_key')->values();
         $aktivitasRingkas = $semuaAktivitas->take(5);
 
         // 4. Data Nasabah & Data Setoran untuk modal dan sub-tabel
@@ -185,14 +128,21 @@ class DashboardController extends Controller
             ];
         })->values();
 
-        $setoranList = Setoran::with(['nasabah', 'jenisSampah'])->latest('tanggal')->latest('id')->get();
+        $setoranList = Setoran::terkonfirmasi()
+            ->with(['nasabah', 'jenisSampah'])
+            ->orderByDesc('tanggal')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get();
         $setoranJson = $setoranList->map(function ($s) {
             $tgl = $s->tanggal ? Carbon::parse($s->tanggal) : null;
 
             return [
+                'id' => $s->id,
                 'tanggal' => $tgl ? $tgl->translatedFormat('l, d F Y') : '-',
                 'tanggal_iso' => $tgl ? $tgl->toDateString() : '',
                 'timestamp' => $tgl ? $tgl->timestamp : 0,
+                'created_ts' => $s->created_at ? $s->created_at->timestamp : 0,
                 'nama' => $s->nasabah->nama ?? '-',
                 'kode' => $s->jenisSampah->kode ?? '-',
                 'jenis_nama' => $s->jenisSampah->nama ?? '-',
@@ -209,6 +159,7 @@ class DashboardController extends Controller
         $totalBeratSemua = round((float) $setoranList->sum('berat'), 2);
         $totalNilaiSemua = (int) $setoranList->sum('total_nilai');
 
+        $known = ['Plastik', 'Kertas', 'Logam', 'Kaca'];
         $kategoriSemua = [
             'Plastik' => 0.0,
             'Kertas' => 0.0,

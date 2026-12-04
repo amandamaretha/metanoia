@@ -99,9 +99,9 @@
                             </div>
                         </div>
 
-                        <div class="flex flex-col border border-gray-300 rounded-md w-full max-w-full divide-y divide-gray-200" id="daftarNasabah">
+                        <div class="flex flex-col border border-gray-300 rounded-md w-full max-w-full" id="daftarNasabah">
                             @forelse ($nasabahList as $nasabah)
-                                <div class="nasabah-item flex items-center justify-between p-4 hover:bg-gray-50 cursor-pointer transition-all"
+                                <div class="nasabah-item flex items-center justify-between p-4 border-b border-gray-200 hover:bg-gray-50 cursor-pointer transition-all"
                                      data-id="{{ $nasabah->id }}"
                                      data-nama="{{ $nasabah->nama }}"
                                      data-nik="{{ $nasabah->masked_nik }}"
@@ -111,7 +111,7 @@
                                      data-status="{{ $nasabah->status }}"
                                      onclick="pilihNasabah(this)">
                                     <div class="flex items-center gap-4 w-1/3">
-                                        <div class="w-10 h-10 rounded-full border-2 border-yellow-400 overflow-hidden flex-shrink-0">
+                                        <div class="w-10 h-10 rounded-full border-2 border-yellow-400 overflow-hidden">
                                             <img src="https://api.dicebear.com/7.x/avataaars/svg?seed={{ urlencode($nasabah->nama) }}" class="w-full h-full object-cover">
                                         </div>
                                         <span class="font-bold text-black nasabah-nama text-[15px]">{{ $nasabah->nama }}</span>
@@ -647,15 +647,18 @@
 
             let htmlContent = "";
             dataProduk.forEach(item => {
-                const hargaKondisi = item.harga ? (item.harga[mapKondisi(selectedKondisiSampah)] || item.harga.sudah_dipilah || 0) : 0;
-                let hargaFormatted = formatRupiah(hargaKondisi);
+                const keyKondisi = mapKondisi(selectedKondisiSampah);
+                const hargaKondisi = item.harga ? item.harga[keyKondisi] : null;
+                let hargaText = (hargaKondisi && hargaKondisi > 0)
+                    ? `Rp. ${formatRupiah(hargaKondisi)}/Kg`
+                    : 'Belum diatur';
 
                 if (selectedSampahKode === item.kode) {
                     htmlContent += `
                         <div onclick="pilihJenisSampah(${item.id}, '${item.kode}', '${item.nama.replace(/'/g, "\\'")}', ${JSON.stringify(item.harga).replace(/"/g, '&quot;')})" class="bg-[#AEE68C] border-[1.5px] border-[#103D34] rounded-xl p-2.5 flex flex-col items-center justify-center text-center cursor-pointer shadow-md transition-all h-28">
                             <span class="font-extrabold text-[#103D34] text-xl leading-tight mb-1">${item.kode}</span>
                             <span class="font-medium text-[#297441] text-[13px] leading-tight mb-2">${item.nama}</span>
-                            <span class="font-extrabold text-[#103D34] text-[19px] leading-tight tracking-wide">Rp. ${hargaFormatted}/Kg</span>
+                            <span class="font-extrabold text-[#103D34] text-[19px] leading-tight tracking-wide">${hargaText}</span>
                         </div>`;
                 } else {
                     htmlContent += `
@@ -679,7 +682,8 @@
             selectedSampahKode = kode;
             selectedSampahNama = nama;
             selectedSampahHargaObj = hargaObj;
-            selectedSampahHarga = hargaObj ? (hargaObj[mapKondisi(selectedKondisiSampah)] || hargaObj.sudah_dipilah || 0) : 0;
+            const key = mapKondisi(selectedKondisiSampah);
+            selectedSampahHarga = (hargaObj && hargaObj[key] > 0) ? hargaObj[key] : 0;
             muatDataGridSampah();
         }
 
@@ -687,8 +691,8 @@
         // LOGIKA MODAL & VIEW 3 (Timbang IoT & Kondisi)
         // ==========================================
         function bukaModalTimbang() {
-            if (!currentNasabah || currentNasabah.status !== 'aktif') {
-                alert('Akun nasabah ini tidak aktif. Transaksi penimbangan tidak dapat dilanjutkan.');
+            if (!currentNasabah) {
+                alert('Silakan pilih nasabah terlebih dahulu.');
                 return;
             }
             if (!selectedSampahKode) {
@@ -707,7 +711,8 @@
             const keyKondisi = mapKondisi(kondisi);
 
             if (selectedSampahHargaObj) {
-                selectedSampahHarga = selectedSampahHargaObj[keyKondisi] || 0;
+                const rawHarga = selectedSampahHargaObj[keyKondisi];
+                selectedSampahHarga = (rawHarga && rawHarga > 0) ? rawHarga : 0;
             }
 
             document.querySelectorAll('.kondisi-card').forEach(card => {
@@ -722,16 +727,17 @@
                 }
             });
 
-            document.getElementById('calcHarga').innerText = "Rp. " + formatRupiah(selectedSampahHarga);
-            let total = Math.floor(beratTerakhir * selectedSampahHarga);
-            total = Math.floor(total / 100) * 100;
+            document.getElementById('calcHarga').innerText = selectedSampahHarga > 0
+                ? "Rp. " + formatRupiah(selectedSampahHarga)
+                : "Belum diatur";
+            let total = Math.round(beratTerakhir * selectedSampahHarga);
             document.getElementById('calcTotal').innerText = "Rp. " + formatRupiah(total);
         }
 
         function mulaiTimbang() {
-            if (!currentNasabah || currentNasabah.status !== 'aktif') {
+            if (!currentNasabah) {
                 tutupModalTimbang();
-                alert('Akun nasabah ini tidak aktif. Transaksi penimbangan tidak dapat dilanjutkan.');
+                alert('Silakan pilih nasabah terlebih dahulu.');
                 return;
             }
             tutupModalTimbang();
@@ -766,8 +772,7 @@
                 document.getElementById('angkaBeratIoT').innerText = beratString;
                 document.getElementById('calcBerat').innerText = beratString + "kg";
 
-                let rawTotal = beratTerakhir * selectedSampahHarga;
-                let total = Math.floor(rawTotal / 100) * 100; // Pembulatan ke bawah kelipatan 100 sesuai aturan Hafidh
+                let total = Math.round(beratTerakhir * selectedSampahHarga);
                 document.getElementById('calcTotal').innerText = "Rp. " + formatRupiah(total);
             }, 60);
         }
@@ -777,6 +782,12 @@
         // ==========================================
         function bukaModalKeranjang() {
             clearInterval(intervalTimbangan);
+            const keyKondisi = mapKondisi(selectedKondisiSampah);
+            const hargaSatuan = selectedSampahHargaObj ? (selectedSampahHargaObj[keyKondisi] || 0) : selectedSampahHarga;
+            if (!hargaSatuan || hargaSatuan <= 0) {
+                alert(`Harga kondisi ${selectedKondisiSampah.toLowerCase()} untuk produk ini belum diatur`);
+                return;
+            }
             document.getElementById('modalKonfirmasiKeranjang').classList.remove('hidden');
         }
 
@@ -789,8 +800,11 @@
 
             const keyKondisi = mapKondisi(selectedKondisiSampah);
             const hargaSatuan = selectedSampahHargaObj ? (selectedSampahHargaObj[keyKondisi] || 0) : selectedSampahHarga;
-            const rawTotal = beratTerakhir * hargaSatuan;
-            const totalItem = Math.floor(rawTotal / 100) * 100; // Pembulatan kelipatan 100
+            if (!hargaSatuan || hargaSatuan <= 0) {
+                alert(`Harga kondisi ${selectedKondisiSampah.toLowerCase()} untuk produk ini belum diatur`);
+                return;
+            }
+            const totalItem = Math.round(beratTerakhir * hargaSatuan);
 
             keranjangSetoran.push({
                 id: selectedSampahId,
@@ -905,10 +919,13 @@
             tampilkanView('viewPilihJenis');
         }
 
-        function updateSaldoDaftarNasabah(nasabahId, saldoTerbaru) {
+        function updateSaldoDaftarNasabah(nasabahId, saldoTerbaru, statusTerbaru) {
             const row = document.querySelector(`.nasabah-item[data-id="${nasabahId}"]`);
             if (row) {
                 row.dataset.saldo = String(saldoTerbaru);
+                if (statusTerbaru) {
+                    row.dataset.status = String(statusTerbaru);
+                }
             }
         }
 
@@ -924,15 +941,12 @@
                 alert("Nasabah belum dipilih!");
                 return;
             }
-            if (currentNasabah.status !== 'aktif') {
-                alert("Akun nasabah ini tidak aktif. Transaksi penimbangan tidak dapat dilanjutkan.");
-                return;
-            }
 
             isSubmittingSetoran = true;
             try {
                 let totalBerhasil = 0;
                 let lastSaldo = currentNasabah.saldo || 0;
+                let lastStatus = currentNasabah.status || 'aktif';
                 let lastNota = '';
 
                 while (keranjangSetoran.length > 0) {
@@ -967,11 +981,13 @@
                     currentIdempotencyToken = data.data.next_idempotency_token;
                     totalBerhasil++;
                     lastSaldo = data.data.saldo_terbaru;
+                    lastStatus = data.data.status_nasabah || 'aktif';
                     lastNota = data.data.nomor_nota;
 
                     currentNasabah.saldo = lastSaldo;
+                    currentNasabah.status = lastStatus;
                     updateKartuNasabah(currentNasabah);
-                    updateSaldoDaftarNasabah(currentNasabah.id, lastSaldo);
+                    updateSaldoDaftarNasabah(currentNasabah.id, lastSaldo, lastStatus);
                 }
 
                 renderTabelKeranjang();
@@ -1017,11 +1033,6 @@
             const saldo = parseInt(elemenYangDiklik.dataset.saldo || 0);
             const status = elemenYangDiklik.dataset.status;
 
-            if (status !== 'aktif') {
-                alert('Akun nasabah ini tidak aktif. Transaksi penimbangan tidak dapat dilanjutkan.');
-                return;
-            }
-
             document.querySelectorAll(".nasabah-item").forEach(item => item.classList.remove("outline", "outline-4", "outline-[#3298E1]", "z-10"));
             elemenYangDiklik.classList.add("outline", "outline-4", "outline-[#3298E1]", "z-10");
 
@@ -1043,16 +1054,174 @@
             tampilkanView('viewCariNasabah');
         }
 
+        let activeQrToken = null;
+        let qrCountdownInterval = null;
+        let qrPollInterval = null;
+        let qrTimeRemaining = 0;
+
+        function ensureModalQr() {
+            let modal = document.getElementById('modalQrPetugas');
+            if (modal) return modal;
+
+            modal = document.createElement('div');
+            modal.id = 'modalQrPetugas';
+            modal.className = 'fixed inset-0 z-50 hidden flex items-center justify-center';
+            modal.innerHTML = `
+                <div class="absolute inset-0 bg-black/50" onclick="batalQr()"></div>
+                <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 z-10 flex flex-col items-center">
+                    <h3 class="text-xl font-extrabold text-gray-900 mb-1">Pindai QR Nasabah</h3>
+                    <p class="text-xs text-gray-500 text-center mb-4">Minta nasabah memindai kode QR berbatas waktu ini melalui aplikasi nasabah.</p>
+                    <div class="bg-gray-50 border-2 border-dashed border-[#5C8A8A] p-6 rounded-xl flex flex-col items-center justify-center mb-4 w-full">
+                        <i class="fa-solid fa-qrcode text-6xl text-[#103D34] mb-3"></i>
+                        <span id="qrTokenDisplay" class="font-mono text-sm font-bold text-gray-900 break-all text-center">-</span>
+                        <span class="text-xs text-gray-500 mt-2">Berlaku <span id="qrTimerDisplay" class="font-bold text-gray-800">0</span> detik</span>
+                    </div>
+                    <div class="flex gap-3 w-full justify-center">
+                        <button type="button" onclick="perbaruiQr()" class="bg-[#5FA8DC] hover:bg-blue-600 text-white font-bold py-2 px-5 rounded-lg text-sm transition-colors">Perbarui</button>
+                        <button type="button" onclick="batalQr()" class="bg-[#7F7F7F] hover:bg-gray-600 text-white font-bold py-2 px-5 rounded-lg text-sm transition-colors">Batal</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            return modal;
+        }
+
         function simulasiScanQR() {
-            alert("Membuka Kamera: Mensimulasikan pemindaian QR Code nasabah...");
-            const firstActive = document.querySelector(".nasabah-item[data-status='aktif']");
-            if (firstActive) {
-                document.getElementById("searchInput").value = firstActive.dataset.nama;
-                filterNasabah();
-                pilihNasabah(firstActive);
-            } else {
-                alert("Tidak ada nasabah aktif yang ditemukan.");
+            const modal = ensureModalQr();
+            modal.classList.remove('hidden');
+            buatQrBaru();
+        }
+
+        function mulaiTimerDanPollingQr() {
+            qrCountdownInterval = setInterval(() => {
+                qrTimeRemaining = Math.max(0, qrTimeRemaining - 1);
+                const timerEl = document.getElementById('qrTimerDisplay');
+                if (timerEl) timerEl.innerText = qrTimeRemaining;
+                if (qrTimeRemaining <= 0) {
+                    clearInterval(qrCountdownInterval);
+                    clearInterval(qrPollInterval);
+                    const tokenEl = document.getElementById('qrTokenDisplay');
+                    if (tokenEl) tokenEl.innerText = 'Kedaluwarsa (Klik Perbarui)';
+                }
+            }, 1000);
+
+            qrPollInterval = setInterval(checkQrStatus, 1500);
+        }
+
+        async function buatQrBaru() {
+            clearInterval(qrCountdownInterval);
+            clearInterval(qrPollInterval);
+            ensureModalQr();
+
+            try {
+                const response = await fetch('{{ route('pengelola.penimbangan.qr.create') }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken
+                    }
+                });
+                const data = await response.json();
+                activeQrToken = data.token;
+                qrTimeRemaining = data.expires_in || 120;
+
+                document.getElementById('qrTokenDisplay').innerText = activeQrToken || '-';
+                document.getElementById('qrTimerDisplay').innerText = qrTimeRemaining;
+                mulaiTimerDanPollingQr();
+            } catch (err) {
+                alert('Gagal menerbitkan sesi QR.');
             }
+        }
+
+        async function perbaruiQr() {
+            clearInterval(qrCountdownInterval);
+            clearInterval(qrPollInterval);
+            ensureModalQr();
+
+            try {
+                const response = await fetch('{{ route('pengelola.penimbangan.qr.refresh') }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken
+                    }
+                });
+                const data = await response.json();
+                activeQrToken = data.token;
+                qrTimeRemaining = data.expires_in || 120;
+
+                document.getElementById('qrTokenDisplay').innerText = activeQrToken || '-';
+                document.getElementById('qrTimerDisplay').innerText = qrTimeRemaining;
+                mulaiTimerDanPollingQr();
+            } catch (err) {
+                alert('Gagal memperbarui sesi QR.');
+            }
+        }
+
+        async function checkQrStatus() {
+            if (!activeQrToken) return;
+
+            try {
+                const url = '{{ route('pengelola.penimbangan.qr.status') }}?token=' + encodeURIComponent(activeQrToken);
+                const response = await fetch(url, {
+                    headers: { 'Accept': 'application/json' }
+                });
+                const data = await response.json();
+
+                if (data.status === 'claimed' && data.nasabah) {
+                    clearInterval(qrCountdownInterval);
+                    clearInterval(qrPollInterval);
+                    activeQrToken = null;
+                    const modal = document.getElementById('modalQrPetugas');
+                    if (modal) modal.classList.add('hidden');
+
+                    updateKartuNasabah({
+                        id: data.nasabah.id,
+                        nama: data.nasabah.nama,
+                        telp: data.nasabah.no_telp || '-',
+                        alamat: data.nasabah.alamat || '-',
+                        saldo: parseInt(data.nasabah.saldo || 0),
+                        status: data.nasabah.status
+                    });
+                    selectedSampahKode = null;
+                    keranjangSetoran = [];
+                    updateBadgeKeranjang();
+                    muatDataGridSampah();
+                    tampilkanView('viewPilihJenis');
+                } else if (data.status === 'expired') {
+                    clearInterval(qrCountdownInterval);
+                    clearInterval(qrPollInterval);
+                    const tokenEl = document.getElementById('qrTokenDisplay');
+                    if (tokenEl) tokenEl.innerText = 'Kedaluwarsa (Klik Perbarui)';
+                }
+            } catch (err) {
+                // abaikan gangguan sementara polling
+            }
+        }
+
+        async function batalQr() {
+            clearInterval(qrCountdownInterval);
+            clearInterval(qrPollInterval);
+
+            if (activeQrToken) {
+                try {
+                    await fetch('{{ route('pengelola.penimbangan.qr.cancel') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken
+                        },
+                        body: JSON.stringify({ token: activeQrToken })
+                    });
+                } catch (e) {}
+            }
+
+            activeQrToken = null;
+            const modal = document.getElementById('modalQrPetugas');
+            if (modal) modal.classList.add('hidden');
         }
     </script>
 </body>

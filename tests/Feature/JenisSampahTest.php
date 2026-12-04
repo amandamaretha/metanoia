@@ -361,9 +361,9 @@ class JenisSampahTest extends TestCase
         $this->assertArrayHasKey('harga', $formInputs);
         $this->assertArrayHasKey('gambar', $formInputs);
 
-        $this->assertTrue($formInputs['nama']['required']);
-        $this->assertTrue($formInputs['kode']['required']);
-        $this->assertTrue($formInputs['harga']['required']);
+        $this->assertFalse($formInputs['nama']['required']);
+        $this->assertFalse($formInputs['kode']['required']);
+        $this->assertFalse($formInputs['harga']['required']);
         $this->assertFalse($formInputs['deskripsi']['required']);
         $this->assertFalse($formInputs['gambar']['required']);
 
@@ -393,15 +393,13 @@ class JenisSampahTest extends TestCase
             'kondisi' => 'sudah_dipilah',
             'harga_per_kg' => 3500,
         ]);
-        $this->assertDatabaseHas('harga_sampah', [
+        $this->assertDatabaseMissing('harga_sampah', [
             'jenis_sampah_id' => $jenisSampah->id,
             'kondisi' => 'belum_dipilah',
-            'harga_per_kg' => (int) round(3500 * 0.75),
         ]);
-        $this->assertDatabaseHas('harga_sampah', [
+        $this->assertDatabaseMissing('harga_sampah', [
             'jenis_sampah_id' => $jenisSampah->id,
             'kondisi' => 'campuran',
-            'harga_per_kg' => (int) round(3500 * 0.5),
         ]);
     }
 
@@ -418,7 +416,8 @@ class JenisSampahTest extends TestCase
 
         // 2. Ekstrak input
         $formInputs = $this->extractFormInputs($getResponse->getContent(), 'detail-sampah');
-        $this->assertTrue($formInputs['nama']['required']);
+        $this->assertArrayHasKey('nama', $formInputs);
+        $this->assertFalse($formInputs['nama']['required']);
 
         // 3. Kolom wajib 'nama' sengaja dikosongkan
         $payload = [
@@ -835,5 +834,135 @@ class JenisSampahTest extends TestCase
                 'kategori' => $expectedKategori,
             ]);
         }
+    }
+
+    public function test_edit_tiga_produk_membuka_produk_benar_dan_update_ke_3_tidak_mengubah_produk_lain(): void
+    {
+        $items = [];
+        foreach ([['P01', 'Produk Satu', 3000], ['P02', 'Produk Dua', 4000], ['P03', 'Produk Tiga', 5000]] as [$kode, $nama, $harga]) {
+            $js = JenisSampah::create([
+                'kode' => $kode,
+                'nama' => $nama,
+                'kategori' => 'Plastik',
+                'deskripsi' => 'Deskripsi '.$nama,
+            ]);
+            HargaSampah::create([
+                'jenis_sampah_id' => $js->id,
+                'kondisi' => 'sudah_dipilah',
+                'harga_per_kg' => $harga,
+                'tanggal_mulai' => now()->toDateString(),
+            ]);
+            $items[] = $js;
+        }
+
+        $resIndex = $this->actingAs($this->pengelola, 'petugas')
+            ->get(route('pengelola.detail-sampah'));
+        $resIndex->assertOk();
+        foreach ($items as $it) {
+            $resIndex->assertSee(route('pengelola.detail-sampah.ubah', $it->id));
+        }
+
+        // Buka edit produk ke-2
+        $resEdit2 = $this->actingAs($this->pengelola, 'petugas')
+            ->get(route('pengelola.detail-sampah.ubah', $items[1]->id));
+        $resEdit2->assertOk();
+        $resEdit2->assertSee('Produk Dua');
+        $resEdit2->assertSee('P02');
+        $resEdit2->assertDontSee('Produk Satu');
+
+        // Buka edit produk ke-3
+        $resEdit3 = $this->actingAs($this->pengelola, 'petugas')
+            ->get(route('pengelola.detail-sampah.ubah', $items[2]->id));
+        $resEdit3->assertOk();
+        $resEdit3->assertSee('Produk Tiga');
+        $resEdit3->assertSee('P03');
+        $resEdit3->assertDontSee('Produk Satu');
+        $resEdit3->assertDontSee('Produk Dua');
+
+        // Update produk ke-3 tidak mengubah produk ke-1 dan ke-2
+        $this->actingAs($this->pengelola, 'petugas')
+            ->put(route('pengelola.detail-sampah.update', $items[2]->id), [
+                'nama' => 'Produk Tiga Revisi',
+                'kode' => 'P03',
+                'deskripsi' => 'Deskripsi Revisi Tiga',
+                'harga' => '5500',
+            ])
+            ->assertRedirect(route('pengelola.detail-sampah'));
+
+        $this->assertSame('Produk Satu', $items[0]->fresh()->nama);
+        $this->assertSame('Produk Dua', $items[1]->fresh()->nama);
+        $this->assertSame('Produk Tiga Revisi', $items[2]->fresh()->nama);
+    }
+
+    public function test_kode_produk_unik_saat_tambah_dan_ubah_dengan_ignore_diri_sendiri(): void
+    {
+        $p1 = JenisSampah::create(['kode' => 'PK-01', 'nama' => 'Botol Bening', 'kategori' => 'Plastik']);
+        $p2 = JenisSampah::create(['kode' => 'PK-02', 'nama' => 'Botol Warna', 'kategori' => 'Plastik']);
+
+        // Tambah kode duplikat (dengan spasi) ditolak
+        $this->actingAs($this->pengelola, 'petugas')
+            ->from(route('pengelola.detail-sampah.tambah'))
+            ->post(route('pengelola.detail-sampah.store'), [
+                'nama' => 'Botol Duplikat',
+                'kode' => ' PK-01 ',
+                'harga' => '3000',
+            ])
+            ->assertSessionHasErrors('kode');
+
+        // Ubah produk sendiri dengan kode sendiri berhasil
+        $this->actingAs($this->pengelola, 'petugas')
+            ->put(route('pengelola.detail-sampah.update', $p1->id), [
+                'nama' => 'Botol Bening Update',
+                'kode' => 'PK-01',
+                'harga' => '3500',
+            ])
+            ->assertRedirect(route('pengelola.detail-sampah'));
+
+        // Ubah produk ke-2 memakai kode produk ke-1 (dengan spasi) ditolak
+        $this->actingAs($this->pengelola, 'petugas')
+            ->from(route('pengelola.detail-sampah.ubah', $p2->id))
+            ->put(route('pengelola.detail-sampah.update', $p2->id), [
+                'nama' => 'Botol Warna Update',
+                'kode' => ' PK-01 ',
+                'harga' => '2500',
+            ])
+            ->assertSessionHasErrors('kode');
+    }
+
+    public function test_ubah_produk_json_modal_sukses_dan_pratinjau_gambar_tersedia(): void
+    {
+        Storage::fake('public');
+
+        $oldImage = UploadedFile::fake()->image('lama.jpg')->store('sampah', 'public');
+        $js = JenisSampah::create([
+            'kode' => 'PRV-01',
+            'nama' => 'Kardus',
+            'kategori' => 'Kertas',
+            'gambar' => $oldImage,
+        ]);
+
+        // View Tambah & Edit punya skrip pratinjau FileReader dan handler modalSukses
+        $this->actingAs($this->pengelola, 'petugas')
+            ->get(route('pengelola.detail-sampah.tambah'))
+            ->assertSee('FileReader');
+
+        $editRes = $this->actingAs($this->pengelola, 'petugas')
+            ->get(route('pengelola.detail-sampah.ubah', $js->id));
+        $editRes->assertOk();
+        $editRes->assertSee('FileReader');
+        $editRes->assertSee('modalSukses');
+
+        $newImage = UploadedFile::fake()->image('baru.png');
+        $jsonRes = $this->actingAs($this->pengelola, 'petugas')
+            ->putJson(route('pengelola.detail-sampah.update', $js->id), [
+                'nama' => 'Kardus Baru',
+                'kode' => 'PRV-01',
+                'harga' => '3200',
+                'gambar' => $newImage,
+            ]);
+
+        $jsonRes->assertOk()->assertJsonPath('success', true);
+        Storage::disk('public')->assertMissing($oldImage);
+        Storage::disk('public')->assertExists($js->fresh()->gambar);
     }
 }

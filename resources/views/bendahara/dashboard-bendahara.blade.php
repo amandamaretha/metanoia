@@ -208,7 +208,7 @@
     <script>
         const ctxDonut = document.getElementById('pengeluaranDonutChart').getContext('2d');
 
-        // Plugin untuk menampilkan teks total pengeluaran di tengah lubang donat
+        // Plugin untuk menampilkan teks total berat bulan berjalan di tengah lubang donat
         const centerTextPlugin = {
             id: 'centerText',
             afterDraw(chart) {
@@ -220,7 +220,7 @@
                 ctx.fillStyle = '#1F2937';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText('Rp ' + ({{ (int) ($totalPengeluaran ?? 0) }}).toLocaleString('id-ID'), centerX, centerY);
+                ctx.fillText(@json($donutCenterText ?? '0 Kg'), centerX, centerY);
                 ctx.restore();
             }
         };
@@ -245,7 +245,7 @@
                     tooltip: {
                         callbacks: {
                             label: function(context) {
-                                return ' Rp ' + context.parsed.toLocaleString('id-ID');
+                                return ' ' + context.parsed.toLocaleString('id-ID') + ' Kg';
                             }
                         }
                     }

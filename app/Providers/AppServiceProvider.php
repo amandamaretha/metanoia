@@ -48,10 +48,10 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer(['ketua.*', 'bendahara.*', 'dashboard.*'], function ($view) {
             $petugas = Auth::guard('petugas')->user();
-            $nama = $petugas?->nama ?? 'Petugas';
+            $seed = (string) ($petugas?->id ?? 'petugas');
             $foto = $petugas?->foto
                 ? asset('storage/' . $petugas->foto)
-                : 'https://api.dicebear.com/7.x/avataaars/svg?seed=' . urlencode($nama) . '&backgroundColor=1f2937';
+                : 'https://api.dicebear.com/7.x/avataaars/svg?seed=' . urlencode($seed) . '&backgroundColor=1f2937';
 
             $view->with([
                 'namaPetugas' => $petugas?->nama ?? '',
